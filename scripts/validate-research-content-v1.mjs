@@ -198,7 +198,15 @@ check('G07 the provider credit is exactly "Prices from Hobby Card Index", linked
 check('G08 no unauthorised third-provider figure ($923, "second provider", CompsAPI) appears in any rendered output, public or preview',
   ![caseAll, previewEverything, pub].some(h => /\$923\b|second provider|CompsAPI/i.test(text(h))) && data.caseStudies.every(c => c.facts.secondReference === undefined));
 check('G09 the Ohtani case carries Hobby Card Index\'s correction notice (#150b on base #150) beside the $911 reference',
-  data.caseStudies[0].limitations.some(l => l.includes('#150b') && l.includes('Nov 24, 2026')) && text(caseAll).includes('#150b on the base #150'));
+  data.caseStudies[0].limitations.some(l => l.includes('#150b')) && text(caseAll).includes('#150b on the base #150'));
+const HCI_ATTRIBUTION = 'The $911 median was calculated by FlipForge using sales Hobby Card Index returned on November 24, 2026.';
+check('G11 the $911 carries the attribution Hobby Card Index approved (Nov 27, 2026), word for word, and the old wording is gone',
+  data.caseStudies[0].limitations.includes(HCI_ATTRIBUTION) && text(caseAll).includes(HCI_ATTRIBUTION)
+  && ![caseAll, previewEverything, pub].some(h => text(h).includes('as Hobby Card Index returned it')));
+const social = fs.readFileSync('marketing/content/social-ohtani-case-2026-11.md', 'utf8');
+check('G12 the approved social post carries the same attribution and the linked credit, and no held sale-record figure',
+  social.includes(HCI_ATTRIBUTION) && social.includes('Prices from Hobby Card Index') && social.includes('hobbycardindex.com')
+  && !/\b(575|399|167|30\.6%)/.test(social));
 const heldFigures = data.findings.filter(x => x.source === 'hci-pilot-2026-11-24');
 check('G10 every Hobby Card Index sale-record figure is held at the provider\'s request and is not public',
   heldFigures.length === 6 && heldFigures.every(x => !approved(x) && x.publication.blockers.some(b => b.startsWith('Held at Hobby Card Index'))
