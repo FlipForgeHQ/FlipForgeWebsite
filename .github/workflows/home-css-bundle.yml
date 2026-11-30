@@ -1,0 +1,61 @@
+name: Homepage Stylesheet Bundle Assurance
+
+# The deploy build bundles the homepage's stylesheets (scripts/build-home-css-bundle.mjs) after every validator, so
+# the homepage makes 1 stylesheet request instead of 15 (11 links + 4 @imports). This workflow proves the bundle
+# applies exactly the same CSS and leaves the page otherwise untouched.
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "assets/css/**"
+      - "scripts/build-home-css-bundle.mjs"
+      - "scripts/audit-home-css-bundle-ci.mjs"
+      - "netlify.toml"
+      - "package.json"
+      - ".github/workflows/home-css-bundle.yml"
+      - "scripts/ci/install-playwright-chromium.sh"
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "assets/css/**"
+      - "scripts/build-home-css-bundle.mjs"
+      - "scripts/audit-home-css-bundle-ci.mjs"
+      - "netlify.toml"
+      - "package.json"
+      - ".github/workflows/home-css-bundle.yml"
+      - "scripts/ci/install-playwright-chromium.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: home-css-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  home-css-bundle:
+    name: Bundled homepage stylesheets are equivalent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+
+      - name: Install website dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: bash scripts/ci/install-playwright-chromium.sh
+
+      - name: Bundle is CSS-equivalent (ordered rule lists and section layout identical, desktop and phone)
+        run: node scripts/audit-home-css-bundle-ci.mjs
