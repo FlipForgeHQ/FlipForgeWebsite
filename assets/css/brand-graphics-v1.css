@@ -6,8 +6,9 @@
 .ff-gfx figcaption{margin-top:14px;font-size:15px;line-height:1.5;color:rgba(255,255,255,.72);max-width:60em}
 .ff-gfx-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* Homepage: "More than a price. A decision." */
-.ff-rx-diff-grid .ff-gfx-framework{grid-column:1 / -1;margin-top:clamp(20px,3vw,40px)}
+/* Homepage: the seven-layer framework opens "Inside the app", between the section heading and the app screens
+   (moved from "More than a price" Nov 30, 2026, so it no longer stacks under the poster). */
+.ff10-app .ff-gfx-framework{margin:clamp(28px,4vw,52px) 0 clamp(32px,4.5vw,60px)}
 
 /* Decision Intelligence: the process band, at the foot of the first section */
 .ff-gfx-wrap{width:min(1240px,calc(100% - 32px));margin:0 auto}
@@ -34,4 +35,8 @@
 @media (max-width:860px){
   .ff-rx-diff-grid:has(.ff-gfx-poster) > div:first-child{grid-row:auto}
   .ff-rx-diff-grid .ff-gfx-poster{width:min(100%,440px);margin-left:auto;margin-right:auto}
+  /* Phones and small tablets (Nov 30, 2026): heading, comparison and note first, then the poster, so the section
+     reads as a point followed by its picture instead of opening with a full screen of artwork. */
+  .ff-rx-diff-grid:has(.ff-gfx-poster) > div:first-child{display:contents}
+  .ff-rx-diff-grid:has(.ff-gfx-poster) .ff-gfx-poster{order:1;margin-top:clamp(8px,2vw,20px)}
 }

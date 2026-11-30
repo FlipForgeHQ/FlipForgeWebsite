@@ -37,7 +37,10 @@ check('A06 the note says what is real and what is invented',
   text.includes('The card, listing, seller and sales history are invented') && text.includes('the Discover listing is illustrative')
   && text.includes('no market data providers connected') && text.includes('No real sales, sellers or customer records are shown'));
 
-const images = [...sec.matchAll(/(?:src|srcset)="(assets\/images\/[^"]+)"/g)].map(m => m[1]);
+// The approved seven-layer framework brand graphic opens this section (founder decision Nov 30, 2026). It is not an
+// app screen, so it is set aside here; validate-research-content-v1.mjs (H11) owns its placement and alt text.
+const images = [...sec.replace(/<figure class="ff-gfx ff-gfx-framework">[\s\S]*?<\/figure>/, '')
+  .matchAll(/(?:src|srcset)="(assets\/images\/[^"]+)"/g)].map(m => m[1]);
 check('A07 five real app screens, each a local WebP that exists and is under 200 KB',
   images.length === 5 && images.every(p => p.endsWith('.webp') && fs.existsSync(p) && fs.statSync(p).size < 200 * 1024));
 check('A08 phone-sized screens are served to phones; every image has width, height and lazy loading',

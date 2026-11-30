@@ -246,10 +246,14 @@ const APPROVED_RESEARCH_GRAPHIC = /<img\b[^>]*\bsrc="assets\/images\/ff-cdi-fram
 const APPROVED_RESEARCH_POSTER = /<img\b[^>]*\bsrc="assets\/images\/ff-better-way-to-decide-v1-561\.webp"[^>]*>/g;
 check('H09 no fabricated app screen: research blocks embed no images except the two approved brand graphics',
   !/<img\b/.test(previewAll.replace(APPROVED_RESEARCH_GRAPHIC, '').replace(APPROVED_RESEARCH_POSTER, '')));
-check('H11 the approved framework graphic appears once, only in "More than a price", with its phone crop and a full alt text',
-  (previewAll.match(APPROVED_RESEARCH_GRAPHIC) || []).length === 1
-  && /id="beyond-price"[\s\S]*ff-gfx-framework[\s\S]*ff-cdi-framework-7-layer-m-v1\.webp[\s\S]*alt="The seven-layer Card Decision Intelligence framework\.[^"]{200,}"[\s\S]*<\/section>/.test(previewAll)
-  && !/\bproven\b/i.test((previewAll.match(/alt="The seven-layer[^"]*"/) || [''])[0]));
+// Founder decision Nov 30, 2026: the framework moves out of "More than a price" to open "Inside the app", so it no
+// longer stacks under the poster. Research blocks now carry the poster only; the homepage carries the framework once.
+const appSection = (home.match(/<section class="ff10-app" id="inside-the-app"[\s\S]*?<\/section>/) || [''])[0];
+check('H11 the approved framework graphic appears once on the homepage, opening "Inside the app" before the screens, with its phone crop and a full alt text',
+  (previewAll.match(APPROVED_RESEARCH_GRAPHIC) || []).length === 0
+  && (home.match(APPROVED_RESEARCH_GRAPHIC) || []).length === 1
+  && /ff10-app-head[\s\S]*ff-gfx-framework[\s\S]*ff-cdi-framework-7-layer-m-v1\.webp[\s\S]*alt="The seven-layer Card Decision Intelligence framework\.[^"]{200,}"[\s\S]*ff10-app-tabs/.test(appSection)
+  && !/\bproven\b/i.test((home.match(/alt="The seven-layer[^"]*"/) || [''])[0]));
 check('H12 the approved poster appears once, in "More than a price" beside the comparison, with a full alt text',
   (previewAll.match(APPROVED_RESEARCH_POSTER) || []).length === 1
   && /id="beyond-price"[\s\S]*ff-rx-sub[\s\S]*ff-gfx-poster[\s\S]*ff-rx-compare/.test(previewAll)
