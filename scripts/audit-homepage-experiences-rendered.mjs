@@ -35,19 +35,19 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
   check(`${name}: "See Inside FlipForge" lands on the app screens below the header`, appTop >= 0 && appTop < 160);
   await page.evaluate(() => scrollTo(0, 0));
 
-  // Founder decision Nov 5 2026: the collector types live once, in Who It's For; the site menu links to it.
+  // Founder decision Nov 5 2026: the collector types live once, in Your Strategy; the site menu links to it.
   check(`${name}: no duplicate collector row in the hero, and the site menu links to the selector`,
     await page.locator('[data-ff-audience-target]').count() === 0
     && await page.locator('.site-menu [data-ff-audience-navigation]').count() === 1);
-  // The menu's "Who It’s For" link (one header, scripts/site-header.mjs) must reach the selector and close the menu.
+  // The menu's "Your Strategy" link (one header, scripts/site-header.mjs) must reach the selector and close the menu.
   await page.locator('.site-header .menu-toggle').click();
   await page.locator('.site-menu [data-ff-audience-navigation]').click();
   await page.waitForTimeout(300);
-  check(`${name}: the menu closes after choosing "Who It’s For"`,
+  check(`${name}: the menu closes after choosing "Your Strategy"`,
     await page.locator('.site-header .menu-toggle').getAttribute('aria-expanded') !== 'true');
   await page.waitForTimeout(1200);
   const menuTop = await page.locator('#who-its-for').evaluate(e => Math.round(e.getBoundingClientRect().top));
-  check(`${name}: the menu's "Who It’s For" link lands on the audience selector`, menuTop >= 0 && menuTop < 180);
+  check(`${name}: the menu's "Your Strategy" link lands on the audience selector`, menuTop >= 0 && menuTop < 180);
   await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 0); });
 
   // Each of the five tabs opens its own panel.
@@ -140,7 +140,7 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
 // Without script: every audience and every challenge stage is readable.
 const plain = await browser.newPage({viewport: {width: 1440, height: 1000}, javaScriptEnabled: false});
 await plain.goto(`${base}/index.html`);
-check('no-script: the site menu still reaches Who It\u2019s For with a native anchor',
+check('no-script: the site menu still reaches Your Strategy with a native anchor',
   await plain.locator('.site-menu a[href="#who-its-for"]').count() === 1);
 check('no-script: all five audiences shown, selector hidden', await plain.locator('[data-aud-panel]:visible').count() === 5
   && !(await plain.locator('.ff10-aud-tabs').isVisible()));
