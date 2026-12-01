@@ -22,7 +22,7 @@ export const LOCKUP_ALT = 'FlipForge — Card Decision Intelligence — Before y
 // Site sections, in menu order. `home` and `pages` choose where each appears.
 export const SECTIONS = [
   { label: 'Product', href: '/product.html', home: true, pages: true },
-  { label: 'Who It’s For', href: '#who-its-for', home: true, pages: false, audience: true },
+  { label: 'Your Strategy', href: '#who-its-for', home: true, pages: false, audience: true },
   { label: 'Decision Intelligence', href: '/decision-intelligence.html', home: true, pages: true },
   { label: 'Evidence Lab', href: '/learn.html', home: true, pages: true },
   { label: 'Launch Plans', href: '/pricing.html', home: false, pages: true },
