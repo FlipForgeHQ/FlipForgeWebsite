@@ -29,7 +29,7 @@
   if(toggle&&menu&&backdrop){
     toggle.addEventListener('click',()=>toggle.getAttribute('aria-expanded')==='true'?closeMenu():openMenu());
     backdrop.addEventListener('click',closeMenu);
-    // A same-page link such as "Who It’s For" must not leave the menu open over the section it opened.
+    // A same-page link such as "Your Strategy" must not leave the menu open over the section it opened.
     menu.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('a'))closeMenu();});
     document.addEventListener('keydown',e=>{
       if(e.key==='Escape')closeMenu();
