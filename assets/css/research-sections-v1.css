@@ -244,3 +244,23 @@
   .ff-rx-charts .ff-rx-chart{margin-top:0}
   .ff-rx-step p{font-size:14px}
 }
+
+/* Beyond-price comparison: approved art with expandable, accessible native text. */
+.ff-rx-diff-grid{grid-template-columns:minmax(0,4fr) minmax(0,8fr);column-gap:clamp(24px,3vw,48px);row-gap:16px;align-items:center}
+.ff-rx-comparison{min-width:0}
+.ff-rx-compare-art{margin:0;overflow:hidden;border:1px solid rgba(212,175,55,.35);border-radius:12px;background:#090909}
+.ff-rx-compare-art img{display:block;width:100%;height:auto}
+.ff-rx-compare-transcript{margin-top:12px}
+.ff-rx-compare-transcript summary{cursor:pointer;color:var(--rx-w);font-size:14px;font-weight:600;padding:10px 0}
+.ff-rx-compare-transcript summary:focus-visible{outline:2px solid var(--rx-g);outline-offset:3px}
+.ff-rx-compare-transcript[open] .ff-rx-compare{margin-top:12px}
+.ff-rx-compare td:first-child{color:var(--rx-w);text-decoration:none}
+.ff-rx-diff-grid .ff-rx-note{margin-top:0!important;grid-column:2}
+@media(max-width:980px){
+  .ff-rx-diff-grid{grid-template-columns:minmax(0,1fr);row-gap:18px}
+  .ff-rx-diff-grid .ff-rx-note{grid-column:1}
+}
+@media(max-width:480px){
+  .ff-rx-compare th{font-size:10px;letter-spacing:.06em}
+  .ff-rx-compare td{font-size:14px;padding-top:12px;padding-bottom:12px}
+}

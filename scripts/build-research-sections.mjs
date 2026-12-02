@@ -213,13 +213,21 @@ function difference(cx) {
       <p class="ff-rx-sub">Anyone can show you a price. FlipForge shows you whether the evidence justifies the purchase.</p>
       ${posterGraphic()}
     </div>
-    <table class="ff-rx-compare">
+    <div class="ff-rx-comparison">
+      <figure class="ff-rx-compare-art">
+        <img src="assets/images/ff-beyond-price-comparison-v2-768.webp" srcset="assets/images/ff-beyond-price-comparison-v2-768.webp 768w, assets/images/ff-beyond-price-comparison-v2-1536.webp 1536w" sizes="(max-width: 980px) 92vw, 60vw" width="1536" height="1024" loading="lazy" decoding="async" alt="Price is information. Decision intelligence goes further. FlipForge compares price-based analysis with purchasing decisions, qualified evidence, modeled profitability, Max Buy and accountability. Before you buy. Know Why.">
+      </figure>
+      <details class="ff-rx-compare-transcript">
+        <summary>Read the comparison</summary>
+        <table class="ff-rx-compare">
       <caption class="ff10-sr">Price-based analysis compared with the FlipForge approach</caption>
       <thead><tr><th scope="col">Price-based analysis</th><th scope="col">FlipForge</th></tr></thead>
       <tbody>
 ${rows}
       </tbody>
-    </table>
+        </table>
+      </details>
+    </div>
     <p class="ff-rx-note">${esc(d.note)}</p>
   </div>
 </section>`;
