@@ -5,6 +5,10 @@ name: Branch consolidation step B (Dec 2026)
 #   2. confirm the tag points at that commit,
 #   3. delete the branch atomically (git push --force-with-lease), so a moved branch is never deleted.
 # If the tag cannot be created or verified, the branch is kept. main and release are never touched.
+# Founder conditions (Dec 2, 2026, item 4): before any deletion the run re-checks that the branch is not the head of
+# an open PR (live list fetched at run time) and that its archive tag points at the exact listed commit. Branches tied
+# to deployments, rollback targets, ongoing research or recent work were removed from the list beforehand (see
+# step-b-website-2026-12-02-held.tsv).
 # Restore any branch: Code > Tags > archive/2026-12-02/<branch> > create a branch from it.
 # Every listed commit is also in the Dec 2 repository backup (Google Drive, Repository Backups 2026-12-02).
 
@@ -43,20 +47,27 @@ jobs:
         run: |
           set -uo pipefail
           deleted=0; tagged=0; would=0; skipped=0; refused=0
+          # A missing ref makes gh print an error body; only a 40-character commit id counts as a real ref.
+          ref_sha() { local out; out=$(gh api "$1" --jq .object.sha 2>/dev/null); if [[ "$out" =~ ^[0-9a-f]{40}$ ]]; then echo "$out"; else echo none; fi; }
+          if ! gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --jq '.[].head.ref' > /tmp/open-heads.txt; then
+            echo "Could not read open pull requests; nothing was done."; exit 1
+          fi
+          echo "Open pull request branches (never deleted): $(grep -c . /tmp/open-heads.txt)"
           while read -r sha branch; do
             [ -z "${branch:-}" ] && continue
             case "$branch" in
               main|release|master|production|staging) echo "SKIP protected: $branch"; skipped=$((skipped+1)); continue;;
             esac
             if ! printf '%s' "$branch" | grep -Eq '^[A-Za-z0-9._/-]+$'; then echo "SKIP unexpected name: $branch"; skipped=$((skipped+1)); continue; fi
-            current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" --jq .object.sha 2>/dev/null || echo none)
+            if grep -qxF "$branch" /tmp/open-heads.txt; then echo "SKIP open pull request: $branch"; skipped=$((skipped+1)); continue; fi
+            current=$(ref_sha "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}")
             if [ "$current" != "$sha" ]; then echo "SKIP changed or gone: $branch (now $current)"; skipped=$((skipped+1)); continue; fi
             tag="${PREFIX}/${branch}"
             if [ "$MODE" != "archive-and-delete" ]; then would=$((would+1)); echo "WOULD TAG $tag AND DELETE: $branch"; continue; fi
-            existing=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" --jq .object.sha 2>/dev/null || echo none)
+            existing=$(ref_sha "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}")
             if [ "$existing" = "none" ]; then
               gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${tag}" -f sha="$sha" >/dev/null 2>&1 || true
-              existing=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" --jq .object.sha 2>/dev/null || echo none)
+              existing=$(ref_sha "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}")
             fi
             if [ "$existing" != "$sha" ]; then refused=$((refused+1)); echo "REFUSED (tag not created or points elsewhere: $existing): $branch"; continue; fi
             tagged=$((tagged+1))
