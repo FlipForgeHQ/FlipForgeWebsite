@@ -615,7 +615,7 @@
       row.addEventListener("click", event => { if (!event.target.closest("a, button")) open(); });
       row.addEventListener("keydown", event => { if (event.target === row && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); open(); } });
     });
-    state.main.querySelectorAll?.("[data-customer-opportunities-refresh]").forEach(button => button.addEventListener("click", load));
+    state.main.querySelectorAll?.("[data-customer-opportunities-refresh]").forEach(button => button.addEventListener("click", () => { window.FlipForgeOutcomeTimeline?.invalidate?.(); load(); }));
     state.main.querySelectorAll?.("[data-ff-beta-cdi-form]").forEach(bindBetaDecisionCheck);
     state.main.querySelectorAll?.("[data-ff-ux-open-receipt], [data-ff-ux-open-details]").forEach(button => {
       button.addEventListener("click", () => {
