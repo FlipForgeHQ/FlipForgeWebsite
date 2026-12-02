@@ -30,7 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          persist-credentials: false
+          # Needed for the atomic, lease-checked deletion below (git push --force-with-lease).
+          persist-credentials: true
       - name: Delete verified merged branches
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,10 +49,15 @@ jobs:
             current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" --jq .object.sha 2>/dev/null || echo none)
             if [ "$current" != "$sha" ]; then echo "SKIP changed or gone: $branch (now $current)"; skipped=$((skipped+1)); continue; fi
             if [ "$MODE" = "delete" ]; then
-              if gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}" >/dev/null; then deleted=$((deleted+1)); echo "DELETED: $branch"; else failed=$((failed+1)); echo "FAILED: $branch"; fi
+              # Atomic: GitHub rejects the deletion if the branch no longer points at the verified commit.
+              if git push --porcelain --force-with-lease="refs/heads/${branch}:${sha}" origin ":refs/heads/${branch}" >/tmp/push.out 2>&1; then
+                deleted=$((deleted+1)); echo "DELETED: $branch"
+              else
+                failed=$((failed+1)); echo "REFUSED (moved or protected): $branch"; sed 's/^/    /' /tmp/push.out | tail -3
+              fi
             else
               would=$((would+1)); echo "WOULD DELETE: $branch"
             fi
           done < "$LIST"
-          echo "SUMMARY mode=$MODE listed=$(grep -c . "$LIST") would_delete=$would deleted=$deleted skipped=$skipped failed=$failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "SUMMARY mode=$MODE listed=$(grep -c . "$LIST") would_delete=$would deleted=$deleted skipped=$skipped refused=$failed" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ]
