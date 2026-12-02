@@ -244,8 +244,17 @@ check('H08 every Decision File states dates, sample and a beta call to action', 
 const APPROVED_RESEARCH_GRAPHIC = /<img\b[^>]*\bsrc="assets\/images\/ff-cdi-framework-7-layer-v1-836\.webp"[^>]*>/g;
 // Founder request Nov 27, 2026: the approved poster moves up from the homepage close into "More than a price".
 const APPROVED_RESEARCH_POSTER = /<img\b[^>]*\bsrc="assets\/images\/ff-better-way-to-decide-v1-561\.webp"[^>]*>/g;
-check('H09 no fabricated app screen: research blocks embed no images except the two approved brand graphics',
-  !/<img\b/.test(previewAll.replace(APPROVED_RESEARCH_GRAPHIC, '').replace(APPROVED_RESEARCH_POSTER, '')));
+// Founder change Dec 2, 2026 (#664): the "More than a price" comparison is shown as approved FlipForge artwork, with
+// the comparison table kept as its accessible transcript.
+const APPROVED_COMPARISON_ART = /<img\b[^>]*\bsrc="assets\/images\/ff-beyond-price-comparison-v2-768\.webp"[^>]*>/g;
+check('H09 no fabricated app screen: research blocks embed no images except the approved brand graphics',
+  !/<img\b/.test(previewAll.replace(APPROVED_RESEARCH_GRAPHIC, '').replace(APPROVED_RESEARCH_POSTER, '')
+    .replace(APPROVED_COMPARISON_ART, '')));
+check('H09b the comparison artwork appears once in "More than a price", with a full alt text and the table kept as its transcript',
+  (previewAll.match(APPROVED_COMPARISON_ART) || []).length === 1
+  && /id="beyond-price"[\s\S]*ff-rx-compare-art[\s\S]*ff-beyond-price-comparison-v2-768\.webp[\s\S]*ff-rx-compare-transcript[\s\S]*<table class="ff-rx-compare">/.test(previewAll)
+  && /ff-beyond-price-comparison-v2-768\.webp[^>]*alt="[^"]{80,}"/.test(previewAll)
+  && /Modeled profitability is not realized profit\./.test(previewAll));
 // Founder decision Nov 30, 2026: the framework moves out of "More than a price" to open "Inside the app", so it no
 // longer stacks under the poster. Research blocks now carry the poster only; the homepage carries the framework once.
 const appSection = (home.match(/<section class="ff10-app" id="inside-the-app"[\s\S]*?<\/section>/) || [''])[0];
