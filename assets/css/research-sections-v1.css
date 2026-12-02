@@ -94,9 +94,17 @@
 .ff-rx-compare th{padding:0 0 14px;text-align:left;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--rx-s);font-weight:700}
 .ff-rx-compare th:last-child{color:var(--rx-g)}
 .ff-rx-compare td{padding:16px 0;border-top:1px solid var(--rx-line-d)}
-.ff-rx-compare td:first-child{color:var(--rx-s);text-decoration:line-through;text-decoration-color:rgba(139,143,152,.45);text-decoration-thickness:1px;width:46%}
+.ff-rx-compare td:first-child{color:var(--rx-w);width:46%}
 .ff-rx-compare td:last-child{color:var(--rx-w);font-weight:700;padding-left:20px;border-left:1px solid rgba(212,175,55,.4)}
-.ff-rx-diff-grid .ff-rx-note{grid-column:2}
+.ff-rx-diff-grid .ff-rx-note{grid-column:2;margin-top:0!important}
+.ff-rx-compare-panel{min-width:0;align-self:start}
+.ff-rx-compare-art{margin:0;overflow:hidden;border:1px solid rgba(212,175,55,.28);border-radius:12px;background:#080808}
+.ff-rx-compare-art img{display:block;width:100%;height:auto}
+.ff-rx-compare-readable{margin-top:12px;color:var(--rx-w);font-size:14px}
+.ff-rx-compare-readable summary{cursor:pointer;color:var(--rx-g);font-weight:600}
+.ff-rx-compare-readable .ff-rx-compare{margin-top:12px}
+.ff-rx-compare-readable .ff-rx-compare td{vertical-align:top}
+@media(max-width:540px){.ff-rx-compare-art{border-radius:8px}.ff-rx-compare-readable .ff-rx-compare{font-size:14px}.ff-rx-compare-readable .ff-rx-compare th{font-size:10px;letter-spacing:.08em}.ff-rx-compare-readable .ff-rx-compare td{padding-top:12px;padding-bottom:12px}}
 
 /* Decision Proof research center */
 .ff-rx-dash,.ff-rx-acct,.ff-rx-files{padding:clamp(56px,7vw,96px) 0;border-top:1px solid var(--rx-line-d)}

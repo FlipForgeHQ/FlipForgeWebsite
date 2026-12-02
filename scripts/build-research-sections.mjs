@@ -213,6 +213,12 @@ function difference(cx) {
       <p class="ff-rx-sub">Anyone can show you a price. FlipForge shows you whether the evidence justifies the purchase.</p>
       ${posterGraphic()}
     </div>
+    <div class="ff-rx-compare-panel">
+      <figure class="ff-rx-compare-art">
+        <img src="assets/images/ff-comparison-decision-v1-1536.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="Price is information. Decision intelligence goes further. A visual comparison of price-based analysis and FlipForge's purchasing decision, qualified evidence, net profitability, maximum buy price, decision accountability and Card Decision Intelligence. Before you buy. Know Why.">
+      </figure>
+      <details class="ff-rx-compare-readable">
+        <summary>Read the comparison</summary>
     <table class="ff-rx-compare">
       <caption class="ff10-sr">Price-based analysis compared with the FlipForge approach</caption>
       <thead><tr><th scope="col">Price-based analysis</th><th scope="col">FlipForge</th></tr></thead>
@@ -220,6 +226,8 @@ function difference(cx) {
 ${rows}
       </tbody>
     </table>
+      </details>
+    </div>
     <p class="ff-rx-note">${esc(d.note)}</p>
   </div>
 </section>`;
