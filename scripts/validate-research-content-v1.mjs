@@ -244,8 +244,17 @@ check('H08 every Decision File states dates, sample and a beta call to action', 
 const APPROVED_RESEARCH_GRAPHIC = /<img\b[^>]*\bsrc="assets\/images\/ff-cdi-framework-7-layer-v1-836\.webp"[^>]*>/g;
 // Founder request Nov 27, 2026: the approved poster moves up from the homepage close into "More than a price".
 const APPROVED_RESEARCH_POSTER = /<img\b[^>]*\bsrc="assets\/images\/ff-better-way-to-decide-v1-561\.webp"[^>]*>/g;
-check('H09 no fabricated app screen: research blocks embed no images except the two approved brand graphics',
-  !/<img\b/.test(previewAll.replace(APPROVED_RESEARCH_GRAPHIC, '').replace(APPROVED_RESEARCH_POSTER, '')));
+// Founder-approved comparison artwork, Dec 2, 2026. Only the exact static marketing asset
+// and its matching responsive source are permitted, not arbitrary images or product mockups.
+const APPROVED_COMPARISON = /<img\b[^>]*\bsrc="assets\/images\/ff-beyond-price-comparison-v2-768\.webp" srcset="assets\/images\/ff-beyond-price-comparison-v2-768\.webp 768w, assets\/images\/ff-beyond-price-comparison-v2-1536\.webp 1536w"[^>]*>/g;
+const comparisonSection = (previewAll.match(/<section\b[^>]*id="beyond-price"[\s\S]*?<\/section>/) || [''])[0];
+check('H09 no fabricated app screen: research blocks embed no images except specifically approved brand graphics',
+  !/<img\b/.test(previewAll.replace(APPROVED_RESEARCH_GRAPHIC, '').replace(APPROVED_RESEARCH_POSTER, '').replace(APPROVED_COMPARISON, ''))
+  && (previewAll.match(APPROVED_COMPARISON) || []).length === 1
+  && (comparisonSection.match(APPROVED_COMPARISON) || []).length === 1
+  && /alt="Price is information\.[^"]{80,}"/.test(comparisonSection)
+  && comparisonSection.includes('Illustrative artwork.')
+  && comparisonSection.includes('Modeled profitability is not realized profit.'));
 // Founder decision Nov 30, 2026: the framework moves out of "More than a price" to open "Inside the app", so it no
 // longer stacks under the poster. Research blocks now carry the poster only; the homepage carries the framework once.
 const appSection = (home.match(/<section class="ff10-app" id="inside-the-app"[\s\S]*?<\/section>/) || [''])[0];
