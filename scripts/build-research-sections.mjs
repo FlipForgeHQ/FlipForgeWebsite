@@ -254,7 +254,7 @@ function difference(cx) {
     <div class="ff-rx-flow-footer">
       <p class="ff-rx-note">${esc(d.note)}</p>
       <div class="ff-rx-flow-actions">
-        <a class="ff-rx-flow-cta" href="decision-proof.html">Explore Decision Proof</a>
+        <a class="ff-rx-flow-cta" href="decision-proof.html#decision-advantage">Explore Decision Proof</a>
         <a class="ff-rx-flow-cta ff-rx-flow-cta-primary" href="beta-application.html">Request Beta Access</a>
       </div>
     </div>
