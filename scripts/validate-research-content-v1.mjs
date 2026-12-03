@@ -239,25 +239,30 @@ check('H06 Proof100 stays withdrawn and its figures stay off the pages', data.pr
   && !/17\/17|42 measurable|58 unresolved|100 frozen decisions/.test(home + proof));
 check('H07 the comparison disclaims judging specific products', data.comparison.note.includes('not of any specific product'));
 check('H08 every Decision File states dates, sample and a beta call to action', data.decisionFiles.every(d => d.researchDates && d.sampleSize && d.cta === 'Request Beta Access'));
-// Founder approval Nov 27, 2026: the seven-layer CDI framework brand graphic sits in "More than a price" (the one
-// documented exception). Every other image, and any app screen, is still refused in research blocks.
+// The homepage comparison is now a full-width, responsive native graphic using the official brand lockup.
+// Preserve the prohibition on arbitrary media or fabricated app screens in research blocks.
 const APPROVED_RESEARCH_GRAPHIC = /<img\b[^>]*\bsrc="assets\/images\/ff-cdi-framework-7-layer-v1-836\.webp"[^>]*>/g;
-// Founder request Nov 27, 2026: the approved poster moves up from the homepage close into "More than a price".
-const APPROVED_RESEARCH_POSTER = /<img\b[^>]*\bsrc="assets\/images\/ff-better-way-to-decide-v1-561\.webp"[^>]*>/g;
-check('H09 no fabricated app screen: research blocks embed no images except the two approved brand graphics',
-  !/<img\b/.test(previewAll.replace(APPROVED_RESEARCH_GRAPHIC, '').replace(APPROVED_RESEARCH_POSTER, '')));
-// Founder decision Nov 30, 2026: the framework moves out of "More than a price" to open "Inside the app", so it no
-// longer stacks under the poster. Research blocks now carry the poster only; the homepage carries the framework once.
+const APPROVED_COMPARISON_LOGO = /<img\b[^>]*\bsrc="assets\/brand\/flipforge-logo-horizontal\.svg"[^>]*>/g;
+const beyondPrice = (previewAll.match(/<section class="ff-rx ff-rx-diff" id="beyond-price"[\s\S]*?<\/section>/) || [''])[0];
+check('H09 no fabricated app screen: research blocks embed no images except the locked comparison logo',
+  (beyondPrice.match(APPROVED_COMPARISON_LOGO) || []).length === 1
+  && !/<img\b/.test(previewAll.replace(beyondPrice, beyondPrice.replace(APPROVED_COMPARISON_LOGO, ''))));
 const appSection = (home.match(/<section class="ff10-app" id="inside-the-app"[\s\S]*?<\/section>/) || [''])[0];
 check('H11 the approved framework graphic appears once on the homepage, opening "Inside the app" before the screens, with its phone crop and a full alt text',
   (previewAll.match(APPROVED_RESEARCH_GRAPHIC) || []).length === 0
   && (home.match(APPROVED_RESEARCH_GRAPHIC) || []).length === 1
   && /ff10-app-head[\s\S]*ff-gfx-framework[\s\S]*ff-cdi-framework-7-layer-m-v1\.webp[\s\S]*alt="The seven-layer Card Decision Intelligence framework\.[^"]{200,}"[\s\S]*ff10-app-tabs/.test(appSection)
   && !/\bproven\b/i.test((home.match(/alt="The seven-layer[^"]*"/) || [''])[0]));
-check('H12 the approved poster appears once, in "More than a price" beside the comparison, with a full alt text',
-  (previewAll.match(APPROVED_RESEARCH_POSTER) || []).length === 1
-  && /id="beyond-price"[\s\S]*ff-rx-sub[\s\S]*ff-gfx-poster[\s\S]*ff-rx-compare/.test(previewAll)
-  && /alt="A collector in white cotton gloves[^"]{80,}"/.test(previewAll));
+check('H12 the redesigned comparison uses the approved logo and native price-to-decision feature tiles',
+  /ff-rx-flow-input[\s\S]*ff-rx-flow-bridge[\s\S]*ff-rx-flow-output[\s\S]*ff-rx-flow-tagline/.test(beyondPrice)
+  && ['Market price','Comparable sales','Trend charts','Apparent discount','Qualified evidence','Supported value','Maximum buy price','Modeled net profitability','Purchasing decision','Decision accountability','Before you buy.','Know Why.'].every(label => beyondPrice.includes(label))
+  && !/®|ff-rx-compare|ff-gfx-poster/.test(beyondPrice)
+  && /alt="FlipForge — Card Decision Intelligence — Before you buy\. Know Why\."/.test(beyondPrice)
+  && beyondPrice.includes(esc(data.comparison.note)));
+check('H13 comparison remains responsive and does not use crossed-out text',
+  read('assets/css/research-sections-v1.css').includes('.ff-rx-flow-output ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))')
+  && read('assets/css/research-sections-v1.css').includes('.ff-rx-flow-body{grid-template-columns:minmax(0,1fr);gap:14px}')
+  && !/text-decoration:\s*line-through/.test(read('assets/css/research-sections-v1.css')));
 
 // ---- E: analytics ----------------------------------------------------------------------------------------------------
 const client = read('assets/js/conversion-events.js');
