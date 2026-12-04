@@ -326,14 +326,14 @@
   },
   "comparison": {
     "title": "More than a price. A decision.",
-    "note": "A comparison of two approaches to the same purchase, not of any specific product. Many tools offer some of these capabilities.",
+    "note": "A comparison of two approaches to the same purchase, not of any specific product. Many tools offer some of these capabilities. Illustrative artwork. Modeled profitability is not realized profit.",
     "rows": [
       ["Market price", "Purchasing decision"],
       ["Comparable sales", "Qualified evidence"],
-      ["Apparent discount", "Net profitability"],
-      ["Estimated value", "Maximum purchase price"],
+      ["Apparent discount", "Modeled net profitability"],
+      ["Estimated value", "Maximum buy price"],
       ["Historical charts", "Decision accountability"],
-      ["Information", "Card Decision Intelligence™"]
+      ["Price information", "Card Decision Intelligence™"]
     ]
   },
   "proof100": {
