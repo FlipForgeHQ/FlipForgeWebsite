@@ -1,0 +1,68 @@
+name: Evaluation Result Attribution Audit
+
+on:
+  pull_request:
+    paths:
+      - "saas-prototype/**"
+      - "scripts/audit-evaluation-result-attribution-ci.mjs"
+      - "package.json"
+      - ".github/workflows/evaluation-result-attribution.yml"
+      - "scripts/ci/install-playwright-chromium.sh"
+  push:
+    branches:
+      - main
+    paths:
+      - "saas-prototype/**"
+      - "scripts/audit-evaluation-result-attribution-ci.mjs"
+      - "package.json"
+      - ".github/workflows/evaluation-result-attribution.yml"
+      - "scripts/ci/install-playwright-chromium.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evaluation-result-attribution-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluation-result-attribution:
+    name: HCI credit on the evaluation result
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+
+      - name: Install website dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build production Identity assets
+        run: npm run build:identity
+
+      - name: Install Playwright Chromium
+        run: bash scripts/ci/install-playwright-chromium.sh
+
+      - name: Start production-path app server
+        run: |
+          node saas-prototype/serve.mjs > /tmp/flipforge-attribution-server.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/app/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/flipforge-attribution-server.log
+          exit 1
+
+      - name: Run evaluation result attribution audit
+        env:
+          FLIPFORGE_LAYOUT_AUDIT_URL: http://127.0.0.1:4173/app
+        run: node scripts/audit-evaluation-result-attribution-ci.mjs
