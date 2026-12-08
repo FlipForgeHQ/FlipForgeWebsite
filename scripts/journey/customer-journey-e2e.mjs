@@ -3,7 +3,8 @@
 // engine over a temporary database seeded only with operator-entered exact completed sales; CardSight suspended).
 //
 //   Discover → Evaluate → Save → Track → Re-evaluate (prefilled) → What changed → Alerts (review, seen)
-//   → Own → Portfolio → Forge Heat → another account (isolation) → failed backend request → tablet and phone
+//   → Own → Portfolio → Forge Heat → another account (isolation) → failed backend request
+//   → Sell Watch, Mark as Sold, outcome record (+ isolation) → tablet and phone
 //   → Phase 5 (journey-phase5-alpha / -bravo): value withheld on every surface, the D7 / D14 / D30 timeline with
 //     streams A / B / C, the journey strip click-through, isolation (404), desktop / tablet / phone.
 //
@@ -569,6 +570,74 @@ try {
     const formB = await b.page.locator('#main-content [name="cardIdentity"]').inputValue().catch(() => "");
     check("I4 another account gets no prefill for the first account's listing", formB === "", formB);
     await shot(b.page, "11-other-account-alerts");
+    await b.context.close();
+  });
+
+  // ---------------- Owned-card functions: Sell Watch, Mark as Sold, outcome record (FlipForge2 restoration R6) ----------------
+  // Production switched these on per service. The FlipForge2 journey workflow turns them on in the DEV server and sets
+  // JOURNEY_OWNED_FEATURES_REQUIRED=1; against a server that has them off (404) the section is skipped with a note.
+  await step("Owned-card functions", async () => {
+    const a = await session("a");
+    const id = saved.strong.id;
+    await go(a.page, "portfolio", 3500);
+    const probe = await p5Get(a.page, "/api/v1/sell-watch");
+    if (probe.status === 404 && process.env.JOURNEY_OWNED_FEATURES_REQUIRED !== "1") {
+      notes.push("owned: Sell Watch / Mark as Sold / outcome record are off on this server; section skipped");
+      await a.context.close();
+      return;
+    }
+    check("O0 Sell Watch answers for a signed-in customer and has no transaction authority",
+      probe.status === 200 && probe.body?.data?.kind === "sell-watch" && probe.body?.data?.transactionAuthority === false, String(probe.status));
+    await a.page.locator("#main-content [data-portfolio-sell-watch]").waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+    const watchText = await a.page.locator("#main-content [data-portfolio-sell-watch]").innerText().catch(() => "");
+    check("O1 Portfolio shows the Sell Watch section for the owned card", /Sell Watch/.test(watchText), watchText.replace(/\s+/g, " ").slice(0, 200));
+    await shot(a.page, "13-portfolio-sell-watch");
+
+    await go(a.page, `tracking/${encodeURIComponent(id)}`, 3500);
+    const panel = a.page.locator("#main-content [data-reported-sales-panel]");
+    await panel.locator("[data-reported-sale-open]").click({ timeout: 15000 });
+    const form = panel.locator("[data-reported-sale-form]");
+    await form.waitFor({ state: "visible", timeout: 15000 });
+    const isoDay = days => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    await form.locator('[name="salePrice"]').fill("350.00");
+    await form.locator('[name="saleDate"]').fill(isoDay(1));
+    await form.locator('[name="venue"]').selectOption("EBAY");
+    await form.locator('[name="saleFormat"]').selectOption("FIXED_PRICE");
+    await form.locator('[name="saleStatus"]').selectOption("COMPLETED");
+    await form.locator('[name="marketplaceFee"]').fill("46.38");
+    await form.locator('[name="paymentFee"]').fill("0");
+    await form.locator('[name="shippingCost"]').fill("5.00");
+    await form.locator('[name="otherFee"]').fill("0");
+    if (await form.locator('[name="acquisitionCost"]').count()) {
+      await form.locator('[name="acquisitionCost"]').fill("300.00");
+      await form.locator('[name="acquiredAt"]').fill(isoDay(20));
+    }
+    await form.locator('button[type="submit"]').click();
+    await panel.locator("[data-reported-sale-id]").first().waitFor({ state: "visible", timeout: 20000 });
+    const sales = await p5Get(a.page, `/api/v1/reported-sales/${encodeURIComponent(id)}`);
+    const items = Array.isArray(sales.body?.data?.items) ? sales.body.data.items : [];
+    check("O2 Mark as Sold saves one user-reported sale from the tracking page", sales.status === 200 && items.length === 1, `${sales.status} items=${items.length}`);
+    await shot(a.page, "14-mark-as-sold");
+
+    await go(a.page, "portfolio", 4000);
+    await a.page.locator("#main-content [data-portfolio-realized]").waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+    const realized = await a.page.locator("#main-content [data-portfolio-realized]").innerText().catch(() => "");
+    check("O3 Portfolio lists the card under Sold cards", /Sold cards/.test(realized) && /Pete Alonso/.test(realized), realized.replace(/\s+/g, " ").slice(0, 200));
+
+    await go(a.page, `opportunities/${encodeURIComponent(id)}`, 3500);
+    const outcome = await p5Get(a.page, `/api/v1/decision-outcomes/${encodeURIComponent(id)}`);
+    check("O4 the customer outcome record answers for the saved decision", outcome.status === 200, String(outcome.status));
+    check("O5 the outcome record panel is on the Decision Receipt", await a.page.locator("#main-content [data-decision-outcome-panel]").count() > 0);
+    await shot(a.page, "15-outcome-record");
+    check("O6 no page errors in the owned-card functions", a.errors.length === 0, a.errors.join(" | "));
+    await a.context.close();
+
+    const b = await session("b");
+    await go(b.page, "portfolio", 3500);
+    const otherSales = await p5Get(b.page, `/api/v1/reported-sales/${encodeURIComponent(id)}`);
+    const otherItems = Array.isArray(otherSales.body?.data?.items) ? otherSales.body.data.items : [];
+    check("O7 another account cannot read the first account's reported sale", otherSales.status === 404 || otherItems.length === 0, `${otherSales.status} items=${otherItems.length}`);
+    check("O8 another account's Portfolio shows no Sold cards from the first account", !/Pete Alonso/.test(await text(b.page)));
     await b.context.close();
   });
 
