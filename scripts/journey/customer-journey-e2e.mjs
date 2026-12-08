@@ -634,10 +634,18 @@ try {
 
     const b = await session("b");
     await go(b.page, "portfolio", 3500);
+    // Codex P2 (Dec 8): an error, malformed or missing answer must fail these checks, never pass them by default.
     const otherSales = await p5Get(b.page, `/api/v1/reported-sales/${encodeURIComponent(id)}`);
-    const otherItems = Array.isArray(otherSales.body?.data?.items) ? otherSales.body.data.items : [];
-    check("O7 another account cannot read the first account's reported sale", otherSales.status === 404 || otherItems.length === 0, `${otherSales.status} items=${otherItems.length}`);
-    check("O8 another account's Portfolio shows no Sold cards from the first account", !/Pete Alonso/.test(await text(b.page)));
+    const otherValidEmpty = otherSales.status === 200 && Array.isArray(otherSales.body?.data?.items) && otherSales.body.data.items.length === 0;
+    check("O7 another account cannot read the first account's reported sale (explicit 404, or a valid empty answer)",
+      otherSales.status === 404 || otherValidEmpty, `${otherSales.status} ${JSON.stringify(otherSales.body ?? null).slice(0, 120)}`);
+    const otherList = await p5Get(b.page, "/api/v1/reported-sales");
+    const list = otherList.body?.data;
+    const listValid = otherList.status === 200 && list?.kind === "reported-sales" && list?.label === "USER_REPORTED" && Array.isArray(list?.items);
+    check("O8 another account's sold-card list is valid and holds nothing of the first account's",
+      listValid && !JSON.stringify(list.items).includes("Pete Alonso") && !list.items.some(x => x?.opportunityId === id),
+      `${otherList.status} valid=${listValid}`);
+    check("O8b another account's Portfolio shows no Sold cards from the first account", !/Pete Alonso/.test(await text(b.page)));
     await b.context.close();
   });
 
