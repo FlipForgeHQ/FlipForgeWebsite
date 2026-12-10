@@ -1,6 +1,6 @@
 {
   "schema": "flipforge-research-findings-v1",
-  "version": "2026-11-25.3",
+  "version": "2026-12-10.1",
   "asOf": "2026-11-25",
   "servedPath": "never served: /contracts/* answers 404 (netlify/modern-functions/internal-path-guard.mjs)",
   "purpose": "The one source for every research figure on the website. scripts/build-research-sections.mjs renders the homepage and Decision Proof blocks from this file; nothing else may hard-code a research statistic.",
@@ -63,6 +63,28 @@
       "attribution": "",
       "scope": "The 4 of 21 Nov 20 evaluations where a simple 'ask below supported value' rule would buy. Selected listings, the engine's own value as the common price input.",
       "rightsNeeded": ["Founder publication approval", "Issue #1024: must not be published as an avoided-loss rate; no public accuracy or superiority claim before review"]
+    },
+    {
+      "id": "pilot100-waves-1-3",
+      "title": "Pilot 100 (FF-INDEPENDENT-ACCURACY-2026Q4-V1), Waves 1-4, Day-0 decisions",
+      "date": "2026-12-03 / 2026-12-06 / 2026-12-08 / 2026-12-10",
+      "record": "FlipForge2: docs/validation/accuracy/FF_INDEPENDENT_ACCURACY_2026Q4_V1_PILOT100_REGISTRATION.md; staging run log rows (wave, listing, verdict, reason code, counts only)",
+      "provider": "FlipForge decision engine on staging; live marketplace listings; completed-sale evidence from FlipForge's current licensed sales-data provider (unnamed)",
+      "providerDerived": true,
+      "attribution": "",
+      "scope": "100 prospectively registered liquid cards, 25 per sport (MLB, NFL, NBA, NHL), PSA 10 and PSA 9, cheapest exact listing per card. All four waves ran; 100 cards tested. Wave 1 used Discover depth 10, Waves 2-4 depth 50 (amendment A1); never pooled without that label.",
+      "rightsNeeded": ["Founder publication approval", "Current sales-data provider terms for public display of derived aggregates (provider not to be named)"]
+    },
+    {
+      "id": "d7-census-2026-12-01",
+      "title": "Day 7 checkpoints recorded Dec 1, 2026 (saved decisions before Pilot 100)",
+      "date": "2026-12-01",
+      "record": "FlipForge2: FF_INDEPENDENT_ACCURACY_2026Q4_V1_PILOT100_REGISTRATION.md, section 1",
+      "provider": "Named verifier (founder) recording later sales of the exact card",
+      "providerDerived": false,
+      "attribution": "",
+      "scope": "104 Day 7 checkpoints of earlier saved staging decisions; not Pilot 100.",
+      "rightsNeeded": ["Founder publication approval"]
     }
   ],
   "findings": [
@@ -227,6 +249,88 @@
       "limitations": ["Software testing, not purchasing accuracy"],
       "placement": "methodology",
       "publication": {"status": "APPROVED", "blockers": [], "approvedBy": "Todd Holbein, founder", "approvedOn": "2026-11-25", "approvalNote": "Founder approval Nov 25, 2026, for the methodology section only. Never a headline or dashboard metric."}
+    },
+    {
+      "id": "pilot100-decisions-evaluated",
+      "label": "Pilot 100 decisions evaluated",
+      "value": 93, "unit": "count", "display": "93",
+      "classification": "MEASURED_RESEARCH",
+      "source": "pilot100-waves-1-3",
+      "sample": "100 cards tested in Waves 1-4; 93 had an exact, evaluable live listing",
+      "method": "One evaluation per card on the cheapest exact listing (LOWEST_ALL_IN_EXACT_EVALUABLE_LISTING_V1), on staging.",
+      "limitations": ["Liquid cards chosen in advance, not a customer mix", "Day-0 decisions for all four waves; Day 7, 14 and 30 checkpoints still to come"],
+      "publication": {"status": "INTERNAL_PREVIEW", "blockers": ["Founder publication approval", "Current sales-data provider terms for derived metrics"], "approvedBy": null, "approvedOn": null},
+      "derivation": {"numerator": 93, "denominator": 100}
+    },
+    {
+      "id": "pilot100-listing-coverage-w23",
+      "label": "Exact listing coverage, Waves 2-4",
+      "value": 100.0, "unit": "percent", "display": "100%",
+      "classification": "MEASURED_RESEARCH",
+      "source": "pilot100-waves-1-3",
+      "sample": "72 of 72 cards, Discover depth 50",
+      "method": "Cards with an evaluable exact listing, divided by cards tested.",
+      "limitations": ["Wave 1 (Discover depth 10): 21 of 28 (75%), reported separately; all four waves pooled: 93 of 100", "Coverage of the selected cards only"],
+      "publication": {"status": "INTERNAL_PREVIEW", "blockers": ["Founder publication approval", "Current sales-data provider terms for derived metrics"], "approvedBy": null, "approvedOn": null},
+      "derivation": {"numerator": 72, "denominator": 72}
+    },
+    {
+      "id": "pilot100-value-shown",
+      "label": "Supported value shown",
+      "value": 63.4, "unit": "percent", "display": "63%",
+      "classification": "MEASURED_RESEARCH",
+      "source": "pilot100-waves-1-3",
+      "sample": "59 of 93 evaluated decisions",
+      "method": "Decisions that showed a supported value; the other 34 abstained as VERIFY (fewer than 4 trusted exact sales).",
+      "limitations": ["Evidence coverage, not valuation accuracy", "Liquid cards chosen in advance, not a customer mix", "Day-0 decisions for all four waves; Day 7, 14 and 30 checkpoints still to come"],
+      "publication": {"status": "INTERNAL_PREVIEW", "blockers": ["Founder publication approval", "Current sales-data provider terms for derived metrics"], "approvedBy": null, "approvedOn": null},
+      "derivation": {"numerator": 59, "denominator": 93}
+    },
+    {
+      "id": "pilot100-verdicts",
+      "label": "Pilot 100 decisions by verdict",
+      "value": 93, "unit": "count", "display": "58 PASS · 34 VERIFY · 1 WATCH · 0 BUY",
+      "classification": "MEASURED_RESEARCH",
+      "source": "pilot100-waves-1-3",
+      "sample": "93 evaluated decisions, Waves 1-4",
+      "method": "Day-0 verdicts as saved.",
+      "limitations": ["Day-0 decisions, not outcomes: Days 7, 14 and 30 measure them", "Liquid cards chosen in advance, not a customer mix", "Day-0 decisions for all four waves; Day 7, 14 and 30 checkpoints still to come"],
+      "publication": {"status": "INTERNAL_PREVIEW", "blockers": ["Founder publication approval", "Current sales-data provider terms for derived metrics"], "approvedBy": null, "approvedOn": null},
+      "breakdown": [{"label": "PASS", "value": 58}, {"label": "VERIFY", "value": 34}, {"label": "WATCH", "value": 1}, {"label": "BUY", "value": 0}]
+    },
+    {
+      "id": "pilot100-economically-unsuitable",
+      "label": "Listings judged economically unsuitable",
+      "value": 58, "unit": "count", "display": "58 of 93",
+      "classification": "MEASURED_RESEARCH",
+      "source": "pilot100-waves-1-3",
+      "sample": "93 evaluated decisions, Waves 1-4",
+      "method": "PASS decisions by reason: the asking price loses money after selling costs (35), or no price makes buying work (23).",
+      "limitations": ["Not an avoided-loss amount or rate", "Liquid cards chosen in advance, not a customer mix", "Day-0 decisions for all four waves; Day 7, 14 and 30 checkpoints still to come"],
+      "publication": {"status": "INTERNAL_PREVIEW", "blockers": ["Founder publication approval", "Current sales-data provider terms for derived metrics"], "approvedBy": null, "approvedOn": null},
+      "breakdown": [{"label": "Loss at the asking price", "value": 35}, {"label": "No viable price", "value": 23}]
+    },
+    {
+      "id": "pilot100-maxbuy-above-value",
+      "label": "Max Buy above supported value",
+      "value": 0, "unit": "count", "display": "0 of 93",
+      "classification": "MEASURED_RESEARCH",
+      "source": "pilot100-waves-1-3",
+      "sample": "93 evaluated decisions, Waves 1-4",
+      "method": "Count of decisions whose Max Buy exceeded the supported value (the study's stop rule).",
+      "limitations": ["Shows the rule held; not evidence that Max Buy is the right price", "Liquid cards chosen in advance, not a customer mix", "Day-0 decisions for all four waves; Day 7, 14 and 30 checkpoints still to come"],
+      "publication": {"status": "INTERNAL_PREVIEW", "blockers": ["Founder publication approval", "Current sales-data provider terms for derived metrics"], "approvedBy": null, "approvedOn": null}
+    },
+    {
+      "id": "d7-verified-2026-12-01",
+      "label": "Day 7 outcomes independently verified (Dec 1)",
+      "value": 6, "unit": "count", "display": "6",
+      "classification": "INDEPENDENTLY_VERIFIED_OUTCOME",
+      "source": "d7-census-2026-12-01",
+      "sample": "104 Day 7 checkpoints: 6 measured, 66 missed, 32 too little evidence",
+      "method": "Later sales of the exact card recorded by the named verifier and compared with the frozen Day-0 decision.",
+      "limitations": ["All 6 were PASS decisions", "Under 10 scored checkpoints: INSUFFICIENT_SAMPLE, individual results only, no rate", "Not Pilot 100"],
+      "publication": {"status": "INTERNAL_PREVIEW", "blockers": ["Founder publication approval"], "approvedBy": null, "approvedOn": null}
     }
   ],
   "caseStudies": [
