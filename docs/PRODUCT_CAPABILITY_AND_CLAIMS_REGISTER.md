@@ -1,7 +1,7 @@
 # FlipForge product capability and claims register
 
-**Version:** 2026-12-09.1 · **Verified by:** Claude (engineering), read-only · **Next update:** after each production
-release, and after Pilot 100 Wave 4 (Dec 10, 2026) for the research section.
+**Version:** 2026-12-10.1 · **Verified by:** Claude (engineering), read-only · **Next update:** after each production
+release, and when each Pilot 100 checkpoint window closes, for the research section.
 
 This is the single engineering record of what FlipForge actually does today, and of which customer-facing statements
 the product and the research can support. It is an input, not website copy.
@@ -19,7 +19,7 @@ How the register is kept in step with development: [`WEBSITE_PRODUCT_SYNC_PROCES
 
 Sources, all read-only: the production startup log of Dec 9, 2026 15:50 UTC (10:50 AM ET), the production deploy list,
 the FlipForge2 repository (`main` at `d7dae77`, release branch `release/restoration-2026-12`), the staging Pilot 100 run
-logs for Waves 1-3 and the Pilot 100 registration.
+logs for Waves 1-4 and the Pilot 100 registration.
 
 | Item | State |
 |---|---|
@@ -50,7 +50,7 @@ Status tiers, used for the website's Product Progress section:
 |---|---|---|---|---|
 | Exact-card identity gate | Verified customer-ready | Production; fail-closed identity rules; identity census at startup | Only sales of the exact card (number, parallel, serial) count. An unconfirmed identity cannot produce a buying limit. | "Always identifies the card." The production census shows 1 saved BUY (of 228 latest decisions, any account) with no confirmed identity on record, from an older record format. |
 | Four-verdict decisions: BUY / WATCH / VERIFY / PASS | Verified customer-ready | Production decision engine | Every evaluation ends in one of four decisions with its reasons. VERIFY abstains and sets no buying limit when evidence is too thin. | Any hit rate or accuracy figure. |
-| Max Buy and risk | Verified customer-ready | Production; Pilot 100 stop rule never triggered | Max Buy is the most to pay while keeping the margin after fees. It is never above the supported value (0 of 69 Pilot 100 decisions, see section 3). | "Max Buy is the right price." |
+| Max Buy and risk | Verified customer-ready | Production; Pilot 100 stop rule never triggered | Max Buy is the most to pay while keeping the margin after fees. It is never above the supported value (0 of 93 Pilot 100 decisions, see section 3). | "Max Buy is the right price." |
 | Decision Receipt (Day-0 record) | Verified customer-ready | Production; append-only history | Each decision is frozen with identity, evidence, economics, risk and engine version, and later events do not rewrite it. | |
 | Evaluations with completed-sale evidence (supported value) | Limited beta | Production; provider evidence suspended | Evaluations run; where qualified evidence is missing the result says so (VERIFY) instead of guessing. | That beta evaluations currently use live provider sales data. Most production evaluations cannot show a supported value while the provider is suspended. |
 | Discover (find the exact listing) | Limited beta | Production code; on staging Discover reads live marketplace listings for the research run | Discover lines up listings against the exact card asked for. | That Discover scans the whole market or runs on its own. |
@@ -80,17 +80,17 @@ enforce this.
 $951.43 (Nov 20, 2026; modeled economics); 1,952 synthetic acceptance checks (methodology only).
 
 **Added in this update, internal preview only.** These need founder approval, and the Pilot 100 figures also need the
-current sales-data provider's terms for public display of derived aggregates. Pilot 100 figures cover Waves 1-3
-(run Dec 3, 6 and 8, 2026); Wave 4 runs Dec 10 and the figures will be updated after it.
+current sales-data provider's terms for public display of derived aggregates. Pilot 100 figures cover all four waves
+(run Dec 3, 6, 8 and 10, 2026): the complete Day-0 set. Outcome checkpoints follow.
 
 | Finding | Figure | Classification | What it is | What it is not |
 |---|---|---|---|---|
-| Pilot 100 decisions evaluated | 69 of 76 cards tested | Measured research | Cards with an exact, evaluable live listing on their wave day | A customer mix: liquid PSA 10/9 cards chosen in advance, 4 sports |
-| Exact listing coverage | Waves 2-3: 48 of 48 (100%); Wave 1: 21 of 28 (75%) | Measured research | Wave 1 asked Discover for 10 results per card, Waves 2-4 for 50 (registered amendment A1), so the waves are reported separately; pooled 69 of 76 (90.8%) only with that label. Cards with no evaluable exact listing were not replaced | Coverage of the whole market |
-| Supported value shown | 58.0% (40 / 69) | Measured research | Evidence coverage: a supported value was shown for 40 decisions; the other 29 abstained as VERIFY | Valuation accuracy |
-| Decisions by verdict | 39 PASS · 29 VERIFY · 1 WATCH · 0 BUY | Measured research | Day-0 decisions on the cheapest exact listing | Outcomes. Whether the decisions were right is measured at Days 7, 14 and 30 |
-| Economically unsuitable listings | 39 of 69 | Measured research | All 39 PASS decisions: 20 lost money at the asking price after fees; 19 had no price at which buying worked | An avoided-loss amount or rate |
-| Max Buy above supported value | 0 of 69 | Measured research | The study's stop rule never triggered | Evidence that Max Buy is the right price |
+| Pilot 100 decisions evaluated | 93 of 100 cards tested | Measured research | Cards with an exact, evaluable live listing on their wave day | A customer mix: liquid PSA 10/9 cards chosen in advance, 4 sports |
+| Exact listing coverage | Waves 2-4: 72 of 72 (100%); Wave 1: 21 of 28 (75%) | Measured research | Wave 1 asked Discover for 10 results per card, Waves 2-4 for 50 (registered amendment A1), so the waves are reported separately; pooled 93 of 100 only with that label. Cards with no evaluable exact listing were not replaced | Coverage of the whole market |
+| Supported value shown | 63% (59 / 93) | Measured research | Evidence coverage: a supported value was shown for 59 decisions; the other 34 abstained as VERIFY | Valuation accuracy |
+| Decisions by verdict | 58 PASS · 34 VERIFY · 1 WATCH · 0 BUY | Measured research | Day-0 decisions on the cheapest exact listing | Outcomes. Whether the decisions were right is measured at Days 7, 14 and 30 |
+| Economically unsuitable listings | 58 of 93 | Measured research | All 58 PASS decisions: 35 lost money at the asking price after fees; 23 had no price at which buying worked | An avoided-loss amount or rate |
+| Max Buy above supported value | 0 of 93 | Measured research | The study's stop rule never triggered | Evidence that Max Buy is the right price |
 | Day 7 independently verified outcomes (Dec 1, earlier saved decisions) | 6 measured, all PASS; 66 missed; 32 too little evidence (of 104 checkpoints) | Independently verified outcome | Each of the 6 was confirmed by the named verifier | A rate: under 10 scored checkpoints the protocol reports `INSUFFICIENT_SAMPLE` |
 
 Outcome measurement progress: Pilot 100 Day 7 windows run Dec 10-12 (Wave 1), Dec 13-15 (Wave 2, which ran Dec 6),
@@ -128,4 +128,5 @@ sales-data provider.
 
 ## 6. Change log
 
+- 2026-12-10.1: Pilot 100 figures updated to all four waves (Wave 4 ran Dec 10, 2026, 24 of 24 evaluated: 19 PASS, 5 VERIFY). A second-source research snapshot (Dec 10) is research-only and is not a marketing figure: its data rights are not cleared and it is not used in decisions.
 - 2026-12-09.1: first version, from production and staging logs and repository state of Dec 9, 2026.
