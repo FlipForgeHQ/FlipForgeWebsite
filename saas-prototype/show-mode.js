@@ -1,0 +1,250 @@
+/*
+ * FlipForge Show Mode v1 (dealer table).
+ *
+ * Presentation only. The verdict, market value, Max Buy, resale, profit, ROI, negotiation target and evidence all come
+ * from POST /api/v1/show-mode/quote (FlipForge2 SaaSShowModeService: the governed engine and v1.4 guardrail over saved
+ * evidence, no provider call, nothing saved). This file never calculates or changes a verdict or a price limit; a
+ * missing value is shown as "Not established", never $0. Changing the price asks the server again over the same
+ * evidence. The show log stays on this device (localStorage) and is never sent anywhere.
+ */
+(() => {
+  "use strict";
+  const ROUTE = "/api/v1/show-mode/quote";
+  const VERDICTS = new Set(["BUY", "WATCH", "VERIFY", "PASS"]);
+  const LOG_KEY = "flipforge.showMode.log.v1";
+  const NOT_ESTABLISHED = "Not established";
+  const HEADLINES = {
+    BUY: "Good price. The evidence supports buying at this price.",
+    WATCH: "Close. Try to get the price down to the offer below.",
+    PASS: "Too expensive at this price.",
+    VERIFY: "Not enough proof to judge this price yet."
+  };
+  const $ = id => document.getElementById(id);
+  let mode = "fields";
+  let lastQuote = null;
+  let sequence = 0;
+  let timer = null;
+
+  const dollars = cents => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  function toCents(text) {
+    const cleaned = String(text || "").replace(/[$,\s]/g, "");
+    if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+    return Math.round(Number(cleaned) * 100);
+  }
+
+  function identity() {
+    if (mode === "text") return $("identityText").value.trim().replace(/\s+/g, " ");
+    const parts = [];
+    const year = $("year").value.trim();
+    const set = $("set").value.trim();
+    const player = $("player").value.trim();
+    const number = $("number").value.trim().replace(/^#/, "");
+    const parallel = $("parallel").value.trim();
+    const grader = $("grader").value;
+    const grade = $("grade").value.trim();
+    if (year) parts.push(year);
+    if (set) parts.push(set);
+    if (player) parts.push(player);
+    if (number) parts.push("#" + number);
+    if (parallel && !/^base$/i.test(parallel)) parts.push(parallel);
+    if (grader === "Raw") parts.push("Raw");
+    else if (grade) parts.push(grader + " " + grade);
+    return parts.join(" ");
+  }
+
+  function refreshPreview() {
+    const text = identity();
+    $("identityPreview").textContent = text ? "Checking: " + text : "";
+  }
+
+  function setTab(next) {
+    mode = next;
+    $("tabFields").setAttribute("aria-selected", String(next === "fields"));
+    $("tabText").setAttribute("aria-selected", String(next === "text"));
+    $("fieldsPanel").hidden = next !== "fields";
+    $("textPanel").hidden = next !== "text";
+    refreshPreview();
+  }
+
+  function showError(message) {
+    const box = $("error");
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function figure(id, cents, signed) {
+    const el = $(id);
+    if (cents === null || cents === undefined) {
+      el.textContent = NOT_ESTABLISHED;
+      el.classList.add("sm-na");
+      return;
+    }
+    el.classList.remove("sm-na");
+    el.textContent = (signed && cents > 0 ? "+" : "") + dollars(cents);
+  }
+
+  function validQuote(payload) {
+    const data = payload && payload.data;
+    return data && data.kind === "showModeQuote" && VERDICTS.has(data.verdict)
+      && data.transactionAuthorized === false && data.profitGuaranteed === false && data.persisted === false;
+  }
+
+  function render(q, roundTripMs) {
+    lastQuote = q;
+    $("error").hidden = true;
+    $("result").hidden = false;
+    const verdict = $("verdict");
+    verdict.textContent = q.verdict;
+    verdict.className = "sm-verdict " + q.verdict;
+    $("speed").textContent = "Answered in " + (roundTripMs / 1000).toFixed(1) + " s";
+    $("headline").textContent = HEADLINES[q.verdict];
+    figure("fAsk", q.askingPriceCents);
+    figure("fValue", q.marketValueCents);
+    figure("fMax", q.maximumBuyPriceCents);
+    if (q.negotiationTargetCents !== null && q.negotiationTargetCents !== undefined) {
+      figure("fTarget", q.negotiationTargetCents);
+    } else {
+      const el = $("fTarget");
+      el.classList.add("sm-na");
+      el.textContent = q.maximumBuyPriceCents !== null && q.maximumBuyPriceCents !== undefined
+        ? "Already at or under Max Buy" : NOT_ESTABLISHED;
+    }
+    figure("fNet", q.estimatedNetResaleCents);
+    figure("fProfit", q.estimatedProfitCents, true);
+    const roi = $("fRoi");
+    if (q.estimatedRoiBasisPoints === null || q.estimatedRoiBasisPoints === undefined) {
+      roi.textContent = NOT_ESTABLISHED;
+      roi.classList.add("sm-na");
+    } else {
+      roi.classList.remove("sm-na");
+      roi.textContent = (q.estimatedRoiBasisPoints / 100).toFixed(1) + "%";
+    }
+    const ev = q.evidence || {};
+    $("fEvidence").textContent = (ev.exactCompletedSales || 0) + " exact sale" + (ev.exactCompletedSales === 1 ? "" : "s")
+      + " · " + String(ev.strength || "INSUFFICIENT").toLowerCase();
+    $("fLiquidity").textContent = ev.liquidity || NOT_ESTABLISHED;
+    $("why").textContent = q.explanation || "";
+    const change = q.missingRequirement && !/^None/.test(q.missingRequirement) ? q.missingRequirement : q.nextAction;
+    $("change").textContent = change ? "What would change this: " + change : "";
+    $("receipt").textContent = q.decisionReceipt ? JSON.stringify(q.decisionReceipt, null, 2) : "No receipt for this check.";
+  }
+
+  async function check() {
+    const card = identity();
+    const ask = toCents($("ask").value);
+    const taxText = $("tax").value.trim();
+    const tax = taxText ? toCents(taxText) : 0;
+    if (card.length < 3) return showError("Enter the card first: year, set, player, card number and grade.");
+    if (!ask) return showError("Enter the dealer's asking price.");
+    if (tax === null) return showError("Enter the sales tax as a dollar amount, or leave it empty.");
+    const mine = ++sequence;
+    const started = performance.now();
+    $("check").disabled = true;
+    try {
+      const response = await fetch(ROUTE, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ cardIdentity: card, askingPriceCents: ask, salesTaxCents: tax,
+          identityConfirmed: $("confirmed").checked }),
+        credentials: "same-origin",
+        cache: "no-store",
+        redirect: "error"
+      });
+      let payload = null;
+      try { payload = await response.json(); } catch (ignored) { payload = null; }
+      if (mine !== sequence) return; // a newer price was asked for; drop this answer
+      if (!response.ok) {
+        const code = payload && payload.error && payload.error.code;
+        if (response.status === 404) return showError("Show Mode isn't switched on for your account yet.");
+        if (response.status === 401 || response.status === 403) return showError("Please sign in to FlipForge again, then retry.");
+        return showError((payload && payload.error && payload.error.message) || ("FlipForge couldn't check this price (" + (code || response.status) + ")."));
+      }
+      if (!validQuote(payload)) return showError("FlipForge returned an answer this screen can't trust, so it isn't shown.");
+      render(payload.data, performance.now() - started);
+    } catch (error) {
+      if (mine === sequence) showError("No connection to FlipForge. Check your signal and try again.");
+    } finally {
+      if (mine === sequence) $("check").disabled = false;
+    }
+  }
+
+  function scheduleRecheck() {
+    if (!lastQuote) return;
+    clearTimeout(timer);
+    timer = setTimeout(check, 350);
+  }
+
+  // ---- Show log (this device only) ----
+  function readLog() {
+    try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (ignored) { return []; }
+  }
+  function writeLog(entries) {
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(entries)); return true; } catch (ignored) { return false; }
+  }
+  function renderLog() {
+    const list = $("log");
+    list.replaceChildren();
+    readLog().slice().reverse().forEach(e => {
+      const li = document.createElement("li");
+      li.textContent = `${e.time.slice(11, 16)} · ${e.card} · ask ${dollars(e.askCents)} · ${e.verdict}`
+        + (e.maxBuyCents ? ` · Max Buy ${dollars(e.maxBuyCents)}` : "")
+        + (e.agreedCents ? ` · agreed ${dollars(e.agreedCents)}` : "") + ` · ${e.outcome.toLowerCase()}`;
+      list.append(li);
+    });
+  }
+  function logOutcome(outcome) {
+    if (!lastQuote) return;
+    const agreedText = $("agreed").value.trim();
+    const agreed = agreedText ? toCents(agreedText) : null;
+    if (agreedText && agreed === null) return showError("Enter the agreed price as a dollar amount.");
+    const entries = readLog();
+    entries.push({
+      time: new Date().toISOString(), card: lastQuote.cardIdentity || identity(),
+      identityConfirmed: lastQuote.identityConfirmedByCustomer === true,
+      askCents: lastQuote.askingPriceCents, verdict: lastQuote.verdict,
+      maxBuyCents: lastQuote.maximumBuyPriceCents, targetCents: lastQuote.negotiationTargetCents,
+      marketValueCents: lastQuote.marketValueCents, agreedCents: agreed, outcome,
+      policyVersion: lastQuote.policyVersion
+    });
+    if (!writeLog(entries)) return showError("This browser won't save the log. Write it down for now.");
+    $("agreed").value = "";
+    renderLog();
+  }
+  function exportLog() {
+    const rows = [["time", "card", "identity_confirmed", "ask", "verdict", "max_buy", "offer_target", "market_value",
+      "agreed_price", "outcome", "policy_version"]];
+    const money = c => (c === null || c === undefined ? "" : (c / 100).toFixed(2));
+    readLog().forEach(e => rows.push([e.time, e.card, e.identityConfirmed, money(e.askCents), e.verdict,
+      money(e.maxBuyCents), money(e.targetCents), money(e.marketValueCents), money(e.agreedCents), e.outcome,
+      e.policyVersion || ""]));
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    link.download = "flipforge-show-log-" + new Date().toISOString().slice(0, 10) + ".csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  }
+
+  // ---- Wiring ----
+  $("tabFields").addEventListener("click", () => setTab("fields"));
+  $("tabText").addEventListener("click", () => setTab("text"));
+  ["year", "set", "player", "number", "parallel", "grader", "grade", "identityText"].forEach(id =>
+    $(id).addEventListener("input", () => { refreshPreview(); lastQuote = null; }));
+  $("confirmed").addEventListener("change", scheduleRecheck);
+  $("ask").addEventListener("input", scheduleRecheck);
+  $("tax").addEventListener("input", scheduleRecheck);
+  document.querySelectorAll(".sm-step").forEach(button => button.addEventListener("click", () => {
+    const current = toCents($("ask").value) || 0;
+    const next = Math.max(100, current + Number(button.dataset.step));
+    $("ask").value = (next / 100).toFixed(2).replace(/\.00$/, "");
+    scheduleRecheck();
+  }));
+  $("check").addEventListener("click", check);
+  document.querySelectorAll("[data-outcome]").forEach(b => b.addEventListener("click", () => logOutcome(b.dataset.outcome)));
+  $("exportLog").addEventListener("click", exportLog);
+  $("clearLog").addEventListener("click", () => {
+    if (writeLog([])) renderLog();
+  });
+  refreshPreview();
+  renderLog();
+})();
