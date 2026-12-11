@@ -1,0 +1,87 @@
+/* FlipForge Show Mode v1: mobile-first, dealer-table use. Brand tokens come from brand.css. */
+body.show-mode *, body.show-mode *::before, body.show-mode *::after { box-sizing: border-box; }
+body.show-mode {
+  margin: 0;
+  color: var(--text);
+  font-family: Geist, "Geist Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  min-height: 100vh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sm-header {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top));
+  background: rgba(3, 9, 20, .94); border-bottom: 1px solid var(--border-soft);
+  backdrop-filter: blur(8px);
+}
+.sm-wordmark { font-weight: 750; letter-spacing: 2px; font-size: 16px; }
+.sm-descriptor { font-size: 9px; letter-spacing: 2.2px; color: var(--muted); }
+.sm-badge {
+  margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  color: #120e02; background: var(--gold); border-radius: 999px; padding: 5px 11px;
+}
+.sm-main { max-width: 560px; margin: 0 auto; padding: 14px 12px 40px; }
+.sm-card {
+  background: var(--surface); border: 1px solid var(--border-soft); border-radius: 10px;
+  padding: 16px; margin: 0 0 14px;
+}
+.sm-card h1, .sm-card h2 { font-size: 19px; margin: 0 0 12px; }
+.sm-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.sm-tabs button { flex: 1; }
+.sm-tabs [aria-selected="true"] { border-color: var(--gold); color: var(--gold-strong); }
+.sm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sm-wide { grid-column: 1 / -1; }
+.sm-grid > label, .sm-figures > div { min-width: 0; }
+label input, label select { width: 100%; min-width: 0; }
+.sm-inline input { flex: 1; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-soft); }
+input, select, button {
+  font: inherit; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; min-height: 48px; padding: 10px 12px;
+}
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button { cursor: pointer; font-weight: 650; }
+.sm-identity { font-size: 14px; color: var(--silver); margin: 12px 0 8px; min-height: 1.4em; }
+.sm-confirm { flex-direction: row; align-items: flex-start; gap: 10px; font-size: 15px; color: var(--text); }
+.sm-confirm input { width: 26px; height: 26px; min-height: 26px; accent-color: var(--gold); flex: none; }
+.sm-price { display: grid; grid-template-columns: 70px 1fr 70px; gap: 8px; align-items: stretch; }
+.sm-step { font-size: 16px; }
+.sm-price-input { flex-direction: row; align-items: center; gap: 6px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; font-size: 28px; color: var(--text); }
+.sm-price-input input { border: 0; background: transparent; font-size: 30px; font-weight: 750; width: 100%; padding: 6px 0; }
+.sm-tax { margin: 12px 0; font-size: 14px; color: var(--muted); }
+.sm-inline { display: flex; align-items: center; gap: 6px; }
+.sm-primary { width: 100%; background: var(--gold); color: #120e02; border-color: var(--gold); font-size: 18px; min-height: 54px; }
+.sm-verdict-row { display: flex; align-items: center; justify-content: space-between; }
+.sm-verdict { font-size: 40px; font-weight: 800; letter-spacing: 3px; }
+.sm-verdict.BUY { color: var(--green); }
+.sm-verdict.WATCH { color: var(--gold-strong); }
+.sm-verdict.VERIFY { color: var(--silver); }
+.sm-verdict.PASS { color: var(--red); }
+.sm-speed { font-size: 12px; color: var(--muted); }
+.sm-headline { font-size: 18px; font-weight: 650; margin: 4px 0 12px; }
+.sm-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.sm-figures div { background: var(--surface-2); border-radius: 8px; padding: 10px; }
+.sm-figures .sm-key { border: 1px solid var(--gold-deep); }
+.sm-figures dt { font-size: 12px; color: var(--muted); }
+.sm-figures dd { margin: 2px 0 0; font-size: 20px; font-weight: 720; }
+.sm-figures dd.sm-na { font-size: 14px; font-weight: 500; color: var(--muted); }
+.sm-why, .sm-change { font-size: 15px; color: var(--text-soft); }
+.sm-change:empty, .sm-why:empty { display: none; }
+.sm-receipt pre { white-space: pre-wrap; font-size: 12px; color: var(--muted); max-height: 260px; overflow: auto; }
+.sm-log-form { border-top: 1px solid var(--border-soft); margin-top: 12px; padding-top: 12px; }
+.sm-log-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 8px; }
+.sm-log-buttons button { font-size: 14px; padding: 8px 6px; }
+.sm-fine { font-size: 12px; color: var(--muted); }
+.sm-error { border-color: var(--red); color: #f6c7cb; }
+.sm-log { padding-left: 20px; margin: 0 0 10px; font-size: 14px; }
+.sm-log li { margin: 6px 0; }
+.sm-log-actions { display: flex; gap: 8px; }
+.sm-log-actions button { flex: 1; font-size: 14px; }
+@media (min-width: 720px) { .sm-figures { grid-template-columns: repeat(3, 1fr); } }
+
+/* An answer whose price has changed and is being rechecked: visibly out of date, never loggable. */
+.sm-result.sm-stale { opacity: 0.45; }
+.sm-log-buttons button:disabled { opacity: 0.5; cursor: not-allowed; }
