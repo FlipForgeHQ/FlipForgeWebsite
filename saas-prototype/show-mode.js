@@ -23,7 +23,8 @@
   let mode = "fields";
   let lastQuote = null;   // the answer for the inputs on screen right now; null whenever they lack one
   let autoRecheck = false; // after a successful check, price/tax/confirmation changes ask the server again
-  let sequence = 0;
+  let sequence = 0;       // each request remembers its number; an answer counts only if no later change happened
+  let inFlight = false;   // a request for the inputs on screen is on its way
   let timer = null;
 
   const dollars = cents => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -59,7 +60,7 @@
   }
 
   function setTab(next) {
-    if (next !== mode) { clearTimeout(timer); sequence++; autoRecheck = false; clearResult(); }
+    if (next !== mode) { cancelPending(); autoRecheck = false; clearResult(); }
     mode = next;
     $("tabFields").setAttribute("aria-selected", String(next === "fields"));
     $("tabText").setAttribute("aria-selected", String(next === "text"));
@@ -72,6 +73,14 @@
     const box = $("error");
     box.textContent = message;
     box.hidden = false;
+  }
+
+  // Drop any request still on its way (its answer will be ignored) and give the button back.
+  function cancelPending() {
+    clearTimeout(timer);
+    sequence++;
+    inFlight = false;
+    $("check").disabled = false;
   }
 
   function setLogging(enabled) {
@@ -166,12 +175,14 @@
     const ask = toCents($("ask").value);
     const taxText = $("tax").value.trim();
     const tax = taxText ? toCents(taxText) : 0;
-    const mine = ++sequence; // also cancels any answer still on its way for older inputs
+    cancelPending(); // any answer still on its way belongs to older inputs
+    const mine = sequence;
     if (card.length < 3) return failCheck("Enter the card first: year, set, player, card number and grade.");
     if (!ask) return failCheck("Enter the dealer's asking price.");
     if (tax === null) return failCheck("Enter the sales tax as a dollar amount, or leave it empty.");
     markStale();
     const started = performance.now();
+    inFlight = true;
     $("check").disabled = true;
     try {
       const response = await fetch(ROUTE, {
@@ -197,15 +208,17 @@
     } catch (error) {
       if (mine === sequence) failCheck("No connection to FlipForge. Check your signal and try again.");
     } finally {
-      if (mine === sequence) $("check").disabled = false;
+      if (mine === sequence) { inFlight = false; $("check").disabled = false; }
     }
   }
 
+  // Price, tax or confirmation changed: whatever is on screen or on its way belongs to the old inputs.
   function scheduleRecheck() {
-    clearTimeout(timer);
+    const wasPending = inFlight;
+    cancelPending();
     markStale();
-    if (!autoRecheck) return;
-    timer = setTimeout(check, 350);
+    // Ask again for the new inputs after a successful check, or if a check was already under way.
+    if (autoRecheck || wasPending) timer = setTimeout(check, 350);
   }
 
   // ---- Show log (this device only) ----
@@ -265,7 +278,7 @@
   ["year", "set", "player", "number", "parallel", "grader", "grade", "identityText"].forEach(id =>
     $(id).addEventListener("input", () => {
       // A different card needs a deliberate new check; the old card's answer must not stay on screen.
-      refreshPreview(); clearTimeout(timer); sequence++; autoRecheck = false; clearResult();
+      refreshPreview(); cancelPending(); autoRecheck = false; clearResult();
     }));
   $("confirmed").addEventListener("change", scheduleRecheck);
   $("ask").addEventListener("input", scheduleRecheck);
