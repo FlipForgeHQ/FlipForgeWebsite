@@ -25,6 +25,7 @@
   let autoRecheck = false; // after a successful check, price/tax/confirmation changes ask the server again
   let sequence = 0;       // each request remembers its number; an answer counts only if no later change happened
   let inFlight = false;   // a request for the inputs on screen is on its way
+  let recheckQueued = false; // a recheck for the newest inputs is waiting to start
   let timer = null;
 
   const dollars = cents => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -78,6 +79,7 @@
   // Drop any request still on its way (its answer will be ignored) and give the button back.
   function cancelPending() {
     clearTimeout(timer);
+    recheckQueued = false;
     sequence++;
     inFlight = false;
     $("check").disabled = false;
@@ -214,11 +216,14 @@
 
   // Price, tax or confirmation changed: whatever is on screen or on its way belongs to the old inputs.
   function scheduleRecheck() {
-    const wasPending = inFlight;
+    const wasPending = inFlight || recheckQueued; // typing several keys keeps the queued recheck alive
     cancelPending();
     markStale();
-    // Ask again for the new inputs after a successful check, or if a check was already under way.
-    if (autoRecheck || wasPending) timer = setTimeout(check, 350);
+    // Ask again for the new inputs after a successful check, or if a check was already under way or queued.
+    if (autoRecheck || wasPending) {
+      recheckQueued = true;
+      timer = setTimeout(() => { recheckQueued = false; check(); }, 350);
+    }
   }
 
   // ---- Show log (this device only) ----
