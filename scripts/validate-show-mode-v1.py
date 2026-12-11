@@ -23,7 +23,7 @@ def ok(name,cond):
     print(('PASS ' if cond else 'FAIL ')+name); 
     if not cond: fails.append(name)
 with sync_playwright() as p:
-    b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,timezone_id='America/New_York',locale='en-US')
     errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.route('**/api/v1/show-mode/quote',handle)
     pg.goto(base+'/saas-prototype/show-mode.html')
@@ -42,6 +42,10 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/show-mode-buy.png',full_page=True)
     pg.fill('#agreed','285'); pg.click('[data-outcome="BOUGHT"]')
     ok('logged', 'agreed $285.00' in pg.text_content('#log') and 'bought' in pg.text_content('#log'))
+    import re, datetime, zoneinfo
+    first=pg.text_content('#log li')
+    now_et=datetime.datetime.now(zoneinfo.ZoneInfo('America/New_York'))
+    ok('the log shows the phone\'s local time (Eastern here), not UTC', bool(re.match(r'^\d{1,2}:\d{2}\s?(AM|PM) ·', first)) and first.split(':')[0]==str(int(now_et.strftime('%I'))))
     # a failed recheck must take the old answer away (Codex review on PR #673)
     logged=pg.text_content('#log')
     pg.unroute('**/api/v1/show-mode/quote')
