@@ -1,0 +1,49 @@
+name: Show Mode Assurance
+
+on:
+  pull_request:
+    paths:
+      - 'saas-prototype/show-mode*'
+      - 'saas-prototype/vendor/tesseract/**'
+      - 'scripts/validate-show-mode*'
+      - 'scripts/fixtures/show-mode/**'
+      - '.github/workflows/show-mode-assurance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'saas-prototype/show-mode*'
+      - 'saas-prototype/vendor/tesseract/**'
+      - 'scripts/validate-show-mode*'
+      - 'scripts/fixtures/show-mode/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  show-mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Parse the Show Mode scripts
+        run: |
+          node --check saas-prototype/show-mode.js
+          node --check saas-prototype/show-mode-slab-label.js
+          node --check saas-prototype/show-mode-scan.js
+      - name: Slab label reading rules (offline, invented labels)
+        run: node scripts/validate-show-mode-slab-label.mjs
+      - name: Install Playwright for Python and Chromium
+        run: |
+          timeout 300 python3 -m pip install --break-system-packages --quiet playwright==1.55.0
+          timeout 600 python3 -m playwright install --with-deps chromium
+      - name: Show Mode screen at phone size (quotes, stale answers, show log)
+        run: python3 scripts/validate-show-mode-v1.py
+      - name: Scan the slab end to end (read on the device, never uploaded)
+        run: python3 scripts/validate-show-mode-scan.py
