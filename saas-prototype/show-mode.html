@@ -23,8 +23,13 @@
     <section class="sm-card" aria-labelledby="cardHeading">
       <h1 id="cardHeading">The card</h1>
       <div class="sm-scan">
-        <button type="button" id="scanButton" class="sm-scan-button">Scan the slab label</button>
+        <p class="sm-scan-title">Scan the slab label</p>
+        <div class="sm-scan-buttons">
+          <button type="button" id="scanButton" class="sm-scan-button">Take a photo</button>
+          <button type="button" id="chooseButton" class="sm-scan-button">Choose a photo</button>
+        </div>
         <input id="scanInput" type="file" accept="image/*" capture="environment" hidden>
+        <input id="chooseInput" type="file" accept="image/*" hidden>
         <p id="scanStatus" class="sm-scan-status" role="status" aria-live="polite" hidden></p>
         <p class="sm-fine">Your photo is read on this phone and never uploaded. Check every field it fills in.</p>
       </div>
