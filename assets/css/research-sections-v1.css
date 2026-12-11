@@ -238,6 +238,7 @@
   .ff-rx-step p{font-size:14px}
 }
 
+
 /* Founder-approved full-width beyond-price composition. Native text and the locked SVG logo replace raster lettering.
  * The existing comparison artwork is reused only as a decorative card-photo crop, never as a logo or text panel. */
 .ff-rx.ff-rx-diff{padding:clamp(32px,4.5vw,64px) 0}

@@ -150,7 +150,7 @@ check(pushCalls.length === 1 && pushCalls.every(line => !/--force|"-f"|"\+/.test
 const workflow = fs.readFileSync(path.join(root, ".github/workflows/release-website.yml"), "utf8");
 check(/WEBSITE_RELEASE_BATCHING/.test(workflow) && /enabled=false/.test(workflow) && /if: steps\.gate\.outputs\.enabled == 'true'/.test(workflow), "R13 the workflow is inert unless WEBSITE_RELEASE_BATCHING is enabled");
 check(/environment: website-release/.test(workflow)
-  && /uses: actions\/create-github-app-token@v2/.test(workflow)
+  && /uses: actions\/create-github-app-token@(?:v2|[0-9a-f]{40} # v2)\b/.test(workflow)
   && /private-key: \$\{\{ secrets\.WEBSITE_RELEASE_APP_PRIVATE_KEY \}\}/.test(workflow)
   && /permission-contents: write/.test(workflow)
   && /token: \$\{\{ steps\.app\.outputs\.token \|\| github\.token \}\}/.test(workflow)

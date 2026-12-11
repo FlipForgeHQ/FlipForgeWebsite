@@ -1,0 +1,81 @@
+name: Branch consolidation step B (Dec 2026)
+
+# Founder-approved Dec 2, 2026. For each listed branch (unmerged work, no open PR, no commit since Nov 18):
+#   1. create the permanent tag archive/2026-12-02/<branch> at the verified commit,
+#   2. confirm the tag points at that commit,
+#   3. delete the branch atomically (git push --force-with-lease), so a moved branch is never deleted.
+# If the tag cannot be created or verified, the branch is kept. main and release are never touched.
+# Founder conditions (Dec 2, 2026, item 4): before any deletion the run re-checks that the branch is not the head of
+# an open PR (live list fetched at run time) and that its archive tag points at the exact listed commit. Branches tied
+# to deployments, rollback targets, ongoing research or recent work were removed from the list beforehand (see
+# step-b-website-2026-12-02-held.tsv).
+# Restore any branch: Code > Tags > archive/2026-12-02/<branch> > create a branch from it.
+# Every listed commit is also in the Dec 2 repository backup (Google Drive, Repository Backups 2026-12-02).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run lists what would happen; archive-and-delete tags then deletes"
+        required: true
+        default: dry-run
+        type: choice
+        options: [dry-run, archive-and-delete]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: branch-consolidation-step-b
+  cancel-in-progress: false
+
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Needed for the atomic, lease-checked deletion below (git push --force-with-lease).
+          persist-credentials: true
+      - name: Archive as tags, then delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          LIST: .github/branch-consolidation/step-b-website-2026-12-02.txt
+          PREFIX: archive/2026-12-02
+        run: |
+          set -uo pipefail
+          deleted=0; tagged=0; would=0; skipped=0; refused=0
+          # A missing ref makes gh print an error body; only a 40-character commit id counts as a real ref.
+          ref_sha() { local out; out=$(gh api "$1" --jq .object.sha 2>/dev/null); if [[ "$out" =~ ^[0-9a-f]{40}$ ]]; then echo "$out"; else echo none; fi; }
+          if ! gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --jq '.[].head.ref' > /tmp/open-heads.txt; then
+            echo "Could not read open pull requests; nothing was done."; exit 1
+          fi
+          echo "Open pull request branches (never deleted): $(grep -c . /tmp/open-heads.txt)"
+          while read -r sha branch; do
+            [ -z "${branch:-}" ] && continue
+            case "$branch" in
+              main|release|master|production|staging) echo "SKIP protected: $branch"; skipped=$((skipped+1)); continue;;
+            esac
+            if ! printf '%s' "$branch" | grep -Eq '^[A-Za-z0-9._/-]+$'; then echo "SKIP unexpected name: $branch"; skipped=$((skipped+1)); continue; fi
+            if grep -qxF "$branch" /tmp/open-heads.txt; then echo "SKIP open pull request: $branch"; skipped=$((skipped+1)); continue; fi
+            current=$(ref_sha "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}")
+            if [ "$current" != "$sha" ]; then echo "SKIP changed or gone: $branch (now $current)"; skipped=$((skipped+1)); continue; fi
+            tag="${PREFIX}/${branch}"
+            if [ "$MODE" != "archive-and-delete" ]; then would=$((would+1)); echo "WOULD TAG $tag AND DELETE: $branch"; continue; fi
+            existing=$(ref_sha "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}")
+            if [ "$existing" = "none" ]; then
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${tag}" -f sha="$sha" >/dev/null 2>&1 || true
+              existing=$(ref_sha "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}")
+            fi
+            if [ "$existing" != "$sha" ]; then refused=$((refused+1)); echo "REFUSED (tag not created or points elsewhere: $existing): $branch"; continue; fi
+            tagged=$((tagged+1))
+            if git push --porcelain --force-with-lease="refs/heads/${branch}:${sha}" origin ":refs/heads/${branch}" >/tmp/push.out 2>&1; then
+              deleted=$((deleted+1)); echo "ARCHIVED AND DELETED: $branch -> $tag"
+            else
+              refused=$((refused+1)); echo "REFUSED delete (moved or protected; tag kept): $branch"; sed 's/^/    /' /tmp/push.out | tail -3
+            fi
+          done < "$LIST"
+          echo "SUMMARY mode=$MODE listed=$(grep -c . "$LIST") would=$would tagged=$tagged deleted=$deleted skipped=$skipped refused=$refused" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$refused" -eq 0 ]

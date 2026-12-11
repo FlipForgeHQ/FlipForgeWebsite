@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#030914">
+  <title>Show Mode · FlipForge</title>
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="show-mode.css">
+</head>
+<body class="show-mode">
+  <header class="sm-header">
+    <img src="/brand/v2/master/FlipForge_Icon_Transparent_DarkBG.svg" alt="" width="34" height="34">
+    <div>
+      <div class="sm-wordmark">FLIPFORGE™</div>
+      <div class="sm-descriptor">CARD DECISION INTELLIGENCE</div>
+    </div>
+    <span class="sm-badge">Show Mode</span>
+  </header>
+
+  <main class="sm-main">
+    <section class="sm-card" aria-labelledby="cardHeading">
+      <h1 id="cardHeading">The card</h1>
+      <div class="sm-tabs" role="tablist">
+        <button type="button" role="tab" id="tabFields" aria-selected="true" aria-controls="fieldsPanel">Build it</button>
+        <button type="button" role="tab" id="tabText" aria-selected="false" aria-controls="textPanel">Type it</button>
+      </div>
+      <div id="fieldsPanel" role="tabpanel" aria-labelledby="tabFields" class="sm-grid">
+        <label>Year<input id="year" inputmode="numeric" autocomplete="off" placeholder="2019"></label>
+        <label>Set<input id="set" autocomplete="off" placeholder="Topps Chrome"></label>
+        <label class="sm-wide">Player<input id="player" autocomplete="off" placeholder="Pete Alonso"></label>
+        <label>Card #<input id="number" autocomplete="off" placeholder="204"></label>
+        <label>Parallel<input id="parallel" autocomplete="off" placeholder="Base" value="Base"></label>
+        <label>Grader
+          <select id="grader">
+            <option>PSA</option><option>BGS</option><option>SGC</option><option>CGC</option><option>Raw</option>
+          </select>
+        </label>
+        <label>Grade<input id="grade" inputmode="decimal" autocomplete="off" placeholder="10"></label>
+      </div>
+      <div id="textPanel" role="tabpanel" aria-labelledby="tabText" hidden>
+        <label class="sm-wide">Exact card
+          <input id="identityText" autocomplete="off" placeholder="2019 Topps Chrome Pete Alonso #204 PSA 10">
+        </label>
+      </div>
+      <p class="sm-identity" id="identityPreview" aria-live="polite"></p>
+      <label class="sm-confirm">
+        <input type="checkbox" id="confirmed">
+        <span>I checked the slab in my hand: year, set, card number, parallel and grade all match.</span>
+      </label>
+    </section>
+
+    <section class="sm-card" aria-labelledby="priceHeading">
+      <h2 id="priceHeading">Dealer's asking price</h2>
+      <div class="sm-price">
+        <button type="button" class="sm-step" data-step="-500" aria-label="Lower by 5 dollars">−$5</button>
+        <label class="sm-price-input"><span>$</span><input id="ask" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <button type="button" class="sm-step" data-step="500" aria-label="Raise by 5 dollars">+$5</button>
+      </div>
+      <details class="sm-tax">
+        <summary>Sales tax at this show (optional)</summary>
+        <label>Tax amount<span class="sm-inline">$<input id="tax" inputmode="decimal" autocomplete="off" placeholder="0"></span></label>
+      </details>
+      <button type="button" id="check" class="sm-primary">Check this price</button>
+    </section>
+
+    <section id="result" class="sm-card sm-result" aria-live="polite" hidden>
+      <div class="sm-verdict-row">
+        <span id="verdict" class="sm-verdict"></span>
+        <span id="speed" class="sm-speed"></span>
+      </div>
+      <p id="headline" class="sm-headline"></p>
+      <dl class="sm-figures">
+        <div><dt>Asking price</dt><dd id="fAsk"></dd></div>
+        <div><dt>Market value</dt><dd id="fValue"></dd></div>
+        <div class="sm-key"><dt>Max Buy (walk away above)</dt><dd id="fMax"></dd></div>
+        <div class="sm-key"><dt>Offer up to</dt><dd id="fTarget"></dd></div>
+        <div><dt>Est. resale after costs</dt><dd id="fNet"></dd></div>
+        <div><dt>Est. profit / loss</dt><dd id="fProfit"></dd></div>
+        <div><dt>Est. return</dt><dd id="fRoi"></dd></div>
+        <div><dt>Evidence</dt><dd id="fEvidence"></dd></div>
+        <div><dt>How often it sells</dt><dd id="fLiquidity"></dd></div>
+      </dl>
+      <p id="why" class="sm-why"></p>
+      <p id="change" class="sm-change"></p>
+      <details class="sm-receipt">
+        <summary>Decision receipt</summary>
+        <pre id="receipt"></pre>
+      </details>
+      <div class="sm-log-form">
+        <label>Price you agreed (optional)<span class="sm-inline">$<input id="agreed" inputmode="decimal" autocomplete="off"></span></label>
+        <div class="sm-log-buttons">
+          <button type="button" data-outcome="BOUGHT">I bought it</button>
+          <button type="button" data-outcome="WALKED">I walked away</button>
+          <button type="button" data-outcome="UNDECIDED">Save for later</button>
+        </div>
+      </div>
+      <p class="sm-fine">Decision support only. Estimates use FlipForge's conservative selling-cost reserves and do not guarantee a profit. FlipForge never buys or bids for you.</p>
+    </section>
+
+    <section id="error" class="sm-card sm-error" role="alert" hidden></section>
+
+    <section class="sm-card" aria-labelledby="logHeading">
+      <h2 id="logHeading">Today's show log</h2>
+      <p class="sm-fine">Kept on this device only.</p>
+      <ol id="log" class="sm-log"></ol>
+      <div class="sm-log-actions">
+        <button type="button" id="exportLog">Download log (CSV)</button>
+        <button type="button" id="clearLog">Clear log</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="show-mode.js"></script>
+</body>
+</html>
