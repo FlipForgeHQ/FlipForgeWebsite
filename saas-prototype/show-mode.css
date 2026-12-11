@@ -88,7 +88,9 @@ button { cursor: pointer; font-weight: 650; }
 
 /* Scan the slab label (read on the phone). */
 .sm-scan { margin: 0 0 14px; }
-.sm-scan-button { width: 100%; min-height: 52px; font-weight: 700; border-color: var(--gold); color: var(--gold-strong); }
+.sm-scan-title { margin: 0 0 8px; font-weight: 700; }
+.sm-scan-buttons { display: flex; gap: 8px; }
+.sm-scan-button { flex: 1; min-height: 52px; font-weight: 700; border-color: var(--gold); color: var(--gold-strong); }
 .sm-scan-button:disabled { opacity: 0.6; cursor: progress; }
 .sm-scan-status { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--gold); font-size: 14px; line-height: 1.4; }
 .sm-scan-status.sm-scan-error { border-color: #e5484d; }

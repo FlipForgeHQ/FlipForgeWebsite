@@ -1,7 +1,8 @@
 /*
  * FlipForge Show Mode: "Scan the slab label".
  *
- * Opens the phone camera (or photo library), reads the label text on the phone with the vendored open-source
+ * "Take a photo" opens the phone camera; "Choose a photo" opens the photo library (a slab shot earlier, or one a
+ * dealer sent). Either way it reads the label text on the phone with the vendored open-source
  * reader (saas-prototype/vendor/tesseract, loaded only when the button is tapped), and fills the card fields for
  * the customer to check. The photo never leaves the device: no upload, no provider call. It never ticks "I checked
  * the slab in my hand" — a priced verdict still needs the customer's own confirmation — and it never sends a quote.
@@ -124,8 +125,8 @@
   }
 
   async function scan(file) {
-    const button = $("scanButton");
-    button.disabled = true;
+    const buttons = [$("scanButton"), $("chooseButton")];
+    buttons.forEach(b => { b.disabled = true; });
     status("Getting the label reader ready…", false);
     onProgress = message => {
       if (message.status === "recognizing text") status("Reading the label… " + Math.round((message.progress || 0) * 100) + "%", false);
@@ -143,16 +144,18 @@
         : "Couldn't start the label reader. Check your signal and try again, or enter the card yourself.", true);
     } finally {
       onProgress = null;
-      button.disabled = false;
+      buttons.forEach(b => { b.disabled = false; });
       $("scanInput").value = "";
+      $("chooseInput").value = "";
     }
   }
 
   $("scanButton").addEventListener("click", () => $("scanInput").click());
-  $("scanInput").addEventListener("change", event => {
+  $("chooseButton").addEventListener("click", () => $("chooseInput").click());
+  ["scanInput", "chooseInput"].forEach(id => $(id).addEventListener("change", event => {
     const file = event.target.files && event.target.files[0];
     if (file) scan(file);
-  });
+  }));
   // A field the customer edits is theirs now, not the photo's.
   FIELDS.concat("grader").forEach(id => $(id).addEventListener("input", event => {
     if (event.isTrusted) event.target.classList.remove("sm-filled");

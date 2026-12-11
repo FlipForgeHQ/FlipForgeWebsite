@@ -42,7 +42,10 @@ with sync_playwright() as p:
     ok('S06 no quote is asked for by a scan', not quotes)
     pg.screenshot(path='/tmp/show-mode-scan-psa.png')
 
-    pg.set_input_files('#scanInput', os.path.join(FIX, 'bgs-style-label.jpg'))
+    ok('S06b Take a photo opens the camera; Choose a photo opens the library (no camera hint)',
+       pg.get_attribute('#scanInput', 'capture') == 'environment' and pg.get_attribute('#chooseInput', 'capture') is None
+       and pg.is_visible('#scanButton') and pg.is_visible('#chooseButton'))
+    pg.set_input_files('#chooseInput', os.path.join(FIX, 'bgs-style-label.jpg'))  # a saved photo, via Choose a photo
     pg.wait_for_function("document.getElementById('scanStatus').textContent.includes('0012345678') || document.getElementById('scanStatus').classList.contains('sm-scan-error')", timeout=120000)
     status = pg.text_content('#scanStatus')
     ok('S07b a second scan keeps nothing from the first card (Refractor does not carry over)',
