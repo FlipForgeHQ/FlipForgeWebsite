@@ -21,7 +21,8 @@
   };
   const $ = id => document.getElementById(id);
   let mode = "fields";
-  let lastQuote = null;
+  let lastQuote = null;   // the answer for the inputs on screen right now; null whenever they lack one
+  let autoRecheck = false; // after a successful check, price/tax/confirmation changes ask the server again
   let sequence = 0;
   let timer = null;
 
@@ -58,6 +59,7 @@
   }
 
   function setTab(next) {
+    if (next !== mode) { clearTimeout(timer); sequence++; autoRecheck = false; clearResult(); }
     mode = next;
     $("tabFields").setAttribute("aria-selected", String(next === "fields"));
     $("tabText").setAttribute("aria-selected", String(next === "text"));
@@ -70,6 +72,33 @@
     const box = $("error");
     box.textContent = message;
     box.hidden = false;
+  }
+
+  function setLogging(enabled) {
+    document.querySelectorAll("[data-outcome]").forEach(b => { b.disabled = !enabled; });
+  }
+
+  // The inputs changed: the answer on screen no longer belongs to them. It can't be logged until a new one arrives.
+  function markStale() {
+    lastQuote = null;
+    setLogging(false);
+    if (!$("result").hidden) {
+      $("result").classList.add("sm-stale");
+      $("speed").textContent = "Rechecking this price…";
+    }
+  }
+
+  // No successful answer for the current inputs: take the old one off the screen entirely.
+  function clearResult() {
+    lastQuote = null;
+    setLogging(false);
+    $("result").hidden = true;
+    $("result").classList.remove("sm-stale");
+  }
+
+  function failCheck(message) {
+    clearResult();
+    showError(message);
   }
 
   function figure(id, cents, signed) {
@@ -91,8 +120,11 @@
 
   function render(q, roundTripMs) {
     lastQuote = q;
+    autoRecheck = true;
     $("error").hidden = true;
     $("result").hidden = false;
+    $("result").classList.remove("sm-stale");
+    setLogging(true);
     const verdict = $("verdict");
     verdict.textContent = q.verdict;
     verdict.className = "sm-verdict " + q.verdict;
@@ -134,10 +166,11 @@
     const ask = toCents($("ask").value);
     const taxText = $("tax").value.trim();
     const tax = taxText ? toCents(taxText) : 0;
-    if (card.length < 3) return showError("Enter the card first: year, set, player, card number and grade.");
-    if (!ask) return showError("Enter the dealer's asking price.");
-    if (tax === null) return showError("Enter the sales tax as a dollar amount, or leave it empty.");
-    const mine = ++sequence;
+    const mine = ++sequence; // also cancels any answer still on its way for older inputs
+    if (card.length < 3) return failCheck("Enter the card first: year, set, player, card number and grade.");
+    if (!ask) return failCheck("Enter the dealer's asking price.");
+    if (tax === null) return failCheck("Enter the sales tax as a dollar amount, or leave it empty.");
+    markStale();
     const started = performance.now();
     $("check").disabled = true;
     try {
@@ -155,22 +188,23 @@
       if (mine !== sequence) return; // a newer price was asked for; drop this answer
       if (!response.ok) {
         const code = payload && payload.error && payload.error.code;
-        if (response.status === 404) return showError("Show Mode isn't switched on for your account yet.");
-        if (response.status === 401 || response.status === 403) return showError("Please sign in to FlipForge again, then retry.");
-        return showError((payload && payload.error && payload.error.message) || ("FlipForge couldn't check this price (" + (code || response.status) + ")."));
+        if (response.status === 404) return failCheck("Show Mode isn't switched on for your account yet.");
+        if (response.status === 401 || response.status === 403) return failCheck("Please sign in to FlipForge again, then retry.");
+        return failCheck((payload && payload.error && payload.error.message) || ("FlipForge couldn't check this price (" + (code || response.status) + ")."));
       }
-      if (!validQuote(payload)) return showError("FlipForge returned an answer this screen can't trust, so it isn't shown.");
+      if (!validQuote(payload)) return failCheck("FlipForge returned an answer this screen can't trust, so it isn't shown.");
       render(payload.data, performance.now() - started);
     } catch (error) {
-      if (mine === sequence) showError("No connection to FlipForge. Check your signal and try again.");
+      if (mine === sequence) failCheck("No connection to FlipForge. Check your signal and try again.");
     } finally {
       if (mine === sequence) $("check").disabled = false;
     }
   }
 
   function scheduleRecheck() {
-    if (!lastQuote) return;
     clearTimeout(timer);
+    markStale();
+    if (!autoRecheck) return;
     timer = setTimeout(check, 350);
   }
 
@@ -229,7 +263,10 @@
   $("tabFields").addEventListener("click", () => setTab("fields"));
   $("tabText").addEventListener("click", () => setTab("text"));
   ["year", "set", "player", "number", "parallel", "grader", "grade", "identityText"].forEach(id =>
-    $(id).addEventListener("input", () => { refreshPreview(); lastQuote = null; }));
+    $(id).addEventListener("input", () => {
+      // A different card needs a deliberate new check; the old card's answer must not stay on screen.
+      refreshPreview(); clearTimeout(timer); sequence++; autoRecheck = false; clearResult();
+    }));
   $("confirmed").addEventListener("change", scheduleRecheck);
   $("ask").addEventListener("input", scheduleRecheck);
   $("tax").addEventListener("input", scheduleRecheck);
@@ -245,6 +282,7 @@
   $("clearLog").addEventListener("click", () => {
     if (writeLog([])) renderLog();
   });
+  setLogging(false);
   refreshPreview();
   renderLog();
 })();

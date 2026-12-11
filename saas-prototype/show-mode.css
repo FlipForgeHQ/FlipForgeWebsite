@@ -81,3 +81,7 @@ button { cursor: pointer; font-weight: 650; }
 .sm-log-actions { display: flex; gap: 8px; }
 .sm-log-actions button { flex: 1; font-size: 14px; }
 @media (min-width: 720px) { .sm-figures { grid-template-columns: repeat(3, 1fr); } }
+
+/* An answer whose price has changed and is being rechecked: visibly out of date, never loggable. */
+.sm-result.sm-stale { opacity: 0.45; }
+.sm-log-buttons button:disabled { opacity: 0.5; cursor: not-allowed; }
