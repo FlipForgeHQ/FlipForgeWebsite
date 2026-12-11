@@ -233,12 +233,17 @@
   function writeLog(entries) {
     try { localStorage.setItem(LOG_KEY, JSON.stringify(entries)); return true; } catch (ignored) { return false; }
   }
+  // The log stores UTC (ISO) so the CSV is unambiguous; the list shows the phone's own clock time, e.g. "1:59 PM".
+  function localTime(iso) {
+    const when = new Date(iso);
+    return isNaN(when) ? "" : when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
   function renderLog() {
     const list = $("log");
     list.replaceChildren();
     readLog().slice().reverse().forEach(e => {
       const li = document.createElement("li");
-      li.textContent = `${e.time.slice(11, 16)} · ${e.card} · ask ${dollars(e.askCents)} · ${e.verdict}`
+      li.textContent = `${localTime(e.time)} · ${e.card} · ask ${dollars(e.askCents)} · ${e.verdict}`
         + (e.maxBuyCents ? ` · Max Buy ${dollars(e.maxBuyCents)}` : "")
         + (e.agreedCents ? ` · agreed ${dollars(e.agreedCents)}` : "") + ` · ${e.outcome.toLowerCase()}`;
       list.append(li);
