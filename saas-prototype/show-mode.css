@@ -85,3 +85,11 @@ button { cursor: pointer; font-weight: 650; }
 /* An answer whose price has changed and is being rechecked: visibly out of date, never loggable. */
 .sm-result.sm-stale { opacity: 0.45; }
 .sm-log-buttons button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Scan the slab label (read on the phone). */
+.sm-scan { margin: 0 0 14px; }
+.sm-scan-button { width: 100%; min-height: 52px; font-weight: 700; border-color: var(--gold); color: var(--gold-strong); }
+.sm-scan-button:disabled { opacity: 0.6; cursor: progress; }
+.sm-scan-status { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--gold); font-size: 14px; line-height: 1.4; }
+.sm-scan-status.sm-scan-error { border-color: #e5484d; }
+.sm-filled { outline: 2px solid var(--gold); outline-offset: 1px; }

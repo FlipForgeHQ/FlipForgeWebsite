@@ -22,6 +22,12 @@
   <main class="sm-main">
     <section class="sm-card" aria-labelledby="cardHeading">
       <h1 id="cardHeading">The card</h1>
+      <div class="sm-scan">
+        <button type="button" id="scanButton" class="sm-scan-button">Scan the slab label</button>
+        <input id="scanInput" type="file" accept="image/*" capture="environment" hidden>
+        <p id="scanStatus" class="sm-scan-status" role="status" aria-live="polite" hidden></p>
+        <p class="sm-fine">Your photo is read on this phone and never uploaded. Check every field it fills in.</p>
+      </div>
       <div class="sm-tabs" role="tablist">
         <button type="button" role="tab" id="tabFields" aria-selected="true" aria-controls="fieldsPanel">Build it</button>
         <button type="button" role="tab" id="tabText" aria-selected="false" aria-controls="textPanel">Type it</button>
@@ -113,5 +119,7 @@
   </main>
 
   <script src="show-mode.js"></script>
+  <script src="show-mode-slab-label.js"></script>
+  <script src="show-mode-scan.js"></script>
 </body>
 </html>
