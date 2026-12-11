@@ -45,6 +45,8 @@ with sync_playwright() as p:
     pg.set_input_files('#scanInput', os.path.join(FIX, 'bgs-style-label.jpg'))
     pg.wait_for_function("document.getElementById('scanStatus').textContent.includes('0012345678') || document.getElementById('scanStatus').classList.contains('sm-scan-error')", timeout=120000)
     status = pg.text_content('#scanStatus')
+    ok('S07b a second scan keeps nothing from the first card (Refractor does not carry over)',
+       v('parallel') == 'Base' and 'Parallel is set to Base' in status, (v('parallel'), status))
     ok('S07 BGS-style label: grade is 9.5, never a subgrade, grader BGS',
        (v('year'), v('set'), v('player'), v('number'), v('grader'), v('grade')) == ('2020', 'Panini Prizm', 'Casey Morgan', '278', 'BGS', '9.5'),
        (v('year'), v('set'), v('player'), v('number'), v('grader'), v('grade'), status))

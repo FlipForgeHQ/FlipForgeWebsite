@@ -31,6 +31,13 @@ const cases = [
   ["L10 no grade words: no grade is invented",
     "2019 TOPPS CHROME #204\nJORDAN REYES\n51234567",
     { year: "2019", grade: undefined, player: "Jordan Reyes" }],
+  // Codex review on #677: real letters in card numbers are kept.
+  ["L11 card number with a letter prefix is kept (#S1)",
+    "2019 TOPPS #S1\nSAMPLE PLAYER GEM MT\n10\n51234567",
+    { year: "2019", set: "Topps", number: "S1", player: "Sample Player", grade: "10" }],
+  ["L12 card number with a letter prefix is kept (#B12)",
+    "2021 BOWMAN CHROME #B12\nALEX KIM MINT\n9\n61234567",
+    { number: "B12", player: "Alex Kim", grade: "9" }],
 ];
 
 let failed = 0;

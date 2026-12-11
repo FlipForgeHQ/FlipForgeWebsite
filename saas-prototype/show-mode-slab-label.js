@@ -30,6 +30,8 @@
 
   // Fix the letters text recognition most often confuses with digits, only inside number-like tokens.
   function fixDigits(token) {
+    // Card numbers keep their letters (#S1, #B12, #US250 are real); only an O between digits is repaired (#2O4).
+    if (token.startsWith("#")) return token.replace(/(?<=\d)O(?=\d)/g, "0");
     // A word with a zero between letters is a misread O (CHR0ME -> CHROME).
     if (/[A-Z]{2}/.test(token)) return token.replace(/(?<=[A-Z])0(?=[A-Z])/g, "O");
     // A number with one stray letter is a misread digit (2O19 -> 2019, 5l234567 -> 51234567). Card numbers such as

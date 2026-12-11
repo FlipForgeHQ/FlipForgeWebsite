@@ -82,7 +82,17 @@
     document.querySelectorAll(".sm-filled").forEach(el => el.classList.remove("sm-filled"));
     if ($("tabFields").getAttribute("aria-selected") !== "true") $("tabFields").click();
     const filled = [];
-    FIELDS.forEach(key => { if (fields[key]) { set(key, fields[key]); filled.push(key); } });
+    // Every card field is replaced, so nothing from the previous card can survive: a field the label doesn't show is
+    // cleared (parallel goes back to Base, the default for a label with no variety line).
+    FIELDS.forEach(key => {
+      if (fields[key]) { set(key, fields[key]); filled.push(key); }
+      else {
+        const el = $(key);
+        el.value = key === "parallel" ? "Base" : "";
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.classList.remove("sm-filled");
+      }
+    });
     const grader = $("grader");
     if (fields.grader && [...grader.options].some(o => o.value === fields.grader)) {
       grader.value = fields.grader;
@@ -95,12 +105,12 @@
       confirmed.checked = false; // a scan is never the customer's confirmation
       confirmed.dispatchEvent(new Event("change", { bubbles: true }));
     }
-    const missing = ["year", "set", "player", "number", "grade"].filter(k => !fields[k]).map(k => LABELS[k]);
-    return { filled, missing };
+    const missing = ["year", "set", "player", "number", "grade", "grader"].filter(k => !fields[k]).map(k => LABELS[k]);
+    return { filled, missing, parallelAssumed: !fields.parallel };
   }
 
   function report(fields) {
-    const { filled, missing } = fill(fields);
+    const { filled, missing, parallelAssumed } = fill(fields);
     if (filled.length < 2 || !fields.player) {
       status("Couldn't read enough of the label. Try again closer, with the label filling the photo and no glare, "
         + "or enter the card yourself.", true);
@@ -108,6 +118,7 @@
     }
     let text = "Filled from the photo. Check each highlighted field against the slab, then tick the box.";
     if (missing.length) text += " Not read: " + missing.join(", ") + ". Enter " + (missing.length > 1 ? "them" : "it") + " yourself.";
+    if (parallelAssumed) text += " No parallel on the label, so Parallel is set to Base: change it if the card is a parallel.";
     if (fields.cert) text += " Cert #" + fields.cert + " (from the label).";
     status(text, false);
   }
