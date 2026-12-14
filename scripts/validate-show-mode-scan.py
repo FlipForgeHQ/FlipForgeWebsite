@@ -18,6 +18,9 @@ def ok(name, cond, detail=''):
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+    # The live page keeps the scanner off (FLIPFORGE_SHOW_MODE_SCAN_ENABLED unset). This test turns it on to keep
+    # validating the on-device reader while it awaits independent accuracy validation.
+    pg.add_init_script('window.FLIPFORGE_SHOW_MODE_SCAN_ENABLED = true;')
     errs, requests = [], []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('request', lambda r: requests.append((r.method, r.url)))
