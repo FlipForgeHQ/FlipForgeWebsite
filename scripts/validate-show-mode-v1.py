@@ -28,6 +28,7 @@ with sync_playwright() as p:
     pg.route('**/api/v1/show-mode/quote',handle)
     pg.goto(base+'/saas-prototype/show-mode.html')
     pg.fill('#year','2019'); pg.fill('#set','Topps Chrome'); pg.fill('#player','Pete Alonso'); pg.fill('#number','204'); pg.fill('#grade','10')
+    ok('slab scan is off by default: section hidden, reader never requested', pg.is_hidden('#scanSection') and pg.is_hidden('#scanButton') and pg.evaluate("!window.FlipForgeShowModeScan && !document.querySelector('script[src*=\"tesseract\"]')"))
     ok('identity composed', pg.text_content('#identityPreview')=='Checking: 2019 Topps Chrome Pete Alonso #204 PSA 10')
     pg.fill('#ask','380'); pg.click('#check'); pg.wait_for_selector('#result:not([hidden])')
     ok('unconfirmed -> VERIFY, no Max Buy', pg.text_content('#verdict')=='VERIFY' and pg.text_content('#fMax')=='Not established')
