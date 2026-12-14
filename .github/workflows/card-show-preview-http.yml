@@ -1,0 +1,43 @@
+name: Card Show Preview HTTP Assurance
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  preview-http:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/card-show-landing-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PREVIEW: https://deploy-preview-${{ github.event.pull_request.number }}--goflipforge.netlify.app
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check real Netlify preview serves the intended commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          ready=0
+          for attempt in $(seq 1 24); do
+            code="$(curl --silent --show-error --max-time 10 --location --output "$tmp/meta" --write-out '%{http_code}' "$PREVIEW/deploy-meta.json" || true)"
+            echo "attempt $attempt deploy-meta HTTP $code"
+            if [ "$code" = 200 ] && jq -e --arg sha "$EXPECTED_SHA" '.commitRef == $sha and .context == "deploy-preview" and .production == false' "$tmp/meta" >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 10
+          done
+          test "$ready" -eq 1 || { echo "::error::Netlify preview does not serve the current commit"; exit 1; }
+          for route in / /show/ /survey/ /survey/thanks/ /beta-application.html /assets/css/card-show-v1.css /assets/css/card-show-survey-v1.css /assets/js/card-show-survey-v1.js /assets/brand/flipforge-logo-horizontal.svg /assets/images/ff10-hero.webp; do
+            code="$(curl --silent --show-error --max-time 15 --location --output "$tmp/body" --write-out '%{http_code}' "$PREVIEW$route")"
+            echo "$route HTTP $code"
+            test "$code" = 200 && test -s "$tmp/body" || { echo "::error::Missing preview route $route"; exit 1; }
+            case "$route" in
+              /show/) grep -Fq 'Smart buy?' "$tmp/body" && grep -Fq 'href="/survey/"' "$tmp/body" ;;
+              /survey/) grep -Fq 'flipforge-card-show-feedback-v1' "$tmp/body" ;;
+              /survey/thanks/) grep -Fq 'Thank you for your feedback.' "$tmp/body" ;;
+            esac
+          done
+          echo 'PASS: real preview routes and assets are reachable for the intended commit.'
