@@ -9,6 +9,12 @@
  */
 (() => {
   "use strict";
+  // OFF until its accuracy and identity safeguards are independently validated (founder directive, Dec 14, 2026).
+  // The section stays hidden and the reader is never wired or downloaded unless this exact switch is set before the
+  // page loads; no URL, cookie or setting on the live site sets it. Only the validation scripts turn it on.
+  if (window.FLIPFORGE_SHOW_MODE_SCAN_ENABLED !== true) return;
+  const section = document.getElementById("scanSection");
+  if (section) section.hidden = false;
   const BASE = "/saas-prototype/vendor/tesseract/";
   const MAX_SIDE = 2000; // pixels: enough for label text, small enough for an older phone
   const FIELDS = ["year", "set", "player", "number", "parallel", "grade"];
