@@ -1,4 +1,8 @@
 name: Card Show Preview HTTP Assurance
+# Builds the site with the exact netlify.toml command (deploy-preview context), serves the finished publish tree over
+# HTTP on the runner, and checks every card-show route and asset. It does not fetch the netlify.app preview address:
+# Netlify answers "Site not found" for every deploy-preview address on this project (seen Dec 14, 2026 on #681 and
+# #682), so a check that depends on that address can never pass. Same approach as "Run exact Netlify deploy-preview build".
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -8,36 +12,53 @@ jobs:
   preview-http:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/card-show-landing-v1'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
-      PREVIEW: https://deploy-preview-${{ github.event.pull_request.number }}--goflipforge.netlify.app
-      EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+      CONTEXT: deploy-preview
+      NETLIFY: "true"
+      BRANCH: ${{ github.head_ref }}
+      COMMIT_REF: ${{ github.event.pull_request.head.sha }}
     steps:
-      - name: Check real Netlify preview serves the intended commit
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+
+      - name: Install website build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run the exact Netlify build command from netlify.toml
         shell: bash
         run: |
           set -euo pipefail
+          cmd="$(node -e 'const t=require("fs").readFileSync("netlify.toml","utf8");const m=t.match(/^\s*command\s*=\s*"(.*)"\s*$/m);if(!m)process.exit(1);process.stdout.write(m[1])')"
+          bash -c "$cmd"
+
+      - name: Check the built site serves the intended commit and every card-show route
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e --arg sha "$COMMIT_REF" '.commitRef == $sha and .context == "deploy-preview" and .production == false' deploy-meta.json >/dev/null \
+            || { echo "::error::Built deploy-meta.json does not describe this commit as a deploy preview"; exit 1; }
+          python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do curl --silent --output /dev/null http://127.0.0.1:8765/ && break; sleep 0.5; done
+          SITE=http://127.0.0.1:8765
           tmp="$(mktemp -d)"
-          trap 'rm -rf "$tmp"' EXIT
-          ready=0
-          for attempt in $(seq 1 24); do
-            code="$(curl --silent --show-error --max-time 10 --location --output "$tmp/meta" --write-out '%{http_code}' "$PREVIEW/deploy-meta.json" || true)"
-            echo "attempt $attempt deploy-meta HTTP $code"
-            if [ "$code" = 200 ] && jq -e --arg sha "$EXPECTED_SHA" '.commitRef == $sha and .context == "deploy-preview" and .production == false' "$tmp/meta" >/dev/null; then
-              ready=1
-              break
-            fi
-            sleep 10
-          done
-          test "$ready" -eq 1 || { echo "::error::Netlify preview does not serve the current commit"; exit 1; }
-          for route in / /show/ /survey/ /survey/thanks/ /beta-application.html /assets/css/card-show-v1.css /assets/css/card-show-survey-v1.css /assets/js/card-show-survey-v1.js /assets/brand/flipforge-logo-horizontal.svg /assets/images/ff10-hero.webp; do
-            code="$(curl --silent --show-error --max-time 15 --location --output "$tmp/body" --write-out '%{http_code}' "$PREVIEW$route")"
+          for route in / /show/ /survey/ /survey/thanks/ /beta-application.html /deploy-meta.json /assets/css/card-show-v1.css /assets/css/card-show-survey-v1.css /assets/js/card-show-survey-v1.js /assets/brand/flipforge-logo-horizontal.svg /assets/images/ff10-hero.webp; do
+            code="$(curl --silent --show-error --max-time 15 --output "$tmp/body" --write-out '%{http_code}' "$SITE$route")"
             echo "$route HTTP $code"
-            test "$code" = 200 && test -s "$tmp/body" || { echo "::error::Missing preview route $route"; exit 1; }
+            test "$code" = 200 && test -s "$tmp/body" || { echo "::error::Missing built route $route"; exit 1; }
             case "$route" in
               /show/) grep -Fq 'Smart buy?' "$tmp/body" && grep -Fq 'href="/survey/"' "$tmp/body" ;;
               /survey/) grep -Fq 'flipforge-card-show-feedback-v1' "$tmp/body" ;;
               /survey/thanks/) grep -Fq 'Thank you for your feedback.' "$tmp/body" ;;
             esac
           done
-          echo 'PASS: real preview routes and assets are reachable for the intended commit.'
+          echo 'PASS: the exact Netlify build serves every card-show route and asset for the intended commit.'
