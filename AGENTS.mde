@@ -42,7 +42,6 @@ ChatGPT, Codex, Claude and Claude Code operate at equal authority. No AI agent s
 - Avoid unnecessary context and duplicate work.
 - Use existing scripts and testing infrastructure whenever practical.
 - No additional spending without founder approval.
-AGENTS.md
 ## Handoff
 
 Record completed work, remaining work, branch, commit SHA, test results, blockers and the next exact action in GitHub.
