@@ -4,7 +4,7 @@
 
 **Before posting:**
 - Founder publication approval.
-- Revalidation of the $911 median.
+- Done Dec 15, 2026: founder recheck of the $911 median (conclusion unchanged; no newer figure is shown). Hobby Card Index reconfirmed on Dec 17, 2026: "Yes, publish it with the $911 sentence as approved."
 
 **Permission record:** FlipForge2 `docs/licensing/hci/HCI_PUBLICATION_APPROVAL_2026-11-27.md`.
 
