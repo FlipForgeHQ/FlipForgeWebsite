@@ -505,6 +505,10 @@
     return paint(id);
   }
 
+  // Refresh on the saved decision (customer-opportunities.js) must reload the checkpoints, not repaint the cached
+  // copy; clearing the state also lets a failed first load be retried. The next mount() fetches again.
+  function invalidate() { state.serial++; state.detail = null; state.failed = false; state.loading = false; }
+
   // Bounded retries after a route change (the saved-decision view renders asynchronously); no page-wide observer.
   function schedule() {
     state.attempts = 0;
@@ -517,5 +521,5 @@
   window.addEventListener("hashchange", () => { state.serial++; state.opportunityId = ""; state.detail = null; removeStalePanels(""); schedule(); });
   schedule();
 
-  window.FlipForgeOutcomeTimeline = Object.freeze({ valid, validRecord, markup, mount, STATE_LABELS, STREAM_LABELS, MOVEMENT_LABELS, ACCOUNTABILITY_LABELS });
+  window.FlipForgeOutcomeTimeline = Object.freeze({ valid, validRecord, markup, mount, invalidate, STATE_LABELS, STREAM_LABELS, MOVEMENT_LABELS, ACCOUNTABILITY_LABELS });
 })();

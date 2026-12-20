@@ -1,0 +1,15 @@
+branch	commit	last_commit	reason_held
+design/premium-audience-console-20261103	3d98f26	2026-11-03	active <30d
+design/sitewide-visual-refinement-20261106	cab4683	2026-11-07	active <30d
+dev/verify-withholds-max-buy	649b9e1	2026-11-05	active <30d; research/outcome name
+feat/d7-d14-d30-completion-20261109	05511ab	2026-11-10	active <30d; research/outcome name
+feat/forge-heat-v2-ui	a4d41aa	2026-11-03	active <30d
+feat/portfolio-attention-m2	3c711a9	2026-11-03	active <30d
+feat/saved-decisions-tracking-m1	51785bb	2026-11-03	active <30d
+feature/customer-tracking-outcome-intelligence	7c5ecb4	2026-09-12	research/outcome name
+fix/customer-ux-ci-readability-nav-20261106	5d3a74f	2026-11-06	active <30d
+fix/discover-select-verify-action	b257708	2026-09-14	research/outcome name
+fix/homepage-audience-access-610-20261102	a27da17	2026-11-03	active <30d
+handoff/claude-beta-acceptance-wip	a1ccdf5	2026-11-03	active <30d
+security/independent-audit-section1-20260901	7a81e95	2026-09-01	research/outcome name
+work/beta-acceptance	dcfae39	2026-11-03	active <30d
