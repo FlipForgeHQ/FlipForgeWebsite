@@ -532,13 +532,17 @@ function files(cx) {
   };
   const list = cx.data.decisionFiles.filter(fileOk);
   if (!list.length) return '';
+  // A file that cites provider-derived figures carries that provider's credit too (HCI, Nov 26, 2026: the exact linked
+  // credit wherever the Ohtani case's figures appear).
+  const fileCredit = f => cx.attribution([...f.findings.map(cx.get).filter(Boolean),
+    ...(f.caseStudy ? ((cx.cases.get(f.caseStudy) || {}).sources || []).map(source => ({source})) : [])]);
   const more = f => (f.method || (f.limitations || []).length) ? `
           <details class="ff-rx-file-more"><summary>Method and limitations</summary>${f.method ? `<p>${esc(f.method)}</p>` : ''}${(f.limitations || []).length ? `<ul class="ff-rx-limits">${f.limitations.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</details>` : '';
   const cards = list.map(f => `        <article class="ff-rx-file" id="decision-file-${esc(f.number)}" data-rx-file="${esc(f.number)}"${f.findings.length ? ` data-rx-finding="${esc(f.findings.join(' '))}"` : ''}${f.caseStudy ? ` data-rx-case="${esc(f.caseStudy)}"` : ''}>
           <p class="ff-rx-file-n">Decision File ${esc(f.number)}${cx.preview && !approved(f) ? ' <span class="ff-rx-chip">Preview · not approved</span>' : ''}</p>
           <h3>${esc(f.title)}</h3>
           <p>${esc(f.summary)}</p>
-          <dl><div><dt>Research dates</dt><dd>${esc(f.researchDates)}</dd></div><div><dt>Sample</dt><dd>${esc(f.sampleSize)}</dd></div></dl>${more(f)}
+          <dl><div><dt>Research dates</dt><dd>${esc(f.researchDates)}</dd></div><div><dt>Sample</dt><dd>${esc(f.sampleSize)}</dd></div></dl>${more(f)}${fileCredit(f)}
           <a class="ff-rx-file-cta" href="beta-application.html" data-rx-file-cta="${esc(f.number)}">${esc(f.cta)} <span aria-hidden="true">→</span></a>
         </article>`).join('\n');
   return `<section class="ff-rx ff-rx-files" id="decision-files" aria-labelledby="ff-rx-files-title" data-rx-section="decision-files">

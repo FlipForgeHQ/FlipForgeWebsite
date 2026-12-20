@@ -140,7 +140,11 @@ const pubText = text(pub);
 const previewHome = render(data, {preview: true});
 // Per-listing detail of an AGGREGATE_ONLY finding (card, ask, value, modeled result) never reaches a public page.
 const aggregateOnly = data.findings.filter(x => x.publicDetail === 'AGGREGATE_ONLY' && x.listings);
-const listingStrings = aggregateOnly.flatMap(x => modeledListings(x).flatMap(l => [l.card, l.ask.toFixed(2), l.value.toFixed(2), Math.abs(l.result).toFixed(2)]));
+// A listing that is itself the subject of an APPROVED case study is published by that case's own approval (identity,
+// not number, as in leaksIn below); every other listing's detail stays off public pages.
+const approvedCaseCards = new Set(data.caseStudies.filter(approved).map(c => c.card));
+const listingStrings = aggregateOnly.flatMap(x => modeledListings(x).filter(l => !approvedCaseCards.has(l.card))
+  .flatMap(l => [l.card, l.ask.toFixed(2), l.value.toFixed(2), Math.abs(l.result).toFixed(2)]));
 check('G01 aggregate-only findings publish counts and totals only: no listing card, ask, value or modeled result on a public page',
   aggregateOnly.length > 0 && listingStrings.every(s => !pubText.includes(s)) && listingStrings.some(s => text(previewHome.proofResearch).includes(s)),
   listingStrings.filter(s => pubText.includes(s)).join(', '));
