@@ -1374,7 +1374,7 @@
     const listingLink = source
       ? `<a class="button button-secondary ff-source-listing-button" href="${escapeHtml(item.listingUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(`View this card on ${source.marketplace}; opens the original marketplace listing in a new tab`)}" title="${escapeHtml(`Open the original listing on ${source.marketplace}`)}">${escapeHtml(`View on ${source.marketplace} ↗`)}</a>`
       : `<a class="button button-secondary" href="${escapeHtml(validHttpUrl(item.listingUrl) ? item.listingUrl : "#")}" target="_blank" rel="noopener noreferrer">Open listing</a>`;
-    return `<article${identityReview ? "" : ` data-price-index="${index}"`} class="panel customer-discovery-candidate${identityReview ? " customer-discovery-candidate-review" : ""}"><header class="panel-header"><div><span class="eyebrow">${eyebrow}</span><h2>${escapeHtml(item.title || item.cardIdentityQuery || "Active listing")}</h2><p>${escapeHtml(label)}</p></div><span class="customer-discovery-score"><strong>${escapeHtml(item.discoveryScore ?? 0)}</strong><small>Factor score</small></span></header><div class="panel-body"><div class="customer-discovery-metrics"><div><span>All-in ask</span><strong>${moneyFromCents(item.allInAskCents)}</strong><small>${item.allInCostComplete ? "Complete returned cost" : "Cost review required"}</small></div>${soldContextMetric}<div><span>Confidence context</span><strong>${escapeHtml(evidence.calibratedConfidence ?? 0)}/100</strong><small>Risk ${escapeHtml(evidence.risk ?? 0)}/100</small></div><div><span>Listing state</span><strong>${escapeHtml(listingWords(AVAILABILITY_WORDS, item.listingAvailability))}</strong><small>${escapeHtml(listingWords(FRESHNESS_WORDS, item.listingFreshness))}</small></div></div><div class="customer-discovery-copy"><p><strong>Price position:</strong> ${escapeHtml(pricePositionText)}</p>${rankingContext ? `<p><strong>Ranking context:</strong> ${escapeHtml(rankingContext)}</p>` : ""}<p><strong>Next action:</strong> ${escapeHtml(item.nextAction || "Verify the listing before evaluation.")}</p></div>${rankingDetails}${source ? sourceStripMarkup(source) : ""}<div class="customer-discovery-actions">${listingLink}${identityReview ? '<span class="staging-status staging-status-verify" data-ff-evaluation-unavailable>Not eligible for evaluation</span>' : `<button class="button button-primary" type="button" data-discovery-evaluate="${index}" ${evaluateDisabled ? "disabled" : ""}>${state.evaluatingIndex === index ? "Evaluating…" : "Evaluate with Smart Opportunity"}</button>`}</div>${state.evaluationError && state.evaluationError.index === index ? evaluationErrorMarkup(state.evaluationError.error) : state.evaluationLimitReached ? allowanceNoteMarkup() : ""}${boundary}</div></article>`;
+    return `<article class="panel customer-discovery-candidate${identityReview ? " customer-discovery-candidate-review" : ""}"${identityReview ? "" : ` data-price-index="${index}"`}><header class="panel-header"><div><span class="eyebrow">${eyebrow}</span><h2>${escapeHtml(item.title || item.cardIdentityQuery || "Active listing")}</h2><p>${escapeHtml(label)}</p></div><span class="customer-discovery-score"><strong>${escapeHtml(item.discoveryScore ?? 0)}</strong><small>Factor score</small></span></header><div class="panel-body"><div class="customer-discovery-metrics"><div><span>All-in ask</span><strong>${moneyFromCents(item.allInAskCents)}</strong><small>${item.allInCostComplete ? "Complete returned cost" : "Cost review required"}</small></div>${soldContextMetric}<div><span>Confidence context</span><strong>${escapeHtml(evidence.calibratedConfidence ?? 0)}/100</strong><small>Risk ${escapeHtml(evidence.risk ?? 0)}/100</small></div><div><span>Listing state</span><strong>${escapeHtml(listingWords(AVAILABILITY_WORDS, item.listingAvailability))}</strong><small>${escapeHtml(listingWords(FRESHNESS_WORDS, item.listingFreshness))}</small></div></div><div class="customer-discovery-copy"><p><strong>Price position:</strong> ${escapeHtml(pricePositionText)}</p>${rankingContext ? `<p><strong>Ranking context:</strong> ${escapeHtml(rankingContext)}</p>` : ""}<p><strong>Next action:</strong> ${escapeHtml(item.nextAction || "Verify the listing before evaluation.")}</p></div>${rankingDetails}${source ? sourceStripMarkup(source) : ""}<div class="customer-discovery-actions">${listingLink}${identityReview ? '<span class="staging-status staging-status-verify" data-ff-evaluation-unavailable>Not eligible for evaluation</span>' : `<button class="button button-primary" type="button" data-discovery-evaluate="${index}" ${evaluateDisabled ? "disabled" : ""}>${state.evaluatingIndex === index ? "Evaluating…" : "Evaluate with Smart Opportunity"}</button>`}</div>${state.evaluationError && state.evaluationError.index === index ? evaluationErrorMarkup(state.evaluationError.error) : state.evaluationLimitReached ? allowanceNoteMarkup() : ""}${boundary}</div></article>`;
   }
 
   // Private Beta: each result names the marketplace it came from and links to the original listing there.
@@ -1395,10 +1395,11 @@
   }
 
   function priceLimitCents(value) {
-    const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(value.trim());
-    if (!match) return null;
-    const cents = Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
-    return cents > 0 ? cents : null;
+    try {
+      return targetToCents(value) || null;
+    } catch {
+      return null;
+    }
   }
 
   function withinPriceLimit(item, limit) {
@@ -1409,9 +1410,9 @@
 
   function priceLimitPanel() {
     return `<section class="panel" aria-label="Filter exact listings"><div class="panel-body">
-      <label>All-in price limit (USD) <input type="text" inputmode="decimal" autocomplete="off" data-price-limit placeholder="e.g. 360.00"></label>
+      <label>Filter these results by all-in price (USD) <input type="text" inputmode="decimal" autocomplete="off" data-price-limit value="${escapeHtml(state.lastSearch?.targetMaxBuy || "")}" placeholder="e.g. 360.00"></label>
       <button class="button button-secondary" type="button" data-price-clear>Clear limit</button>
-      <p>Enter your budget or the saved Max Buy for this exact card. This filters returned listings by price only. Evaluate each match for a decision.</p>
+      <p>Adjust your budget or the saved Max Buy for this exact card without searching again. Evaluate each match for a decision.</p>
       <strong role="status" data-price-count></strong>
     </div></section>`;
   }
