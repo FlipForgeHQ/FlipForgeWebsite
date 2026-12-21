@@ -285,8 +285,8 @@ function interactions({$,all,usd,reduce}){
   const receipt=$('[data-app-panel="receipt"] .ff10-app-lead');
   receipt?.insertAdjacentHTML('beforeend',`<div class="fli fli-explain"><h4>Explore the receipt</h4>
     <details><summary>Why is there no value?</summary><p>This receipt has zero qualifying sales. An asking price alone cannot establish resale value.</p></details>
-    <details><summary>Why did the challenge exclude five prices?</summary><p>On the separate J. Carver example, three of eight prices qualify. The $780 sale has the wrong grade. Two listings are asking prices. The remaining two prices are not documented here as verified exact sales.</p></details>
-    <details><summary>How liquid is the card?</summary><p>Thin trading makes a resale estimate less reliable. This demo has no verified liquidity score, so it does not estimate how quickly the card would sell.</p></details>
+    <details><summary>Why did the challenge exclude five prices?</summary><p>On the separate J. Carver example, three of eight prices qualify. The $780 sale has the wrong grade. Two listings are asking prices. The example does not give individual reasons for the other two exclusions.</p></details>
+    <details><summary>How liquid is the card?</summary><p>Thin trading makes a resale estimate less reliable. This demo has no liquidity score, so it does not estimate how quickly the card would sell.</p></details>
     <details><summary>What is frozen on Day 0?</summary><p>The receipt keeps the identity, evidence, costs, verdict and model version used at evaluation. Later checkpoints are separate observations.</p></details></div>`);
   const closing=$('#decision-file-01 .ff-rx-closing');
   if(closing){
