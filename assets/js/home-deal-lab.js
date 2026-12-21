@@ -388,7 +388,7 @@ function navigation({$,all,goal}){
     }
     location.assign(destination());
   };
-  all('[data-apply], [data-ff-hero-apply], .ff10-final a[href="beta-application.html"]').forEach(link=>link.addEventListener('click',event=>{
+  all('[data-apply], .ff10-final a[href="beta-application.html"]').forEach(link=>link.addEventListener('click',event=>{
     if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
     event.preventDefault();select.value=goal();select.onchange();dialog.showModal();step(false);queue();
   }));
