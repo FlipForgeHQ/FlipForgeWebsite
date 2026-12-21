@@ -1436,7 +1436,7 @@
       });
       results.querySelector("[data-price-count]").textContent = invalid
         ? "Enter a positive dollar amount with up to two decimal places. All results are shown."
-        : limit === null ? "" : `${count} of ${cards.length} exact listings meet your limit and are eligible for evaluation. Incomplete costs are excluded.`;
+        : limit === null ? "" : [count, "of", cards.length, "exact listings meet your limit and are eligible for evaluation. Incomplete costs are excluded."].join(" ");
     };
     input.addEventListener("input", update);
     input.addEventListener("keydown", event => { if (event.key === "Enter") event.preventDefault(); });
