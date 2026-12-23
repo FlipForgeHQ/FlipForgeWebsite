@@ -22,10 +22,10 @@ export const LOCKUP_ALT = 'FlipForge — Card Decision Intelligence — Before y
 // Site sections, in menu order. `home` and `pages` choose where each appears.
 export const SECTIONS = [
   { label: 'Product', href: '/product.html', home: true, pages: true },
-  { label: 'Your Strategy', href: '#who-its-for', home: true, pages: false, audience: true },
+  { label: 'Your Strategy', href: '#who-its-for', home: true, pages: true, audience: true },
   { label: 'Decision Intelligence', href: '/decision-intelligence.html', home: true, pages: true },
   { label: 'Evidence Lab', href: '/learn.html', home: true, pages: true },
-  { label: 'Launch Plans', href: '/pricing.html', home: false, pages: true },
+  { label: 'Launch Plans', href: '/pricing.html', home: true, pages: true },
   { label: 'About', href: '/about.html', home: true, pages: true }
 ];
 
@@ -131,7 +131,8 @@ const END = '<!-- /ff:site-header -->';
 
 export function sectionsFor(file) {
   const home = file === 'index.html';
-  return SECTIONS.filter(item => (home ? item.home : item.pages));
+  return SECTIONS.filter(item => (home ? item.home : item.pages))
+    .map(item => !home && item.audience ? { ...item, href: '/' + item.href } : item);
 }
 
 export function render(file) {
