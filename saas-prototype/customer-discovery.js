@@ -1417,7 +1417,7 @@
     const listingLink = source
       ? `<a class="button button-secondary ff-source-listing-button" href="${escapeHtml(item.listingUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(`View this card on ${source.marketplace}; opens the original marketplace listing in a new tab`)}" title="${escapeHtml(`Open the original listing on ${source.marketplace}`)}">${escapeHtml(`View on ${source.marketplace} ↗`)}</a>`
       : `<a class="button button-secondary" href="${escapeHtml(validHttpUrl(item.listingUrl) ? item.listingUrl : "#")}" target="_blank" rel="noopener noreferrer">Open listing</a>`;
-    return `<article class="panel customer-discovery-candidate${identityReview ? " customer-discovery-candidate-review" : ""}"><header class="panel-header"><div><span class="eyebrow">${eyebrow}</span><h2>${escapeHtml(item.title || item.cardIdentityQuery || "Active listing")}</h2><p>${escapeHtml(label)}</p></div><span class="customer-discovery-score"><strong>${escapeHtml(item.discoveryScore ?? 0)}</strong><small>Factor score</small></span></header><div class="panel-body"><div class="customer-discovery-metrics"><div><span>All-in ask</span><strong>${moneyFromCents(item.allInAskCents)}</strong><small>${item.allInCostComplete ? "Complete returned cost" : "Cost review required"}</small></div>${soldContextMetric}<div><span>Confidence context</span><strong>${escapeHtml(evidence.calibratedConfidence ?? 0)}/100</strong><small>Risk ${escapeHtml(evidence.risk ?? 0)}/100</small></div><div><span>Listing state</span><strong>${escapeHtml(listingWords(AVAILABILITY_WORDS, item.listingAvailability))}</strong><small>${escapeHtml(listingWords(FRESHNESS_WORDS, item.listingFreshness))}</small></div></div><div class="customer-discovery-copy"><p><strong>Price position:</strong> ${escapeHtml(pricePositionText)}</p>${rankingContext ? `<p><strong>Ranking context:</strong> ${escapeHtml(rankingContext)}</p>` : ""}<p><strong>Next action:</strong> ${escapeHtml(item.nextAction || "Verify the listing before evaluation.")}</p></div>${rankingDetails}${source ? sourceStripMarkup(source) : ""}<div class="customer-discovery-actions">${listingLink}${identityReview ? '<span class="staging-status staging-status-verify" data-ff-evaluation-unavailable>Not eligible for evaluation</span>' : `<button class="button button-primary" type="button" data-discovery-evaluate="${index}" ${evaluateDisabled ? "disabled" : ""}>${state.evaluatingIndex === index ? "Evaluating…" : "Evaluate with Smart Opportunity"}</button>`}</div>${state.evaluationError && state.evaluationError.index === index ? evaluationErrorMarkup(state.evaluationError.error) : state.evaluationLimitReached ? allowanceNoteMarkup() : ""}${boundary}</div></article>`;
+    return `<article class="panel customer-discovery-candidate${identityReview ? " customer-discovery-candidate-review" : ""}"${identityReview ? "" : ` data-price-index="${index}"`}><header class="panel-header"><div><span class="eyebrow">${eyebrow}</span><h2>${escapeHtml(item.title || item.cardIdentityQuery || "Active listing")}</h2><p>${escapeHtml(label)}</p></div><span class="customer-discovery-score"><strong>${escapeHtml(item.discoveryScore ?? 0)}</strong><small>Factor score</small></span></header><div class="panel-body"><div class="customer-discovery-metrics"><div><span>All-in ask</span><strong>${moneyFromCents(item.allInAskCents)}</strong><small>${item.allInCostComplete ? "Complete returned cost" : "Cost review required"}</small></div>${soldContextMetric}<div><span>Confidence context</span><strong>${escapeHtml(evidence.calibratedConfidence ?? 0)}/100</strong><small>Risk ${escapeHtml(evidence.risk ?? 0)}/100</small></div><div><span>Listing state</span><strong>${escapeHtml(listingWords(AVAILABILITY_WORDS, item.listingAvailability))}</strong><small>${escapeHtml(listingWords(FRESHNESS_WORDS, item.listingFreshness))}</small></div></div><div class="customer-discovery-copy"><p><strong>Price position:</strong> ${escapeHtml(pricePositionText)}</p>${rankingContext ? `<p><strong>Ranking context:</strong> ${escapeHtml(rankingContext)}</p>` : ""}<p><strong>Next action:</strong> ${escapeHtml(item.nextAction || "Verify the listing before evaluation.")}</p></div>${rankingDetails}${source ? sourceStripMarkup(source) : ""}<div class="customer-discovery-actions">${listingLink}${identityReview ? '<span class="staging-status staging-status-verify" data-ff-evaluation-unavailable>Not eligible for evaluation</span>' : `<button class="button button-primary" type="button" data-discovery-evaluate="${index}" ${evaluateDisabled ? "disabled" : ""}>${state.evaluatingIndex === index ? "Evaluating…" : "Evaluate with Smart Opportunity"}</button>`}</div>${state.evaluationError && state.evaluationError.index === index ? evaluationErrorMarkup(state.evaluationError.error) : state.evaluationLimitReached ? allowanceNoteMarkup() : ""}${boundary}</div></article>`;
   }
 
   // Private Beta: each result names the marketplace it came from and links to the original listing there.
@@ -1437,6 +1437,60 @@
     return `<div class="ff-source-listing-strip"><span class="ff-source-listing-icon" aria-hidden="true">↗</span><span class="ff-source-listing-copy"><small>Original marketplace listing</small><strong>${escapeHtml(source.marketplace)}</strong><span>${escapeHtml(source.hostname)} · Direct source link</span></span><span class="ff-source-listing-verified">SOURCE</span></div>`;
   }
 
+  function priceLimitCents(value) {
+    try {
+      return targetToCents(value) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function withinPriceLimit(item, limit) {
+    return item?.matchQuality === "EXACT_MATCH" && item.evaluationEligible === true
+      && item.allInCostComplete === true && Number.isSafeInteger(item.allInAskCents)
+      && item.allInAskCents > 0 && item.allInAskCents <= limit;
+  }
+
+  function priceLimitPanel() {
+    return `<section class="panel" aria-label="Filter exact listings"><div class="panel-body">
+      <label>Filter these results by all-in price (USD) <input type="text" inputmode="decimal" autocomplete="off" data-price-limit value="${escapeHtml(state.lastSearch?.targetMaxBuy || "")}" placeholder="e.g. 360.00"></label>
+      <button class="button button-secondary" type="button" data-price-clear>Clear limit</button>
+      <p>Adjust your budget or the saved Max Buy for this exact card without searching again. Evaluate each match for a decision.</p>
+      <strong role="status" data-price-count></strong>
+    </div></section>`;
+  }
+
+  function bindPriceLimit(root) {
+    const input = root?.querySelector?.("[data-price-limit]");
+    if (!input || input.dataset.bound) return;
+    input.dataset.bound = "true";
+    const results = input.closest("#ff-discovery-results");
+    const cards = results.querySelectorAll("[data-price-index]");
+    const items = state.data.items;
+    const update = () => {
+      const limit = priceLimitCents(input.value);
+      const invalid = input.value.trim() !== "" && limit === null;
+      input.setAttribute("aria-invalid", String(invalid));
+      let count = 0;
+      cards.forEach(card => {
+        const match = limit === null || withinPriceLimit(items[Number(card.dataset.priceIndex)], limit);
+        card.hidden = !match;
+        if (match) count++;
+      });
+      results.querySelector("[data-price-count]").textContent = invalid
+        ? "Enter a positive dollar amount with up to two decimal places. All results are shown."
+        : limit === null ? "" : [count, "of", cards.length, "exact listings meet your limit and are eligible for evaluation. Incomplete costs are excluded."].join(" ");
+    };
+    input.addEventListener("input", update);
+    input.addEventListener("keydown", event => { if (event.key === "Enter") event.preventDefault(); });
+    results.querySelector("[data-price-clear]").addEventListener("click", () => {
+      input.value = "";
+      update();
+      input.focus();
+    });
+    update();
+  }
+
   function resultsPanel() {
     if (!state.data) return "";
     const items = Array.isArray(state.data.items) ? state.data.items : [];
@@ -1452,7 +1506,7 @@
       ? `<details class="customer-discovery-identity-review"><summary>${identityReview.length} excluded provider result${identityReview.length === 1 ? "" : "s"} — identity not confirmed</summary><p>These results are visible for transparency, but they are not ranked with exact matches and cannot be evaluated as the searched card.</p>${identityReview.map(({ item, index }) => candidateCard(item, index, true)).join("")}</details>`
       : "";
     const exactLabel = `${exact.length} exact active candidate${exact.length === 1 ? "" : "s"}`;
-    return `<section class="customer-discovery-results" id="ff-discovery-results" tabindex="-1" aria-label="Active discovery candidates"><div class="customer-discovery-summary"><strong>${escapeHtml(exactLabel)}</strong><span>Best candidate means best across currently connected sources—not the entire market. Open “Why this result is ranked here” to review the server-owned ranking factors when available.</span><small data-ff-ranking-order-note class="ff-ranking-order-note">Rank is not sorted by factor score alone. After eligibility, evidence support, confidence/risk, availability and freshness, FlipForge prefers the lower complete all-in ask before using factor score as a tie-breaker.</small></div>${exactResults}${identityReviewResults}</section>`;
+    return `<section class="customer-discovery-results" id="ff-discovery-results" tabindex="-1" aria-label="Active discovery candidates"><div class="customer-discovery-summary"><strong>${escapeHtml(exactLabel)}</strong><span>Best candidate means best across currently connected sources—not the entire market. Open “Why this result is ranked here” to review the server-owned ranking factors when available.</span><small data-ff-ranking-order-note class="ff-ranking-order-note">Rank is not sorted by factor score alone. After eligibility, evidence support, confidence/risk, availability and freshness, FlipForge prefers the lower complete all-in ask before using factor score as a tie-breaker.</small></div>${exact.length ? priceLimitPanel() : ""}${exactResults}${identityReviewResults}</section>`;
   }
 
   // "Refresh results" / "New search" follow a search that returned results, until the customer types a different card.
@@ -1799,6 +1853,7 @@
     // The recovery notes' "Check card identity" runs the same identity check as the button in the search form.
     state.main?.querySelectorAll?.("[data-ff-find-exact]").forEach(button => button.addEventListener("click", checkIdentity));
     bindResultControls(state.main);
+    bindPriceLimit(state.main);
     const selectionOwnerQuery = normalizeIdentityQuery(state.identityAssist.query);
     state.main?.querySelectorAll?.("[data-discovery-use-identity]").forEach(button => {
       button.addEventListener("click", () => {
