@@ -676,6 +676,48 @@
     return state.healthPromise;
   }
 
+  // Sold prices for a heavily traded card can take longer than one request. The server then answers with the listings and
+  // soldEvidenceRefresh.inProgress; ask again a few times (it joins the same lookup) until the prices are in.
+  const PRICES_LOADING_RETRY_LIMIT = 6;
+
+  function pricesStillLoading(data) {
+    return data?.soldEvidenceRefresh?.inProgress === true;
+  }
+
+  function schedulePricesRetry(draft, searchSerial, attempt) {
+    if (!pricesStillLoading(state.data)) return;
+    if (attempt >= PRICES_LOADING_RETRY_LIMIT) {
+      state.notice = "Recent sales for this card are taking longer than usual. Choose Refresh results in a minute.";
+      return;
+    }
+    state.notice = "Listings found. Recent sales are still loading; this page updates by itself.";
+    const seconds = Math.min(15, Math.max(3, Number(state.data.soldEvidenceRefresh.retryAfterSeconds) || 5));
+    later(() => {
+      if (searchSerial !== state.discoverSerial || state.loading || !discoverOwnsSurface()) return;
+      refreshPrices(draft, searchSerial, attempt + 1);
+    }, seconds * 1000);
+  }
+
+  // Quiet repeat of the same search: the listings stay on the page, and anything newer the customer did wins.
+  async function refreshPrices(draft, searchSerial, attempt) {
+    let data = null;
+    try {
+      const result = await request(DISCOVER_PATH, {
+        method: "POST",
+        body: { exactCardQuery: draft.exactCardQuery, limit: draft.limit, targetMaxBuyCents: draft.targetMaxBuyCents }
+      });
+      if (validateDiscover(result.payload, result.correlationId)) data = result.payload.data;
+    } catch {
+      // Keep what is on the page and try again below.
+    }
+    if (searchSerial !== state.discoverSerial || !state.data || !discoverOwnsSurface()) return;
+    if (state.evaluatingIndex >= 0) return; // the customer is already evaluating a listing: never change the list under them
+    if (data) state.data = data;
+    if (data && !pricesStillLoading(data)) state.notice = "Recent sales are loaded.";
+    else schedulePricesRetry(draft, searchSerial, attempt);
+    renderCurrent();
+  }
+
   async function runDiscover(draft) {
     state.error = null;
     state.notice = "";
@@ -711,6 +753,7 @@
       if (state.data.candidateCount > 0) {
         state.draft = { exactCardQuery: "", targetMaxBuy: "", limit: String(draft.limit) };
       }
+      schedulePricesRetry(draft, searchSerial, 0);
     } catch (error) {
       if (searchSerial === state.discoverSerial) state.error = error;
     } finally {
