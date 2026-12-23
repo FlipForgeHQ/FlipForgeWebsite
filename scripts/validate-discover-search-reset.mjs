@@ -7,6 +7,10 @@ const checks = [
   ["the reset only happens when candidates were returned", "if (state.data.candidateCount > 0)"],
   ["the selected result limit is preserved", 'limit: String(draft.limit)'],
   ["submitted values are retained before the request for retry/error correction", 'state.draft = { exactCardQuery: draft.exactCardQuery, targetMaxBuy: draft.targetMaxBuy, limit: String(draft.limit) };']
+  ["a search whose sold prices are still loading asks again by itself", "schedulePricesRetry(draft, searchSerial, 0);"],
+  ["the price retry is limited", "if (attempt >= PRICES_LOADING_RETRY_LIMIT)"],
+  ["a newer search or a new card always wins over a price retry", "if (searchSerial !== state.discoverSerial || !state.data || !discoverOwnsSurface()) return;"],
+  ["the list never changes while a listing is being evaluated", "if (state.evaluatingIndex >= 0) return;"],
 ];
 
 let failures = 0;
