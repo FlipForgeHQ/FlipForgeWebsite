@@ -8,6 +8,7 @@
 //     above 50% are refused before anything is sent;
 //   - after saving, the costs are summarized and a price can be checked; the service's figures are shown as given;
 //   - the panel's wording gives no instruction (no sell / hold / list / exit / buy / should / recommend);
+//   - a SELL / HOLD / VERIFY decision is shown exactly as the service gives it, and nothing when it sends none;
 //   - a card that is not owned gets no panel; when the service has the feature off (404) the panel is removed;
 //   - a response that claims transaction authority or a displayed market comparison is refused;
 //   - the Sales panel stays directly under the lifecycle form, Sell Watch below it; no overflow on a phone;
@@ -71,7 +72,7 @@ process.on("unhandledRejection", error => {
 
 const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE } : {}) });
 
-async function session({ viewport = { width: 1440, height: 1000 }, mode = "on", sales = "off" } = {}) {
+async function session({ viewport = { width: 1440, height: 1000 }, mode = "on", sales = "off", owned = null } = {}) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   const writes = [];
@@ -137,6 +138,7 @@ async function session({ viewport = { width: 1440, height: 1000 }, mode = "on", 
       } else {
         return json(route, 404, { error: { code: "RESOURCE_NOT_FOUND", message: "Not in this fixture.", correlationId } });
       }
+      if (owned && body.data.card) body = { ...body, data: { ...body.data, card: { ...body.data.card, ownedDecision: owned } } };
       body = withCorrelation(body, correlationId);
       if (mode === "authority") body = { ...body, data: { ...body.data, transactionAuthority: true } };
       if (mode === "comparison") body = { ...body, data: { ...body.data, marketComparisonDisplayed: true } };
@@ -264,6 +266,43 @@ const P = "[data-sell-watch-panel]";
   check("B16 a save conflict reloads the saved costs and says so", writes.length === 1 && /changed in another window/.test(shown)
     && /13\.25% commission/.test(shown) && await page.locator(`${P} [data-sell-watch-price-form]`).count() === 1, shown.slice(0, 300));
   await context.close();
+}
+
+// 1c. The owned-card decision.
+{
+  const D = `${P} [data-owned-decision]`;
+  const decisions = sw("owned-decisions");
+  const show = async (owned, viewport) => {
+    const opened = await session({ owned, ...(viewport ? { viewport } : {}) });
+    await opened.page.waitForSelector(`${P}:not([hidden]) [data-sell-watch-costs-form]`, { timeout: 30000 });
+    return opened;
+  };
+  const sell = await show(decisions.sell, { width: 390, height: 844 });
+  const sellText = await text(sell.page, D);
+  check("H1 SELL shows the reason, value, what they keep, the profit and the direction", /FlipForge says SELL/.test(sellText)
+    && sellText.includes("that profit may shrink") && /Value now \$1,700\.00/.test(sellText) && /You would keep \$1,440\.00/.test(sellText)
+    && /Profit if sold now \$225\.00/.test(sellText) && /Recent sales Falling \(−8%\)/.test(sellText)
+    && /standard selling costs/.test(sellText) && /The choice is yours/.test(sellText), sellText);
+  check("H2 no overflow on a phone and no page errors", sell.errors.length === 0
+    && !(await sell.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), sell.errors.join(" | "));
+  if (process.env.SELL_WATCH_SHOT) await sell.page.locator(P).screenshot({ path: process.env.SELL_WATCH_SHOT });
+  await sell.context.close();
+  const hold = await show(decisions.hold);
+  const holdText = await text(hold.page, D);
+  check("H3 HOLD shows a loss as a loss and names the customer's own costs", /FlipForge says HOLD/.test(holdText)
+    && /Loss if sold now \$115\.00/.test(holdText) && /Recent sales Steady(?! \()/.test(holdText) && /your saved selling costs/.test(holdText), holdText);
+  await hold.context.close();
+  const verify = await show(decisions.verify);
+  const verifyText = await text(verify.page, D);
+  check("H4 VERIFY without a value shows the reason and no figures", /FlipForge says VERIFY/.test(verifyText)
+    && /not enough recent sales/.test(verifyText) && !/\$/.test(verifyText) && !/Recent sales (Rising|Steady|Falling)/.test(verifyText), verifyText);
+  await verify.context.close();
+  for (const [name, bad] of [["none sent", null], ["an unknown word", { ...decisions.sell, decision: "DUMP" }],
+    ["claimed transaction authority", { ...decisions.sell, transactionAuthority: true }]]) {
+    const off = await show(bad);
+    check(`H5 nothing is shown: ${name}`, await off.page.locator(D).count() === 0);
+    await off.context.close();
+  }
 }
 
 // 2. Feature off on the service.
