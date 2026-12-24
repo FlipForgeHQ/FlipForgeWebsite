@@ -36,8 +36,8 @@ const stagingReadIndex = appIndex.indexOf('staging-browser.js');
 const retainedCustomerRuntimeIndex = appIndex.indexOf('staging-evaluation.js');
 const betaDocs = [founderBetaDocs, operatorBetaDocs, readinessDocs, wave1Docs, canonicalBetaDocs];
 
-check("001 current Netlify Identity dependency is pinned", packageJson.dependencies?.["@netlify/identity"] === "1.2.0");
-check("002 browser bundler is pinned", packageJson.devDependencies?.esbuild === "0.28.1");
+check("001 current Netlify Identity dependency is pinned", packageJson.dependencies?.["@netlify/identity"] === "2.0.0");
+check("002 browser bundler is pinned", packageJson.devDependencies?.esbuild === "0.28.2");
 check("003 build runs Identity bundle before validation", netlify.includes("npm run build:identity && npm run validate:identity"));
 check("004 only modern functions directory is deployed", netlify.includes('directory = "netlify/modern-functions"'));
 check("005 modern functions use esbuild", netlify.includes('node_bundler = "esbuild"'));
