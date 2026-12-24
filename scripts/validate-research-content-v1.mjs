@@ -140,7 +140,11 @@ const pubText = text(pub);
 const previewHome = render(data, {preview: true});
 // Per-listing detail of an AGGREGATE_ONLY finding (card, ask, value, modeled result) never reaches a public page.
 const aggregateOnly = data.findings.filter(x => x.publicDetail === 'AGGREGATE_ONLY' && x.listings);
-const listingStrings = aggregateOnly.flatMap(x => modeledListings(x).flatMap(l => [l.card, l.ask.toFixed(2), l.value.toFixed(2), Math.abs(l.result).toFixed(2)]));
+// A listing that is itself the subject of an APPROVED case study is published by that case's own approval (identity,
+// not number, as in leaksIn below); every other listing's detail stays off public pages.
+const approvedCaseCards = new Set(data.caseStudies.filter(approved).map(c => c.card));
+const listingStrings = aggregateOnly.flatMap(x => modeledListings(x).filter(l => !approvedCaseCards.has(l.card))
+  .flatMap(l => [l.card, l.ask.toFixed(2), l.value.toFixed(2), Math.abs(l.result).toFixed(2)]));
 check('G01 aggregate-only findings publish counts and totals only: no listing card, ask, value or modeled result on a public page',
   aggregateOnly.length > 0 && listingStrings.every(s => !pubText.includes(s)) && listingStrings.some(s => text(previewHome.proofResearch).includes(s)),
   listingStrings.filter(s => pubText.includes(s)).join(', '));
@@ -158,8 +162,8 @@ check('G03 the diagnostic valuation difference is never on the homepage, public 
 // a publication of the unapproved 575; the same figure anywhere else still is.
 const leaksIn = (d, html) => {
   const restricted = [...d.findings.filter(x => !approved(x)).map(x => x.display),
-    ...d.caseStudies.filter(c => !approved(c)).flatMap(c => [c.facts.ask, c.facts.earlierValue, c.facts.reference, c.facts.secondReference, c.facts.maxBuy]
-      .map(n => Number.isInteger(n) ? '$' + n.toLocaleString('en-US') : money2(n)).concat([money2(caseMath(c).loss), money2(caseMath(c).lossAtMaxBuy), '$' + caseMath(c).discount]))]
+    ...d.caseStudies.filter(c => !approved(c)).flatMap(c => [c.facts.ask, c.facts.earlierValue, c.facts.reference, c.facts.maxBuy]
+      .filter(n => n !== undefined).map(n => Number.isInteger(n) ? '$' + n.toLocaleString('en-US') : money2(n)).concat([money2(caseMath(c).loss), money2(caseMath(c).lossAtMaxBuy), '$' + caseMath(c).discount]))]
     .filter(s => s.length >= 3 || /[%$]/.test(s));
   const ownWords = [...d.findings.filter(approved).flatMap(x => [x.label, x.sample, x.method, ...(x.limitations || [])]),
     ...d.decisionFiles.filter(approved).flatMap(x => [x.title, x.summary, x.sampleSize, x.method, ...(x.limitations || [])]),
@@ -185,6 +189,32 @@ check('G05 the leading modeled finding states its sample, assumptions and limita
     && strip0.includes('Modeled, not realized') && strip0.includes('avoided loss') && !strip0.includes('Issue #')));
 check('G06 the methodology section labels every classification on the public page', Object.keys(data.classifications).length > 0
   && methodBlock.includes('id="methodology"') && ['Measured research', 'Modeled economics', 'Synthetic validation', 'Independently verified outcome'].every(l => methodBlock.includes(l)));
+
+// ---- G07-G10: Hobby Card Index review (Sean, Nov 26, 2026) ---------------------------------------------------------
+const hci = data.sources.find(x => x.id === 'hci-pilot-2026-11-24');
+const caseApprovedOut = render(caseOnly, {preview: false});
+const caseAll = caseApprovedOut.homeLead + caseApprovedOut.proofResearch;
+const previewEverything = Object.values(render(data, {preview: true})).join(' ');
+const credit = '<a href="https://hobbycardindex.com" rel="noopener" target="_blank">Prices from Hobby Card Index</a>';
+check('G07 the provider credit is exactly "Prices from Hobby Card Index", linked to hobbycardindex.com, wherever its figures render',
+  hci.attribution === 'Prices from Hobby Card Index' && hci.attributionUrl === 'https://hobbycardindex.com'
+  && caseAll.includes(credit) && previewEverything.includes(credit));
+check('G08 no unauthorised third-provider figure ($923, "second provider", CompsAPI) appears in any rendered output, public or preview',
+  ![caseAll, previewEverything, pub].some(h => /\$923\b|second provider|CompsAPI/i.test(text(h))) && data.caseStudies.every(c => c.facts.secondReference === undefined));
+check('G09 the Ohtani case carries Hobby Card Index\'s correction notice (#150b on base #150) beside the $911 reference',
+  data.caseStudies[0].limitations.some(l => l.includes('#150b')) && text(caseAll).includes('#150b on the base #150'));
+const HCI_ATTRIBUTION = 'The $911 median was calculated by FlipForge using sales Hobby Card Index returned on November 24, 2026.';
+check('G11 the $911 carries the attribution Hobby Card Index approved (Nov 27, 2026), word for word, and the old wording is gone',
+  data.caseStudies[0].limitations.includes(HCI_ATTRIBUTION) && text(caseAll).includes(HCI_ATTRIBUTION)
+  && ![caseAll, previewEverything, pub].some(h => text(h).includes('as Hobby Card Index returned it')));
+const social = fs.readFileSync('marketing/content/social-ohtani-case-2026-11.md', 'utf8');
+check('G12 the approved social post carries the same attribution and the linked credit, and no held sale-record figure',
+  social.includes(HCI_ATTRIBUTION) && social.includes('Prices from Hobby Card Index') && social.includes('hobbycardindex.com')
+  && !/\b(575|399|167|30\.6%)/.test(social));
+const heldFigures = data.findings.filter(x => x.source === 'hci-pilot-2026-11-24');
+check('G10 every Hobby Card Index sale-record figure is held at the provider\'s request and is not public',
+  heldFigures.length === 6 && heldFigures.every(x => !approved(x) && x.publication.blockers.some(b => b.startsWith('Held at Hobby Card Index'))
+    && !shownFindings.includes(x.id)), heldFigures.filter(x => shownFindings.includes(x.id)).map(x => x.id).join(', '));
 
 // ---- H: honest labelling ---------------------------------------------------------------------------------------------
 const preview = render(data, {preview: true});
