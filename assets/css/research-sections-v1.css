@@ -34,6 +34,8 @@
 .ff-rx.ff10-light .ff-rx-method,.ff-rx.ff10-light .ff-rx-note{color:var(--rx-s-ink)}
 .ff-rx-credit{margin-top:10px!important;font-size:13px;font-weight:600;color:var(--rx-s)}
 .ff-rx.ff10-light .ff-rx-credit{color:var(--rx-s-ink)}
+.ff-rx-credit a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ff-rx-credit a:hover,.ff-rx-credit a:focus-visible{color:var(--rx-g,#D4AF37)}
 .ff-rx-link{display:inline-flex;gap:10px;align-items:center;margin-top:32px;color:var(--rx-g);font-weight:700;text-decoration:none;border-bottom:1px solid rgba(212,175,55,.45);padding-bottom:4px}
 .ff-rx-link:hover{border-bottom-color:var(--rx-g)}
 .ff-rx-link-dark{color:var(--rx-k);border-bottom-color:rgba(0,0,0,.35)}
@@ -90,12 +92,6 @@
 
 /* 4. The difference */
 .ff-rx-diff-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:start}
-.ff-rx-compare{width:100%;border-collapse:collapse;font-size:clamp(16px,1.3vw,19px)}
-.ff-rx-compare th{padding:0 0 14px;text-align:left;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--rx-s);font-weight:700}
-.ff-rx-compare th:last-child{color:var(--rx-g)}
-.ff-rx-compare td{padding:16px 0;border-top:1px solid var(--rx-line-d)}
-.ff-rx-compare td:first-child{color:var(--rx-s);text-decoration:line-through;text-decoration-color:rgba(139,143,152,.45);text-decoration-thickness:1px;width:46%}
-.ff-rx-compare td:last-child{color:var(--rx-w);font-weight:700;padding-left:20px;border-left:1px solid rgba(212,175,55,.4)}
 .ff-rx-diff-grid .ff-rx-note{grid-column:2}
 
 /* Decision Proof research center */
@@ -193,7 +189,6 @@
   .ff-rx-timeline{grid-template-columns:1fr}
   .ff-rx-timeline::before{left:7px;right:auto;top:0;bottom:0;width:1px;height:auto}
   .ff-rx-step{padding:0 0 0 34px}
-  .ff-rx-compare td:last-child{padding-left:14px}
   .ff-rx-chart{padding:18px}
   /* Phone: each research metric becomes a stacked row instead of a sideways-scrolling table. */
   .ff-rx-metrics{min-width:0}
@@ -245,6 +240,131 @@
   .ff-rx-step p{font-size:14px}
 }
 
+/* ---- Decision File 01 case study, presentation (Nov 26, 2026) ------------------------------------------------------
+   Black hero panel inside the light section, one-axis price story, pull-quote close and a limitations card.
+   Brand tokens only: black, white, silver, champagne gold. */
+.ff-rx-case-hero{position:relative;overflow:hidden;background:var(--rx-k);color:var(--rx-w);border-radius:14px 14px 0 0;
+  padding:clamp(28px,4.4vw,64px) clamp(22px,4.4vw,64px);
+  background-image:radial-gradient(120% 140% at 100% 0%,rgba(212,175,55,.20) 0%,rgba(212,175,55,0) 55%)}
+.ff-rx-case-hero::after{content:"";position:absolute;left:clamp(22px,4.4vw,64px);right:clamp(22px,4.4vw,64px);bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--rx-g),rgba(212,175,55,0))}
+.ff-rx.ff10-light .ff-rx-case-hero .ff-rx-eyebrow{color:var(--rx-g)}
+.ff-rx-case-hero .ff-rx-title{color:var(--rx-w)}
+.ff-rx.ff10-light .ff-rx-case-hero .ff-rx-chip{border-color:var(--rx-g);color:var(--rx-g)}
+.ff-rx.ff10-light .ff-rx-case-hero :focus-visible{outline-color:var(--rx-g)}
+.ff-rx-case-hero .ff-rx-case-card{color:rgba(255,255,255,.78);font-size:16px}
+.ff-rx-case-hero + .ff-rx-ledger{border-top:0;margin-top:0!important}
+.ff-rx-case .ff-rx-ledger li{padding-top:26px;padding-bottom:26px}
+
+.ff-rx-pl{margin:clamp(36px,4.5vw,56px) 0 0!important;padding:clamp(22px,3vw,36px);border:1px solid var(--rx-line-l);border-radius:14px;background:#FAFAF8}
+.ff-rx-pl-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 24px;margin-bottom:8px}
+.ff-rx-pl-title{font-size:clamp(20px,1.9vw,26px);font-weight:700;letter-spacing:-.02em;margin:0}
+.ff-rx-pl-key{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--rx-k);font-variant-numeric:tabular-nums}
+.ff-rx-pl-key-ask{display:inline-block;width:0;height:18px;border-left:2px solid var(--rx-k)}
+.ff-rx-pl-rows{display:grid;gap:22px;margin-top:18px!important}
+.ff-rx-pl-label{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:8px}
+.ff-rx-pl-label span{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.ff-rx-pl-label b{font-size:15px;font-weight:700}
+.ff-rx-pl-label small{font-size:14px;color:var(--rx-s-ink)}
+.ff-rx-pl-label strong{font-size:clamp(22px,2.2vw,30px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ff-rx-pl-track{display:block;width:100%;height:28px;overflow:visible}
+.ff-rx-pl-bg{fill:rgba(0,0,0,.06)}
+.ff-rx-pl-bar{fill:var(--rx-k)}
+.ff-rx-pl-looked .ff-rx-pl-bar{fill:var(--rx-s)}
+.ff-rx-pl-over{fill:var(--rx-g)}
+.ff-rx-pl-short{fill:rgba(184,134,11,.10);stroke:var(--rx-dg);stroke-width:1.5;stroke-dasharray:5 4}
+.ff-rx-pl-ask{stroke:var(--rx-k);stroke-width:2}
+.ff-rx-pl-note{margin-top:8px!important;font-size:14px;color:var(--rx-s-ink);font-variant-numeric:tabular-nums}
+.ff-rx-pl-looked .ff-rx-pl-note{color:var(--rx-k);font-weight:600}
+.ff-rx-pl-net .ff-rx-pl-label strong{color:var(--rx-k)}
+.ff-rx-pl-net .ff-rx-pl-note{color:var(--rx-k);font-weight:700}
+
+.ff-rx-case .ff-rx-math{background:var(--rx-w)}
+.ff-rx-case .ff-rx-closing{position:relative;padding-left:clamp(18px,2vw,28px);border-left:4px solid var(--rx-g)}
+.ff-rx-case-limits{margin-top:clamp(28px,3vw,40px);padding:clamp(20px,2.6vw,32px);border-radius:14px;background:#F4F3EF}
+.ff-rx-case-limits-title{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--rx-k);margin:0 0 4px}
+.ff-rx-case-limits .ff-rx-limits{margin-top:12px!important;gap:10px}
+.ff-rx-case-limits .ff-rx-limits li{font-size:14px;line-height:1.55;color:#3D4047}
+.ff-rx-case .ff-rx-credit{margin-top:18px!important;font-size:14px}
+@media(max-width:680px){
+  .ff-rx-case-hero{border-radius:10px 10px 0 0}
+  .ff-rx-pl{border-radius:10px;padding:18px 16px}
+  .ff-rx-pl-label{align-items:flex-start}
+  .ff-rx-pl-label strong{font-size:22px}
+  .ff-rx-case-limits{border-radius:10px}
+}
+@media(forced-colors:active){
+  .ff-rx-pl-bar,.ff-rx-pl-over{fill:CanvasText}
+  .ff-rx-pl-bg{fill:Canvas;stroke:CanvasText}
+  .ff-rx-pl-short{fill:Canvas;stroke:CanvasText}
+  .ff-rx-pl-ask{stroke:Highlight}
+}
+
+/* Founder-approved full-width beyond-price composition. Native text and the locked SVG logo replace raster lettering.
+ * The existing comparison artwork is reused only as a decorative card-photo crop, never as a logo or text panel. */
+.ff-rx.ff-rx-diff{padding:clamp(32px,4.5vw,64px) 0}
+.ff-rx .ff-rx-diff-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;width:min(1192px,100% - 2*clamp(16px,3.6vw,40px));max-width:none;margin-inline:auto;padding-inline:0}
+.ff-rx-flow-intro{display:flex;justify-content:space-between;align-items:end;gap:24px}
+.ff-rx-flow-intro .ff-rx-title{font-size:clamp(29px,3.5vw,46px);line-height:1.08;letter-spacing:-.04em;margin-top:8px!important}
+.ff-rx-flow-intro .ff-rx-sub{max-width:34ch;font-size:15px;line-height:1.5;margin-top:0!important}
+.ff-rx-flow{min-width:0;padding:clamp(18px,3vw,36px);background:radial-gradient(ellipse at 77% 55%,rgba(184,134,11,.11),transparent 65%),#000;border:1px solid rgba(212,175,55,.38);border-radius:14px;overflow:hidden}
+.ff-rx-flow-heading{text-align:center;padding-bottom:22px;border-bottom:1px solid rgba(212,175,55,.38);margin-bottom:22px}
+.ff-rx-flow-heading p{font-size:clamp(24px,3.1vw,40px);font-weight:700;line-height:1.15;letter-spacing:-.035em}
+.ff-rx-flow-heading strong{display:block;color:var(--rx-g)}
+.ff-rx-flow-body{display:grid;grid-template-columns:minmax(0,.48fr) minmax(0,1.12fr) minmax(0,.52fr) minmax(0,1.85fr);gap:14px;align-items:center;position:relative}
+.ff-rx-flow-photo{align-self:stretch;min-height:270px;background-image:linear-gradient(to right,transparent 75%,#000),url("../images/ff-beyond-price-comparison-v2-768.webp");background-size:100% 100%,auto 142%;background-position:center,left 64%;background-repeat:no-repeat;border-radius:8px}
+.ff-rx-flow-input,.ff-rx-flow-output{min-width:0;overflow-wrap:anywhere;border-radius:12px;padding:clamp(13px,1.5vw,20px)}
+.ff-rx-flow-input{background:linear-gradient(140deg,rgba(139,143,152,.18),rgba(139,143,152,.04));border:1px solid rgba(139,143,152,.58)}
+.ff-rx-flow-input h3{font-size:clamp(15px,1.35vw,20px);font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--rx-w)}
+.ff-rx-flow-input>p,.ff-rx-flow-output>p{font-size:12px;color:rgba(255,255,255,.82);margin-top:4px}
+.ff-rx-flow-input ul,.ff-rx-flow-output ul{margin-top:16px}
+.ff-rx-flow-input li,.ff-rx-flow-output li{display:flex;align-items:center;gap:10px;font-size:clamp(13px,1.2vw,16px);line-height:1.28;color:var(--rx-w);min-width:0}
+.ff-rx-flow-input li{padding:11px 0;border-top:1px solid rgba(255,255,255,.16)}
+.ff-rx-flow li svg{width:23px;height:23px;flex:0 0 23px}
+.ff-rx-flow-input li svg{color:var(--rx-s)}
+.ff-rx-flow-bridge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;color:var(--rx-g);font-size:11px;font-weight:800;letter-spacing:.075em;text-transform:uppercase;line-height:1.4}
+.ff-rx-flow-arrow{display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--rx-g);border-radius:50%;box-shadow:0 0 22px rgba(212,175,55,.2);font-size:31px;line-height:1}
+.ff-rx-flow-output{border:1px solid var(--rx-g);background:linear-gradient(140deg,rgba(212,175,55,.14),rgba(212,175,55,.02) 75%);box-shadow:0 0 28px rgba(212,175,55,.09)}
+.ff-rx-flow-brand{background:#000;border-radius:6px;padding:10px 12px 4px}
+.ff-rx-flow-brand img{display:block;width:min(100%,340px);height:auto;margin-inline:auto}
+.ff-rx-flow-output>p{text-align:center;margin:10px 0 0}
+.ff-rx-flow-output ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ff-rx-flow-output li{padding:11px 9px;border:1px solid rgba(212,175,55,.4);background:rgba(0,0,0,.5);border-radius:7px;font-weight:650;min-height:64px}
+.ff-rx-flow-output li svg{color:var(--rx-g)}
+.ff-rx-flow-end{text-align:center;border-top:1px solid rgba(212,175,55,.4);padding-top:13px;margin-top:13px;color:var(--rx-g);font-size:clamp(13px,1.3vw,18px);font-weight:750}
+.ff-rx-flow-tagline{text-align:center;font-size:clamp(23px,3vw,38px);font-weight:800;line-height:1.15;letter-spacing:-.035em;margin-top:24px!important}
+.ff-rx-flow-tagline strong{color:var(--rx-g)}
+.ff-rx-flow-footer{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.ff-rx-diff-grid .ff-rx-note{grid-column:1;margin-top:0!important;max-width:62ch;color:rgba(255,255,255,.72)}
+.ff-rx-flow-actions{display:flex;gap:10px;flex-shrink:0}
+.ff-rx-flow-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--rx-g);border-radius:5px;color:var(--rx-w);font-size:13px;font-weight:700;text-decoration:none;text-align:center}
+.ff-rx-flow-cta-primary{background:var(--rx-g);color:#000}
+.ff-rx-flow-cta:hover{text-decoration:underline}
+@media(max-width:1000px){
+  .ff-rx-flow-body{grid-template-columns:minmax(0,1fr) minmax(0,.42fr) minmax(0,1.7fr)}
+  .ff-rx-flow-photo{display:none}
+}
+@media(max-width:760px){
+  .ff-rx .ff-rx-diff-grid{gap:18px}
+  .ff-rx-flow-intro,.ff-rx-flow-footer{display:block}
+  .ff-rx-flow-intro .ff-rx-sub{margin-top:10px!important;max-width:none;font-size:14px}
+  .ff-rx-flow{padding:17px}
+  .ff-rx-flow-heading{padding-bottom:16px;margin-bottom:16px}
+  .ff-rx-flow-body{grid-template-columns:minmax(0,1fr);gap:14px}
+  .ff-rx-flow-input ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ff-rx-flow-input li{border:1px solid rgba(139,143,152,.4);border-radius:6px;padding:10px 8px}
+  .ff-rx-flow-bridge{flex-direction:row;justify-content:center;text-align:left}
+  .ff-rx-flow-arrow{transform:rotate(90deg);width:34px;height:34px;font-size:22px}
+  .ff-rx-flow-output li{font-size:14px}
+  .ff-rx-flow-tagline{margin-top:17px!important}
+  .ff-rx-flow-actions{display:grid;grid-template-columns:1fr 1fr;margin-top:16px}
+  .ff-rx-flow-cta{padding-inline:8px}
+}
+@media(max-width:380px){
+  .ff-rx-flow-input ul,.ff-rx-flow-output ul,.ff-rx-flow-actions{grid-template-columns:minmax(0,1fr)}
+  .ff-rx-flow-output li{min-height:44px}
+}
+
 /* Research visual enhancement: scoped to the public research surfaces.
  * All artwork uses the existing locked palette. No remote media, fabricated card photos or new claims. */
 .ff-rx-strip .ff-rx-stats:not(.ff-rx-pillars){
@@ -271,12 +391,6 @@
 .ff-rx-art-track{fill:var(--rx-s);fill-opacity:.14}
 .ff-rx-art-lossbar{fill:var(--rx-s)}
 .ff-rx-art-connector{stroke:var(--rx-s);stroke-width:1.5;stroke-dasharray:5 5;fill:none}
-.ff-rx-diff .ff-rx-compare{border:1px solid var(--rx-line-d);border-collapse:separate;border-spacing:0;border-radius:12px;overflow:hidden}
-.ff-rx-diff .ff-rx-compare th{padding:18px 14px;background:#0C0C0C;letter-spacing:.09em}
-.ff-rx-diff .ff-rx-compare th:last-child{background:#15130D;border-left:1px solid rgba(212,175,55,.4)}
-.ff-rx-diff .ff-rx-compare td:first-child{padding:14px;text-decoration:none}
-.ff-rx-diff .ff-rx-compare td:last-child{padding:14px;background:#0C0C0C}
-.ff-rx-diff-grid .ff-rx-note{margin-top:0!important}
 .ff-rx-dash .ff-rx-chart{border-radius:12px;border-top:2px solid var(--rx-g);padding:clamp(20px,3vw,36px)}
 .ff-rx-dash .ff-rx-svgstack{height:clamp(32px,5vw,64px)}
 .ff-rx-acct .ff-rx-timeline{gap:16px}
@@ -302,6 +416,5 @@
   .ff-rx-acct .ff-rx-step{padding:18px 18px 18px 46px}
   .ff-rx-acct .ff-rx-step::before{top:22px;left:16px}
   .ff-rx-acct .ff-rx-step-day{font-size:26px}
-  .ff-rx-diff .ff-rx-compare th,.ff-rx-diff .ff-rx-compare td:first-child,.ff-rx-diff .ff-rx-compare td:last-child{padding:12px 10px;overflow-wrap:anywhere}
 }
 @media(forced-colors:active){.ff-rx-art{display:none}}

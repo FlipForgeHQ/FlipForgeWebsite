@@ -42,13 +42,13 @@ check('A13 each audience has an illustration from the existing artwork and a nex
   && !/<img(?![^>]*ff10-silver\.webp)[^>]*>/.test(block) && (block.match(/Illustrative · fictional card/g) || []).length === 5
   && (block.match(/data-aud-cta=/g) || []).length === 5 && (block.match(/href="#demo"/g) || []).length === 5);
 check('A14 closing message', text.includes('Different strategies. Different priorities. One standard for making an informed decision.'));
-// Founder decision Nov 5 2026: the hero no longer repeats the five collector types; Who It's For is the one place for them.
-check('A15 the five collector types appear once, in Who It\u2019s For, not repeated in the hero',
+// Founder decision Nov 5 2026: the hero no longer repeats the five collector types; Your Strategy is the one place for them.
+check('A15 the five collector types appear once, in Your Strategy, not repeated in the hero',
   !page.includes('data-ff-audience-target="') && !page.includes('class="ff10-persona-nav"') && !page.includes('How do you approach cards?')
   && order.every(key => block.includes(`aria-controls="ff10-aud-panel-${key}"`)));
-check('A16 Who It’s For is linked once from the site menu (the one header, written by scripts/site-header.mjs)',
+check('A16 Your Strategy is linked once from the site menu (the one header, written by scripts/site-header.mjs)',
   (page.match(/href="#who-its-for" data-ff-audience-navigation/g) || []).length === 1 && page.includes('class="site-menu-links"'));
-check('A17 anchors to Who It\u2019s For clear the header', heroCss.includes('scroll-margin-top:88px'));
+check('A17 anchors to Your Strategy clear the header', heroCss.includes('scroll-margin-top:88px'));
 
 check('A08 accessible tabs', (block.match(/role="tab"/g) || []).length === 5 && (block.match(/role="tabpanel"/g) || []).length === 5
   && block.includes('role="tablist"') && (block.match(/aria-selected="true"/g) || []).length === 1

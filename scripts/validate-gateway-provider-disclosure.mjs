@@ -96,7 +96,7 @@ const fixtures = {
     }
   }),
   "/api/v1/discover": () => ({
-    soldEvidenceRefresh: { provider: "CARDSIGHT", message: "CardSight historical pricing is not connected." },
+    soldEvidenceRefresh: { provider: "CARDSIGHT", inProgress: true, retryAfterSeconds: 5, message: "CardSight historical pricing is not connected." },
     items: [{
       listingUrl: "https://www.ebay.com/itm/active-1", itemPriceCents: 9000,
       evidence: { trustedExactCompletedSaleCount: 1, trustedEvidenceValueCents: 9800 }
@@ -190,6 +190,8 @@ for (const strict of [true, false]) {
   check("discover: active listing kept", d.items[0].listingUrl === "https://www.ebay.com/itm/active-1" && d.items[0].itemPriceCents === 9000);
   check("discover strict: one-sale trusted value withheld", d.items[0].evidence.trustedEvidenceValueCents === null);
   check("discover: provider code neutral", d.soldEvidenceRefresh.provider === "DATA_PROVIDER");
+  check("discover: prices-still-loading state reaches the page", d.soldEvidenceRefresh.inProgress === true
+    && d.soldEvidenceRefresh.retryAfterSeconds === 5);
 }
 
 {

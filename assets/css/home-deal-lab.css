@@ -1,0 +1,63 @@
+/* Public interactive examples. All styles scoped to their own controls. */
+.fli{--ink:#10233b;--teal:#006958;--gold:#f9c867;color:var(--ink);font:inherit;font-size:1rem;line-height:1.55;text-align:left;overflow-wrap:anywhere}
+.fli *,.fli{box-sizing:border-box}
+.fli[hidden],.fli [hidden]{display:none!important}
+.fli :is(button,input,select,a,summary):focus-visible,.fli-link:focus-visible{outline:3px solid #008eaa;outline-offset:4px}
+#deal-lab{background:#f4f6f8;padding:clamp(36px,6vw,88px) 0;scroll-margin-top:92px}
+.fli-wrap{width:min(1100px,90%);margin:auto}
+.fli h2,.fli h3{color:var(--ink);font-size:clamp(1.7rem,3.4vw,3rem);line-height:1.09;letter-spacing:-.035em;margin:10px 0 16px}
+.fli p{margin:12px 0 20px;max-width:68ch;color:inherit;font-size:1rem;line-height:1.55}
+.fli .fli-tag{color:var(--teal);font-size:.88rem;letter-spacing:.09em;text-transform:uppercase;font-weight:800;margin:0 0 10px}
+.fli-grid,.fli-bridge{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:center}
+.fli-grid>*:first-child,.fli-bridge>*{min-width:0}
+.fli-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.fli label{display:block;min-width:0;margin-bottom:16px;font-size:1rem;font-weight:700;color:var(--ink)}
+.fli input,.fli select{display:block;margin-top:6px;padding:11px 12px;border:1px solid #718294;border-radius:9px;font:inherit;font-size:1rem;font-weight:500;background:white;color:var(--ink);width:100%;min-width:0;min-height:48px;text-overflow:ellipsis}
+.fli button,.fli-dock a{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;min-height:44px;padding:10px 15px;background:var(--ink);color:white;cursor:pointer;font:inherit;font-weight:700;text-decoration:none}
+.fli button:hover,.fli-dock a:hover{background:#006958;color:white}
+.fli #fli-preset,.fli .fli-note,.fli small{font-size:.925rem}
+.fli #fli-preset{display:inline-block;padding:8px}
+.fli-ink{background:linear-gradient(125deg,#10263e,#12383e);color:white;border-radius:18px;padding:clamp(22px,3vw,40px);font-variant-numeric:tabular-nums;min-width:0}
+.fli-ink>strong{color:var(--gold);display:block;font-size:clamp(1.7rem,3.5vw,3.3rem);letter-spacing:-.035em;line-height:1.25;margin:8px 0}
+.fli-ink>strong[data-call=BUY]{color:#8af0c5}.fli-ink>strong[data-call=PASS]{color:#ffaba0}.fli-ink>strong[data-call=VERIFY]{color:#cedce9}
+.fli-ink small{color:#dce9f3}
+.fli hr{margin:42px 0;border:none;border-top:1px solid #bdcbd6}
+.fli details{border-top:1px solid #8495a666;padding:10px 0;margin-top:14px}
+.fli summary{font-weight:750;cursor:pointer;padding:6px 0}
+.fli-explain,.fli-result,.fli-link{color:inherit}
+.fli-explain summary:hover,.fli-link:hover{text-decoration:underline}
+.fli-result button{border:1px solid currentColor}
+.fli-link{align-self:center;padding:12px;text-decoration:underline}
+.fli-margin{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0}
+.fli-axis{height:12px;background:#d8dfe6;position:relative;border-radius:10px;flex:1;min-width:90px}
+.fli-axis:before{content:"";position:absolute;left:50%;top:-4px;height:20px;border-left:2px solid var(--ink)}
+.fli-axis i{position:absolute;left:50%;height:100%;background:#067058;border-radius:8px;transition:width .18s ease}
+.fli-axis i[data-loss=true]{left:auto;right:50%;background:#ba413c}
+.ff10-demo .ff10-read-verdict{border-inline-start:5px solid var(--accent,#566677);transition:border-color .22s,box-shadow .22s}
+.ff10-demo[data-verdict=BUY]{--accent:#088060}.ff10-demo[data-verdict=WATCH]{--accent:#c07b0b}.ff10-demo[data-verdict=PASS]{--accent:#cb584e}.ff10-demo[data-verdict=VERIFY]{--accent:#657890}
+.fli-bridge{padding:clamp(16px,3vw,32px);margin:26px 0;background:#fff;color:var(--ink);border:1px solid #c7d3df;border-radius:18px}
+.fli-bridge h3{font-size:clamp(1.6rem,3vw,2.2rem)}
+.fli-row{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-variant-numeric:tabular-nums;margin:8px 0}
+.fli-row meter{width:100%;height:13px;grid-column:1/-1;accent-color:#006958}
+.fli-row meter::-webkit-meter-optimum-value{background:#006958}
+.fli-row[data-loss=true] meter::-webkit-meter-optimum-value{background:#be5542}
+.fli-row[data-loss=true] b{color:#9b3428}
+.fli-dock{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:4px;background:#10233b;color:white;border:1px solid #708297;box-shadow:0 6px 24px #10233b30;border-radius:26px;padding:4px 9px;z-index:45;max-width:96vw;width:max-content}
+.fli-dock span{margin:0 12px;color:#ffda93}
+.fli-dock a{font-size:.92rem;padding:8px 11px;border-radius:24px;white-space:nowrap}
+.fli-dock a:last-of-type{background:#f9c867;color:#10233b}
+.fli-dock progress{position:absolute;width:78%;height:3px;bottom:0;left:11%;accent-color:#edb847}
+.fli-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(460px,100%);height:100dvh;max-height:100dvh;max-width:100%;padding:clamp(20px,4vw,38px);overflow:auto;border:0;background:#f9fbfc;color:#10233b}
+.fli-drawer[open]{animation:fli-enter .24s ease-out}
+.fli-drawer::backdrop{background:#08182cc4}
+.fli-drawer [data-close]{display:flex;margin:0 0 44px auto}
+.fli-drawer a{color:#005e50;text-decoration:underline}
+.fli-drawer [data-direct]{display:block;margin:24px 0}
+.fli-drawer h2{font-size:2.1rem}
+@keyframes fli-enter{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@media(min-width:960px){.ff10-hero .ff10-slab img{max-height:65svh;object-fit:contain;object-position:center}}
+@media(max-width:760px){.fli-grid,.fli-bridge{grid-template-columns:1fr}.fli-dock span{display:none}.fli-dock a{font-size:.875rem;padding:8px 7px}.fli-dock{gap:0;padding:4px}.fli-margin{gap:8px}}
+@media(max-width:460px){.fli-inputs{grid-template-columns:1fr}}
+@media(max-width:350px){.fli-dock a{padding-inline:4px;font-size:.82rem}}
+@media(prefers-reduced-motion:reduce){.fli-drawer[open],.fli-axis i,.ff10-demo .ff10-read-verdict{animation:none;transition:none}}
+@media print{.fli-dock,.fli-drawer{display:none!important}}

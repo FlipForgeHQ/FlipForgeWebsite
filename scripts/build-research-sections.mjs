@@ -62,8 +62,11 @@ function context(data, preview) {
   const sourceOf = f => data.sources.find(s => s.id === f.source);
   const attribution = items => {
     const credits = new Set();
-    items.forEach(f => { const s = sourceOf(f); if (s && s.attribution) credits.add(s.attribution); });
-    return [...credits].map(c => `<p class="ff-rx-credit">${esc(c)}</p>`).join('');
+    items.forEach(f => { const s = sourceOf(f); if (s && s.attribution) credits.add(s); });
+    // The credit wording is the provider's own (HCI, Nov 26, 2026): exactly "Prices from Hobby Card Index", with a link.
+    return [...credits].map(s => s.attributionUrl
+      ? `<p class="ff-rx-credit"><a href="${esc(s.attributionUrl)}" rel="noopener" target="_blank">${esc(s.attribution)}</a></p>`
+      : `<p class="ff-rx-credit">${esc(s.attribution)}</p>`).join('');
   };
   return {data, preview, get, can, chip, label, sourceOf, cases, attribution};
 }
@@ -156,6 +159,42 @@ export function caseMath(c) {
   };
 }
 
+/**
+ * The case as one price line: what the listing looked like against FlipForge's earlier value, what the newer
+ * benchmark said, and what a resale would net after costs, each against the same asking price. Plain HTML bars on
+ * one axis (no second scale); every figure is printed as text, so nothing depends on colour or on the bar alone.
+ */
+function priceStory(c, m) {
+  const f = c.facts;
+  const net = m.net;
+  const max = Math.ceil(Math.max(f.earlierValue, f.ask) * 1.06 / 50) * 50;
+  const x = v => (v / max * 1000).toFixed(1);
+  const feePct = Math.round(c.assumptions.feeRate * 100);
+  const row = (key, title, sub, value, valueText, note) => {
+    // SVG geometry, not inline styles: the homepage CSP is style-src 'self'.
+    const over = value > f.ask;
+    const seg = over
+      ? `<rect class="ff-rx-pl-over" x="${x(f.ask)}" y="6" width="${x(value - f.ask)}" height="16"/>`
+      : `<rect class="ff-rx-pl-short" x="${x(value)}" y="6" width="${x(f.ask - value)}" height="16" vector-effect="non-scaling-stroke"/>`;
+    return `        <li class="ff-rx-pl-row ff-rx-pl-${key}">
+          <div class="ff-rx-pl-label"><span><b>${esc(title)}</b><small>${esc(sub)}</small></span><strong>${valueText}</strong></div>
+          <svg class="ff-rx-pl-track" viewBox="0 0 1000 28" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="ff-rx-pl-bg" x="0" y="6" width="1000" height="16"/><rect class="ff-rx-pl-bar" x="0" y="6" width="${x(Math.min(value, f.ask))}" height="16"/>${seg}<line class="ff-rx-pl-ask" x1="${x(f.ask)}" x2="${x(f.ask)}" y1="0" y2="28" vector-effect="non-scaling-stroke"/></svg>
+          ${note ? `<p class="ff-rx-pl-note">${note}</p>` : ''}
+        </li>`;
+  };
+  return `<figure class="ff-rx-pl" aria-labelledby="ff-rx-pl-title">
+      <figcaption class="ff-rx-pl-head">
+        <h3 id="ff-rx-pl-title" class="ff-rx-pl-title">How the bargain disappeared</h3>
+        <p class="ff-rx-pl-key"><span class="ff-rx-pl-key-ask" aria-hidden="true"></span>Asking price ${wholeMoney(f.ask)}</p>
+      </figcaption>
+      <ol class="ff-rx-pl-rows">
+${row('looked', 'What it looked like', 'Earlier FlipForge value', f.earlierValue, wholeMoney(f.earlierValue), `${wholeMoney(m.discount)} above the asking price: the apparent discount`)}
+${row('evidence', 'What newer evidence said', `Newer benchmark, ${f.referenceSales} qualified sales`, f.reference, wholeMoney(f.reference), 'Below the asking price')}
+${row('net', 'What a resale would net', `After ${feePct}% selling fees and ${money(c.assumptions.fulfilmentUsd)} fulfilment`, net, money(net), `−${money(m.loss)} against the ${wholeMoney(f.ask)} paid`)}
+      </ol>
+    </figure>`;
+}
+
 function caseStudy(cx) {
   const c = cx.data.caseStudies[0];
   if (!showable(c, cx.preview)) return '';
@@ -164,10 +203,12 @@ function caseStudy(cx) {
   const feePct = Math.round(c.assumptions.feeRate * 100);
   return `<section class="ff-rx ff-rx-case ff10-light" id="decision-file-01" aria-labelledby="ff-rx-case-title" data-rx-section="case-study" data-rx-case="${esc(c.id)}">
   <div class="ff10-wrap">
-    <div class="ff-rx-case-head">
-      <p class="ff-rx-eyebrow">FlipForge Decision File 01 · ${esc(c.kind)}${cx.chip(c)}</p>
-      <h2 id="ff-rx-case-title" class="ff-rx-title">${esc(c.title)}</h2>
-      <p class="ff-rx-case-card">${esc(c.card)}</p>
+    <div class="ff-rx-case-hero">
+      <div class="ff-rx-case-head">
+        <p class="ff-rx-eyebrow">FlipForge Decision File 01 · ${esc(c.kind)}${cx.chip(c)}</p>
+        <h2 id="ff-rx-case-title" class="ff-rx-title">${esc(c.title)}</h2>
+        <p class="ff-rx-case-card">${esc(c.card)}</p>
+      </div>
     </div>
     <ol class="ff-rx-ledger">
       <li><span>Asking price</span><strong>${wholeMoney(f.ask)}</strong><small>Live listing, ${esc(c.dates.evaluated)}</small></li>
@@ -177,6 +218,7 @@ function caseStudy(cx) {
       <li><span>Newer benchmark</span><strong>${wholeMoney(f.reference)}</strong><small>${f.referenceSales} qualified sales, ${esc(c.dates.reference)}</small></li>
       <li class="ff-rx-ledger-out"><span>Modeled outcome at ${wholeMoney(f.ask)}</span><strong>−${money(m.loss)}</strong><small>Modeled net loss</small></li>
     </ol>
+    ${priceStory(c, m)}
     <details class="ff-rx-math" data-rx-case-math>
       <summary>See the modeled calculation</summary>
       <ol class="ff-rx-waterfall">
@@ -187,12 +229,15 @@ function caseStudy(cx) {
         <li><span>Paid at the asking price</span><b>−${money(f.ask)}</b></li>
         <li class="ff-rx-waterfall-total"><span>Modeled net result</span><b>−${money(m.loss)}</b></li>
       </ol>
-      <p>Assumes ${feePct}% selling fees and ${money(c.assumptions.fulfilmentUsd)} fulfilment. A second provider’s qualified median was ${wholeMoney(f.secondReference)} (${esc(f.secondReferenceLabel)}).</p>
+      <p>Assumes ${feePct}% selling fees and ${money(c.assumptions.fulfilmentUsd)} fulfilment.</p>
     </details>
     <p class="ff-rx-closing">${esc(c.closing)}</p>
-    <ul class="ff-rx-limits" aria-label="Limitations">
-${c.limitations.map(l => `      <li>${esc(l)}</li>`).join('\n')}
-    </ul>
+    <div class="ff-rx-case-limits">
+      <h3 class="ff-rx-case-limits-title">What this case shows, and what it doesn’t</h3>
+      <ul class="ff-rx-limits" aria-label="Limitations">
+${c.limitations.map(l => `        <li>${esc(l)}</li>`).join('\n')}
+      </ul>
+    </div>
     ${cx.attribution([{source: 'hci-pilot-2026-11-24'}])}
     <div class="ff10-actions ff-rx-actions">
       <a class="ff10-btn ff10-btn-black" href="beta-application.html">Request Beta Access</a>
@@ -204,22 +249,60 @@ ${c.limitations.map(l => `      <li>${esc(l)}</li>`).join('\n')}
 
 function difference(cx) {
   const d = cx.data.comparison;
-  const rows = d.rows.map(([a, b]) => `        <tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('\n');
   return `<section class="ff-rx ff-rx-diff" id="beyond-price" aria-labelledby="ff-rx-diff-title" data-rx-section="difference">
   <div class="ff10-wrap ff-rx-diff-grid">
-    <div>
-      <p class="ff-rx-eyebrow">The difference</p>
-      <h2 id="ff-rx-diff-title" class="ff-rx-title">${esc(d.title)}</h2>
-      <p class="ff-rx-sub">Anyone can show you a price. FlipForge shows you whether the evidence justifies the purchase.</p>
+    <div class="ff-rx-flow-intro">
+      <div>
+        <p class="ff-rx-eyebrow">The difference</p>
+        <h2 id="ff-rx-diff-title" class="ff-rx-title">${esc(d.title)}</h2>
+      </div>
+      <p class="ff-rx-sub">Understand the evidence, the economics and the risk before committing to a card.</p>
     </div>
-    <table class="ff-rx-compare">
-      <caption class="ff10-sr">Price-based analysis compared with the FlipForge approach</caption>
-      <thead><tr><th scope="col">Price-based analysis</th><th scope="col">FlipForge</th></tr></thead>
-      <tbody>
-${rows}
-      </tbody>
-    </table>
-    <p class="ff-rx-note">${esc(d.note)}</p>
+    <div class="ff-rx-flow" aria-label="From price information to a buying decision">
+      <div class="ff-rx-flow-heading">
+        <p>Price is information. <strong>Decision intelligence goes further.</strong></p>
+      </div>
+      <div class="ff-rx-flow-body">
+        <div class="ff-rx-flow-photo" aria-hidden="true"></div>
+        <div class="ff-rx-flow-input">
+          <h3>Price-only tools</h3>
+          <p>A limited starting point.</p>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h9l9 9-8 8-10-10V4ZM7 8h.01"/></svg><span>Market price</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m8 10V4m8 16v-6"/></svg><span>Comparable sales</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-6 4 4 8-9m-6 0h6v6"/></svg><span>Trend charts</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg><span>Apparent discount</span></li>
+          </ul>
+        </div>
+        <div class="ff-rx-flow-bridge">
+          <span aria-hidden="true" class="ff-rx-flow-arrow">→</span>
+          <span>Information into a decision</span>
+        </div>
+        <div class="ff-rx-flow-output">
+          <div class="ff-rx-flow-brand">
+            <img src="assets/brand/flipforge-logo-horizontal.svg" width="620" height="150" loading="lazy" decoding="async" alt="FlipForge — Card Decision Intelligence — Before you buy. Know Why.">
+          </div>
+          <p>The intelligence layer for a buying decision.</p>
+          <ul>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span>Qualified evidence</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9m-9 5a5 5 0 1 1 5-5m-5 0 8-8m-5 0h5v5"/></svg><span>Supported value</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 7v5c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-4Zm-4 9 3 3 5-6"/></svg><span>Maximum buy price</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 17v-5m6 5V8m6 9V4"/></svg><span>Modeled net profitability</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h3l3 12h10l2-8H7m4 12h.01M18 20h.01M11 11l2 2 4-4"/></svg><span>Purchasing decision</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4H4v17h16V4h-3M9 3h6v4H9V3Zm-1 10 3 3 5-6"/></svg><span>Decision accountability</span></li>
+          </ul>
+          <div class="ff-rx-flow-end">Card Decision Intelligence™</div>
+        </div>
+      </div>
+      <p class="ff-rx-flow-tagline">Before you buy. <strong>Know Why.</strong></p>
+    </div>
+    <div class="ff-rx-flow-footer">
+      <p class="ff-rx-note">${esc(d.note)}</p>
+      <div class="ff-rx-flow-actions">
+        <a class="ff-rx-flow-cta" href="decision-proof.html#decision-advantage">Explore Decision Proof</a>
+        <a class="ff-rx-flow-cta ff-rx-flow-cta-primary" href="beta-application.html">Request Beta Access</a>
+      </div>
+    </div>
   </div>
 </section>`;
 }
@@ -449,13 +532,17 @@ function files(cx) {
   };
   const list = cx.data.decisionFiles.filter(fileOk);
   if (!list.length) return '';
+  // A file that cites provider-derived figures carries that provider's credit too (HCI, Nov 26, 2026: the exact linked
+  // credit wherever the Ohtani case's figures appear).
+  const fileCredit = f => cx.attribution([...f.findings.map(cx.get).filter(Boolean),
+    ...(f.caseStudy ? ((cx.cases.get(f.caseStudy) || {}).sources || []).map(source => ({source})) : [])]);
   const more = f => (f.method || (f.limitations || []).length) ? `
           <details class="ff-rx-file-more"><summary>Method and limitations</summary>${f.method ? `<p>${esc(f.method)}</p>` : ''}${(f.limitations || []).length ? `<ul class="ff-rx-limits">${f.limitations.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</details>` : '';
   const cards = list.map(f => `        <article class="ff-rx-file" id="decision-file-${esc(f.number)}" data-rx-file="${esc(f.number)}"${f.findings.length ? ` data-rx-finding="${esc(f.findings.join(' '))}"` : ''}${f.caseStudy ? ` data-rx-case="${esc(f.caseStudy)}"` : ''}>
           <p class="ff-rx-file-n">Decision File ${esc(f.number)}${cx.preview && !approved(f) ? ' <span class="ff-rx-chip">Preview · not approved</span>' : ''}</p>
           <h3>${esc(f.title)}</h3>
           <p>${esc(f.summary)}</p>
-          <dl><div><dt>Research dates</dt><dd>${esc(f.researchDates)}</dd></div><div><dt>Sample</dt><dd>${esc(f.sampleSize)}</dd></div></dl>${more(f)}
+          <dl><div><dt>Research dates</dt><dd>${esc(f.researchDates)}</dd></div><div><dt>Sample</dt><dd>${esc(f.sampleSize)}</dd></div></dl>${more(f)}${fileCredit(f)}
           <a class="ff-rx-file-cta" href="beta-application.html" data-rx-file-cta="${esc(f.number)}">${esc(f.cta)} <span aria-hidden="true">→</span></a>
         </article>`).join('\n');
   return `<section class="ff-rx ff-rx-files" id="decision-files" aria-labelledby="ff-rx-files-title" data-rx-section="decision-files">
