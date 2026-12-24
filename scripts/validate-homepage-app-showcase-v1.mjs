@@ -21,8 +21,10 @@ const readable = `${text} ${alts}`;
 check('A01 one "Inside the app" section, after the Decision Challenge and before the final call to action',
   (page.match(/data-ff-app\b/g) || []).length === 1 && page.indexOf('id="demo"') < start
   && start < page.indexOf('<!-- 7. Final call to action'));
-check('A02 existing sections untouched and in order (hero, difference, question, evidence, identity, steps, audiences, demo, final)',
-  ['ff10-hero', 'id="difference"', 'id="price-vs-proof"', 'id="evidence"', 'id="identity"', 'id="how-it-works"', 'id="who-its-for"', 'id="demo"', 'id="inside-the-app"', 'ff10-final"']
+// Founder decision Nov 9 2026: the Difference poster (illustrative "Realized Return" figure) is removed; five sections remain.
+check('A02 sections in the approved order (hero, demo, inside the app, audiences, final); no Difference poster',
+  !page.includes('id="difference"') && !page.includes('flipforge-difference') &&
+  ['ff10-hero', 'id="demo"', 'id="inside-the-app"', 'id="who-its-for"', 'ff10-final"']
     .map(k => page.indexOf(k)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1])));
 check('A03 three screens in order: Discover, Evaluate, Decision Receipt',
   ['discover', 'evaluate', 'receipt'].map(k => sec.indexOf(`data-app-panel="${k}"`)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1]))
@@ -35,7 +37,10 @@ check('A06 the note says what is real and what is invented',
   text.includes('The card, listing, seller and sales history are invented') && text.includes('the Discover listing is illustrative')
   && text.includes('no market data providers connected') && text.includes('No real sales, sellers or customer records are shown'));
 
-const images = [...sec.matchAll(/(?:src|srcset)="(assets\/images\/[^"]+)"/g)].map(m => m[1]);
+// The approved seven-layer framework brand graphic opens this section (founder decision Nov 30, 2026). It is not an
+// app screen, so it is set aside here; validate-research-content-v1.mjs (H11) owns its placement and alt text.
+const images = [...sec.replace(/<figure class="ff-gfx ff-gfx-framework">[\s\S]*?<\/figure>/, '')
+  .matchAll(/(?:src|srcset)="(assets\/images\/[^"]+)"/g)].map(m => m[1]);
 check('A07 five real app screens, each a local WebP that exists and is under 200 KB',
   images.length === 5 && images.every(p => p.endsWith('.webp') && fs.existsSync(p) && fs.statSync(p).size < 200 * 1024));
 check('A08 phone-sized screens are served to phones; every image has width, height and lazy loading',

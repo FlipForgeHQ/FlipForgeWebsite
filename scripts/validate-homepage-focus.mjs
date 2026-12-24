@@ -12,8 +12,11 @@ check('official logo and descriptor',has(html,'assets/brand/flipforge-logo-horiz
 // Founder decision 2026-10-20: "Price is not proof." is the headline; the locked slogan sits directly beneath it.
 // Founder decision 2026-10-27: the category leads, the benefit follows the headline, the locked slogan stays unchanged.
 check('category, positioning headline, benefit, then the locked slogan',/<p class="ff10-hero-category"><span>Card Decision Intelligence<sup>™<\/sup><\/span><\/p>\s*<h1 id="ff10-hero-title"[^>]*><span>Price is<\/span> <span>not proof\.<\/span><\/h1>\s*<p class="ff10-hero-benefit"><span>Find opportunities\.<\/span> <span>Test the evidence\.<\/span> <span>Avoid expensive mistakes\.<\/span><\/p>\s*<p class="ff10-hero-brand"><span>Before<\/span> <span>you buy\.<\/span> <span>Know Why\.<\/span><\/p>/.test(html)&&has(html,'Before you buy. Know Why.'));
-check('price question vs FlipForge question',['id="price-vs-proof"','“It sold for $500.”','“What does the evidence support, and what should I pay?”','Genuine sale prices are important evidence.','Decision intelligence decides what to do with it.'].every(t=>has(html,t)));
-check('five things a price tool cannot easily copy',(m=>m&&(m[0].match(/<li>/g)||[]).length===5&&['decision-proof.html','#evidence','#identity','#demo'].every(t=>m[0].includes('href="'+t+'"')))(html.match(/<div class="ff10-moat">[\s\S]*?<\/ol>/)));
+// Founder decision Nov 5 2026: the price-vs-proof point is made once, by the hero and the Difference poster; the
+// separate price-vs-proof section was a duplicate and is gone.
+// Founder decision Nov 9 2026: the Difference poster is removed (it showed an illustrative "Realized Return" figure); the hero states it.
+check('price-is-not-proof positioning stated once',!has(html,'id="difference"')&&!has(html,'flipforge-difference')&&has(html,'data-ff10-hero')&&!has(html,'id="price-vs-proof"'));
+check('Decision Proof reachable once from the homepage',(html.match(/href="decision-proof\.html"/g)||[]).length===1&&has(html,'<strong>Frozen decisions</strong>'));
 check('no unsupported confirmed-sale label claim',!/confirmed sale/i.test(html));
 // Internal audit details stay off the public page. Rather than list the internal figures here (this file is public),
 // every number of three or more digits the homepage shows (text and readable attributes) must be an approved public
@@ -21,7 +24,12 @@ check('no unsupported confirmed-sale label claim',!/confirmed sale/i.test(html))
 // on the homepage needs a deliberate addition to this list.
 // 355: the Decision Challenge's illustrative "$355 under the comp" ($780 − $425) for the same fictional card.
 // 100: the 0-100 scale of the confidence and risk scores on the "Inside the app" screens ("15/100 confidence").
-const PUBLIC_HOMEPAGE_NUMBERS=new Set(['024','100','140','240','355','360','425','460','490','500','505','512','520','610','630','780','1200','2019','2026']);
+// 117, 951: the founder-approved (Nov 25, 2026, Group A) research figures "$117.59 modeled loss on $951.43 of asking
+// prices", rendered from contracts/research-findings-v1.json; validate-research-content-v1.mjs gates their publication.
+// 118, 137, 157, 197, 225, 280, 787, 911, 925, 945, 2018: Decision File 01, the Ohtani case study (2018 Topps Chrome
+// #150 PSA 10), founder-approved Dec 19, 2026 after Hobby Card Index's Dec 17 reconfirmation, rendered from
+// contracts/research-findings-v1.json; validate-research-content-v1.mjs gates its publication.
+const PUBLIC_HOMEPAGE_NUMBERS=new Set(['024','100','117','118','137','140','157','197','225','240','280','355','360','425','460','490','500','505','512','520','610','630','780','787','911','925','945','951','1200','2018','2019','2026']);
 const readable=(src=>{const body=src.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi,' ');
   const attrs=[...body.matchAll(/\s(?:content|alt|title|aria-label|placeholder|value)="([^"]*)"/gi)].map(m=>m[1]).join(' ');
   return (body.replace(/<[^>]+>/g,' ')+' '+attrs).replace(/&[a-z#0-9]+;/gi,' ').replace(/#[0-9a-f]{3,8}\b/gi,' ');})(html);
@@ -50,13 +58,13 @@ check('Request Beta Access in the header, Beta Sign In in the menu under Existin
 check('one labeled Menu button',(html.match(/class="menu-toggle"/g)||[]).length===1&&has(html,'<span class="menu-toggle-label">Menu</span>'));
 check('production beta sign-in',has(html,'/production-auth.html?return=%2Fapp%2Fbeta%2F%23%2Fbeta-start'));
 check('proof methodology preserved',has(html,'<strong>Frozen decisions</strong>')&&has(html,'href="decision-proof.html">How proof works'));
-check('marketable decision assets visible',['Max Buy','Price gap','Profit at this price','BUY','WATCH','VERIFY','PASS','Not every price counts.','One wrong parallel can ruin the entire comp.'].every(t=>has(html,t)));
+check('marketable decision assets visible',['Max Buy','Price gap','Profit at this price','BUY','WATCH','VERIFY','PASS'].every(t=>has(html,t)));
 check('one unmistakable interactive demo',(html.match(/data-ffdemo\b/g)||[]).length===1&&!has(html,'data-film')&&!has(html,'data-decision-forge')&&!has(html,'data-ff9-film'));
 check('responsive CSS',has(css,'@media(max-width:760px)')&&has(css,'@media(min-width:761px) and (max-width:1100px)'));
 check('reduced motion CSS',has(css,'@media(prefers-reduced-motion:reduce)')&&has(js,"matchMedia('(prefers-reduced-motion: reduce)')"));
 check('keyboard/focus states',has(html,'aria-describedby="ff10-range-help"')&&has(html,'aria-pressed="false"')&&has(css,':focus-visible'));
 check('navigation mobile Escape key',has(site,"e.key==='Escape'"));
-check('new service worker cache',has(sw,"const CACHE='flipforge-shell-v26'")&&has(sw,"'/assets/js/homepage-v10.js'"));
+check('new service worker cache',has(sw,"const CACHE='flipforge-shell-v27'")&&has(sw,"'/assets/js/homepage-v10.js'"));
 check('no old duplicate interaction loaded',!has(html,'homepage-decision-forge-v1.js')&&!has(html,'homepage-v5.js')&&!has(html,'homepage-interactive-decision-v7.js'));
 check('no public sales provider exposure',!has(html,'CardSight'));
 check('official transactions boundary',has(html,'FlipForge does not guarantee profit or authorize transactions.'));

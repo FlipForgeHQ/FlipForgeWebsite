@@ -46,6 +46,7 @@ const ROUTES = [
   { method: "GET", pattern: /^\/api\/v1\/entitlements$/ },
   { method: "POST", pattern: /^\/api\/v1\/discover$/ },
   { method: "POST", pattern: /^\/api\/v1\/evaluations$/ },
+  { method: "POST", pattern: /^\/api\/v1\/show-mode\/quote$/ },
   { method: "POST", pattern: /^\/api\/v1\/card-intelligence\/search$/ },
   { method: "POST", pattern: /^\/api\/v1\/card-intelligence\/detect$/ },
   { method: "POST", pattern: /^\/api\/v1\/card-intelligence\/identify$/ },

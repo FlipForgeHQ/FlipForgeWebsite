@@ -39,11 +39,16 @@
   function moneyExact(value) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(safeNumber(value)); }
   function moneyFromCents(value) { return money(safeNumber(value) / 100); }
   function correlationId() { return window.crypto && typeof window.crypto.randomUUID === "function" ? window.crypto.randomUUID() : `customer-opportunities-${Date.now()}-${Math.random().toString(16).slice(2)}`; }
+  // Display only: a manufacturer repeated in a legacy saved title is shown once (card-brand-display.js); the record is unchanged.
+  function collapseRepeatedManufacturer(value) {
+    const collapse = window.FlipForgeCardBrandDisplay?.collapseRepeatedManufacturer;
+    return typeof collapse === "function" ? collapse(value) : value;
+  }
   function normalizeCardDisplay(value) {
-    return String(value ?? "")
+    return collapseRepeatedManufacturer(String(value ?? "")
       .replace(/(^|\s)%(\d{1,4})(?=\s|$)/g, "$1#$2")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim());
   }
   function cardDisplay(item) {
     const title = normalizeCardDisplay(item?.title);
@@ -106,9 +111,11 @@
   function legacyMarkup(item, options) { return trust() ? trust().legacyMarkup(item, options) : ""; }
   function supportedValueAvailable(item, acceptedSalesOverride) {
     const acceptedSales = safeNumber(acceptedSalesOverride ?? item?.evidence?.acceptedSales);
+    if (trust()?.valuesWithheld?.(item)) return false;
     return acceptedSales > 0 && safeNumber(item?.supportedValue) > 0;
   }
   function supportedValueText(item, acceptedSalesOverride) {
+    if (trust()?.valuesWithheld?.(item)) return trust().withheldLabel(item);
     return supportedValueAvailable(item, acceptedSalesOverride) ? money(item?.supportedValue) : "Unavailable";
   }
   // Saved-list columns (2026-10-31). Sale records are no longer kept, so today's accepted-sale count is 0 even for a
@@ -126,8 +133,28 @@
     if (trust()?.isLegacy && trust().isLegacy(item)) return null;
     return governed;
   }
+  // Licence attribution saved with the decision by the server (governedDecision.sourceAttributions). Only the one
+  // approved provider credit is shown, exactly as agreed; anything else the server might send is ignored, never rendered.
+  const APPROVED_ATTRIBUTIONS = Object.freeze({ "https://hobbycardindex.com": "Prices from Hobby Card Index" });
+  function savedAttributions(item) {
+    const list = item?.governedDecision?.sourceAttributions;
+    if (!Array.isArray(list)) return [];
+    // Both fields must be strings, the link an own key of the allow-list, and the text exactly its approved credit; a
+    // missing text can never match (undefined === undefined) and inherited keys ("toString", "__proto__") never count.
+    return list.filter(a => a && typeof a === "object" && typeof a.url === "string" && typeof a.text === "string"
+      && Object.prototype.hasOwnProperty.call(APPROVED_ATTRIBUTIONS, a.url) && APPROVED_ATTRIBUTIONS[a.url] === a.text);
+  }
+  function attributionMarkup(item, compact = false) {
+    const found = savedAttributions(item);
+    if (!found.length) return "";
+    return found.map(a => `<${compact ? "small" : "p"} class="ff-source-attribution" data-ff-source-attribution style="display:block"><a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.text)}</a></${compact ? "small" : "p"}>`).join("");
+  }
   function listSupportedCell(item) {
+    return listSupportedValue(item) + attributionMarkup(item, true);
+  }
+  function listSupportedValue(item) {
     if (trust()?.isLegacy && trust().isLegacy(item)) return `<span>Not currently supported</span>`;
+    if (trust()?.valuesWithheld?.(item)) return trust().withheldMarkup(item);
     const receipt = savedReceipt(item);
     const cents = Number(receipt?.supportedValueCents);
     if (receipt && Number.isFinite(cents) && cents > 0) return `<span>${escapeHtml(moneyFromCents(cents))}</span><small class="ff-at-decision" style="display:block">at decision</small>`;
@@ -338,6 +365,14 @@
   // 0-100 for the stack's visual; an unavailable score draws as 0 (the row still reads "Unavailable").
   function boundedScore(value) { const n = Number(value); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; }
   // Plain-English reason and next step for the saved verdict (shown in the evidence passport). Wording only.
+  function savedPriceNote(decision, legacy, withheld, ask, limit) {
+    if (legacy || withheld || !["PASS", "WATCH"].includes(decision)
+        || !Number.isSafeInteger(limit) || limit <= 0 || !Number.isFinite(ask) || ask <= 0) return "";
+    const cents = Math.round(ask * 100);
+    if (!Number.isSafeInteger(cents) || cents <= limit) return "";
+    return `The saved ask was ${moneyExact((cents - limit) / 100)} above Max Buy. Track this card and re-evaluate if the all-in price falls to ${moneyExact(limit / 100)} or less. Evidence and risk still matter.`;
+  }
+
   function decisionNextCopy(decision, legacy, facts) {
     if (legacy) return { reason: `Saved recommendation: ${decision}. It is not presented as currently supported.`, next: "Evaluate the card again for a result under current evidence rules." };
     if (decision === "BUY") return { reason: "FlipForge found enough support for a BUY decision at the evaluated price.", next: "Review the exact evidence and risk before taking any action outside FlipForge." };
@@ -459,7 +494,10 @@
     // A VERIFY decision never shows a buying limit: its evidence has not cleared, so a Max Buy (which can rest on a
     // single sale) must not read as what to pay.
     const maxBuyVerdict = String(maxBuyReceipt?.recommendation || item?.recommendation || "").toUpperCase().replace(/^SAVED\s+/, "");
-    const maxBuyCents = maxBuyReceipt && maxBuyVerdict !== "VERIFY" && String(maxBuyReceipt.supportedValueStatus || "").toUpperCase() === "ESTABLISHED" && (knownCount(maxBuyReceipt.supportedValueCents) || 0) > 0 ? knownCount(maxBuyReceipt.maximumBuyPriceCents) : null;
+    // Phase 5: a decision whose values are withheld (one or a few data-provider sales) sets no buying limit either.
+    const valuesWithheld = Boolean(trust()?.valuesWithheld?.(item));
+    const withheldText = valuesWithheld ? trust().withheldLabel(item) : "";
+    const maxBuyCents = maxBuyReceipt && !valuesWithheld && maxBuyVerdict !== "VERIFY" && String(maxBuyReceipt.supportedValueStatus || "").toUpperCase() === "ESTABLISHED" && (knownCount(maxBuyReceipt.supportedValueCents) || 0) > 0 ? knownCount(maxBuyReceipt.maximumBuyPriceCents) : null;
     const maxBuyMarkup = maxBuyCents !== null && maxBuyCents > 0
       ? `<span>Max Buy</span><strong data-max-buy-at-decision>${escapeHtml(trust()?.centsText ? trust().centsText(maxBuyCents) : moneyFromCents(maxBuyCents))}</strong><small>At decision · the most you could pay, all-in, and keep FlipForge's profit protection. Not re-checked here.</small>`
       : "";
@@ -496,18 +534,22 @@
     const receipt = !supportedAvailable ? savedReceipt(item) : null;
     const receiptCents = Number(receipt?.supportedValueCents), receiptSales = knownCount(receipt?.exactTrustedCompCount);
     const supportedAtDecision = Boolean(receipt && receiptCents > 0 && receiptSales > 0);
-    const supportedText = supportedAtDecision ? moneyFromCents(receiptCents) : supportedValueText(item, acceptedSales);
-    const supportedMarkup = supportedAtDecision
+    const supportedText = valuesWithheld ? withheldText : supportedAtDecision ? moneyFromCents(receiptCents) : supportedValueText(item, acceptedSales);
+    const supportedMarkup = valuesWithheld
+      ? `<strong data-ff-value-withheld>${escapeHtml(withheldText)}</strong><small>${escapeHtml(trust().withheldNotice(item))}</small>`
+      : supportedAtDecision
       // Sale records are no longer kept, so today's accepted-sale count can be 0 for a decision made on exact sales.
       // Then the saved receipt's value is shown, labelled as the value at decision (never recalculated here).
-      ? `<strong data-supported-at-decision>${escapeHtml(supportedText)}</strong><small>At decision · based on ${receiptSales} exact sale${receiptSales === 1 ? "" : "s"}. Not re-checked here: sale records from our restricted data provider aren't kept.</small>`
-      : `<strong${supportedAvailable ? " class=\"value-positive\"" : ""}>${escapeHtml(supportedText)}</strong><small>${supportedAvailable ? `${gap >= 0 ? "+" : ""}${money(gap)} · ${gapPercent.toFixed(1)}% difference from supported value` : isLegacy ? "Not currently supported. This result was saved before current evidence rules." : "No accepted exact completed-sale evidence supports a value yet."}</small>`;
+      ? `<strong data-supported-at-decision>${escapeHtml(supportedText)}</strong><small>At decision · based on ${receiptSales} exact sale${receiptSales === 1 ? "" : "s"}. Not re-checked here: sale records from our restricted data provider aren't kept.</small>${attributionMarkup(item, true)}`
+      : `<strong${supportedAvailable ? " class=\"value-positive\"" : ""}>${escapeHtml(supportedText)}</strong><small>${supportedAvailable ? `${gap >= 0 ? "+" : ""}${money(gap)} · ${gapPercent.toFixed(1)}% difference from supported value` : isLegacy ? "Not currently supported. This result was saved before current evidence rules." : "No accepted exact completed-sale evidence supports a value yet."}</small>${supportedAvailable ? attributionMarkup(item, true) : ""}`;
     const askText = moneyExact(ask);
     const confidenceText = scoreText(item.confidence);
     const riskText = scoreText(riskScore(item));
     const maxBuyText = maxBuyCents !== null && maxBuyCents > 0 ? (trust()?.centsText ? trust().centsText(maxBuyCents) : moneyFromCents(maxBuyCents)) : "";
     const copy = decisionNextCopy(decision, isLegacy, { atDecision, evidenceReady, serverText: [item.statusMessage, item.authorityBoundary, item.changeSummary].join(" ") });
     if (passReason && !isLegacy) copy.reason = passReason;
+    const priceNote = savedPriceNote(decision, isLegacy, valuesWithheld, item.ask, maxBuyCents);
+    if (priceNote) copy.next = priceNote;
     const id = encodeURIComponent(item.id);
     const heroSection = `<section class="panel customer-intelligence-hero" data-ff-card-id="${escapeHtml(String(item.id || ""))}"><div class="panel-body"><div class="customer-hero-copy"><span class="eyebrow">${escapeHtml(item.platform || "Saved marketplace record")}</span><div class="customer-hero-title">${heroDecisionBadge(item, reconciliation)}<h2>${escapeHtml(title)}</h2></div><p class="ff-decision-meaning">${escapeHtml(meaning)}</p><div class="ff-risk-summary"><span>Decision risk</span><strong>${escapeHtml(risk.label)}</strong>${risk.score ? `<small>${escapeHtml(risk.score)} saved decision risk</small>` : ""}</div>${display.identity ? `<p>${escapeHtml(display.identity)}</p>` : ""}${legacy}<div class="customer-tracked-state"><span class="check-mark ok">✓</span><span><strong>Decision saved</strong><small>${escapeHtml(savedText)}</small></span></div></div><div class="customer-value-summary"><span>Ask when evaluated</span><strong>${askText}</strong><span>Supported value</span>${supportedMarkup}${maxBuyMarkup}${trust() ? trust().legacySavedValuesMarkup(item) : ""}<div class="customer-supported-value-note" data-supported-value-note="true"><strong>How to read supported value</strong><span>This is the value supported by accepted evidence in the saved evaluation. It is not a guaranteed sale price or an instruction to buy.</span></div></div></div></section>`;
     // A BUY whose exact-card check is not on record as confirmed carries its disclosure directly under the result.
@@ -576,12 +618,13 @@
           <div><dt>Exact completed sales at decision</dt><dd>${escapeHtml(knownCount(governedReceipt.exactTrustedCompCount) === null ? "Not recorded" : String(knownCount(governedReceipt.exactTrustedCompCount)))}</dd></div>
           <div><dt>Identity verification</dt><dd>${escapeHtml(identityBasisLabel(identityBasis))}</dd></div>
           <div><dt>Policy version</dt><dd>${escapeHtml(String(governedReceipt.policyVersion || "Not recorded"))}</dd></div>
+          ${savedAttributions(item).length ? `<div><dt>Price source</dt><dd>${attributionMarkup(item, true)}</dd></div>` : ""}
         </dl>
         <p class="ff-ux-receipt-note">Decision support only. Not investment advice or transaction authority. If a full historical receipt was not preserved, this display does not invent one.</p>
       </div>
     </details>` : "";
     const metrics = `<details class="panel ff-decision-advanced"><summary><span><strong>More decision detail</strong><small>Confidence, liquidity, market factors and rank</small></span><span aria-hidden="true">+</span></summary><div class="customer-intelligence-metrics">${[["Confidence", confidenceText, METRIC_HELP.Confidence], ["Liquidity", `${safeNumber(item.liquidity)}/100`, METRIC_HELP.Liquidity], ["Decision risk", riskText, METRIC_HELP.Risk], ["Rank", `${safeNumber(item.rank)}/100`, METRIC_HELP.Rank]].map(([label, value, help]) => `<article><span>${label}</span><strong>${escapeHtml(value)}</strong><small class="customer-metric-help">${help}</small></article>`).join("")}</div></details>`;
-    const grid = `<div class="customer-intelligence-grid"><div class="stack"><section class="panel" id="ff-decision-details"><header class="panel-header"><div><h2>Decision details</h2><p>How the saved decision was reached. No hidden re-scoring.</p></div>${badge(item.recommendation || "UNKNOWN", String(item.recommendation || "unknown").toLowerCase())}</header><div class="panel-body customer-traceback">${tracebackStep("1 · Provider catalog link", mappingLabel(item), catalogLinkDetail, catalogLinked ? "ok" : "warn")}${evidenceStep || tracebackStep("2 · Evidence", evidenceReady ? `${acceptedSales} accepted exact completed sale${acceptedSales === 1 ? "" : "s"}` : "No accepted exact completed sales", `${ineligible} visible record${ineligible === 1 ? " is" : "s are"} not counted now (excluded, held for review or not used). Active asks never become sold evidence.`, evidenceReady ? "ok" : "warn")}${tracebackStep("3 · Market factors", `Liquidity ${safeNumber(item.liquidity)} · Risk ${riskScore(item) ?? "Unavailable"} · Rank ${safeNumber(item.rank)}`, customerWords(item.changeSummary || "Saved factors are displayed exactly as returned by Smart Opportunity."), "neutral")}${tracebackStep("4 · Decision", item.recommendation || "UNKNOWN", customerWords(item.authorityBoundary || "Smart Opportunity remains authoritative."), "neutral")}</div></section><section class="panel" id="ff-evidence-chain"><header class="panel-header"><div><h2>Evidence</h2><p>Exact completed-sale evidence that can support the saved decision, plus excluded rows.</p></div><span class="staging-status ${chainBadge ? chainBadge[1] : evidenceReady ? "staging-status-ok" : "staging-status-warn"}">${escapeHtml(chainBadge ? chainBadge[0] : `${acceptedSales} accepted`)}</span></header><div class="panel-body">${linkedEvidenceTable(evidence)}</div></section></div><div class="stack"><section class="panel"><header class="panel-header"><div><h2>Evidence details</h2><p>What the engine could and could not use.</p></div></header><div class="panel-body staging-key-grid">${atDecision ? `<div><span>Exact sales at decision</span><strong data-sales-at-decision="${salesAtDecision === null ? "unknown" : salesAtDecision}">${salesAtDecision === null ? "Unavailable" : salesAtDecision}</strong></div><div><span>Accepted exact sales</span><strong>Not kept</strong></div>` : `<div><span>Accepted exact sales</span><strong>${acceptedSales}</strong></div>`}<div><span>Not counted now</span><strong>${ineligible}</strong></div><div><span>Average accepted price</span><strong>${acceptedSales > 0 && item.evidence?.averagePrice !== null && item.evidence?.averagePrice !== undefined && Number.isFinite(Number(item.evidence.averagePrice)) ? money(item.evidence.averagePrice) : "Unavailable"}</strong></div><div><span>Latest accepted sale</span><strong>${escapeHtml(item.evidence?.latestSaleDate || "Unavailable")}</strong></div><div><span>Provider catalog link</span><strong>${catalogLinked ? "Linked" : "Pending"}</strong></div><div><span>Evidence freshness</span><strong>${escapeHtml(freshnessText(meta.evidenceFreshness))}</strong></div></div></section><section class="panel" id="ff-psa-context"><header class="panel-header"><div><h2>PSA context</h2><p>Saved PSA guidance from the existing grading intelligence. No grade is predicted here.</p></div>${badge(psaAvailable ? "Available" : "Insufficient context", psaAvailable ? "ok" : "warn")}</header><div class="panel-body staging-key-grid"><div><span>Guidance status</span><strong>${escapeHtml(plainStatus(psa.guidanceStatus))}</strong></div><div><span>Readiness</span><strong>${escapeHtml(plainStatus(snapshot.readinessStatus))}</strong></div><div><span>PSA 10 population</span><strong>${escapeHtml(population(psa.populationContext?.psa10Population))}</strong></div><div><span>PSA 9 population</span><strong>${escapeHtml(population(psa.populationContext?.psa9Population))}</strong></div><div><span>Manual verification</span><strong>${snapshot.manualVerificationRequired === true ? "Required" : "Not returned"}</strong></div><div><span>Recalculated</span><strong>${psa.recalculated === true ? "Yes" : "No"}</strong></div></div>${psa.authorityConflict ? `<div class="boundary-note"><strong>Authority conflict:</strong> ${escapeHtml(customerWords(psa.authorityConflict))}</div>` : ""}</section><section class="panel customer-decision-boundary"><div class="panel-body"><span class="eyebrow">Before you buy. Know Why.</span><h2>${escapeHtml(reconciliation ? reconciliation.boundaryHeading : `${item.recommendation || "UNKNOWN"} is decision support`)}</h2><p>${escapeHtml(reconciliation ? reconciliation.boundaryText : customerWords(decisionBoundaryMessage))}</p><small>No bid, checkout, payment, evidence acceptance, or grade prediction is authorized.</small></div></section></div></div>`;
+    const grid = `<div class="customer-intelligence-grid"><div class="stack"><section class="panel" id="ff-decision-details"><header class="panel-header"><div><h2>Decision details</h2><p>How the saved decision was reached. No hidden re-scoring.</p></div>${badge(item.recommendation || "UNKNOWN", String(item.recommendation || "unknown").toLowerCase())}</header><div class="panel-body customer-traceback">${tracebackStep("1 · Provider catalog link", mappingLabel(item), catalogLinkDetail, catalogLinked ? "ok" : "warn")}${evidenceStep || tracebackStep("2 · Evidence", evidenceReady ? `${acceptedSales} accepted exact completed sale${acceptedSales === 1 ? "" : "s"}` : "No accepted exact completed sales", `${ineligible} visible record${ineligible === 1 ? " is" : "s are"} not counted now (excluded, held for review or not used). Active asks never become sold evidence.`, evidenceReady ? "ok" : "warn")}${tracebackStep("3 · Market factors", `Liquidity ${safeNumber(item.liquidity)} · Risk ${riskScore(item) ?? "Unavailable"} · Rank ${safeNumber(item.rank)}`, customerWords(item.changeSummary || "Saved factors are displayed exactly as returned by Smart Opportunity."), "neutral")}${tracebackStep("4 · Decision", item.recommendation || "UNKNOWN", customerWords(item.authorityBoundary || "Smart Opportunity remains authoritative."), "neutral")}</div></section><section class="panel" id="ff-evidence-chain"><header class="panel-header"><div><h2>Evidence</h2><p>Exact completed-sale evidence that can support the saved decision, plus excluded rows.</p></div><span class="staging-status ${chainBadge ? chainBadge[1] : evidenceReady ? "staging-status-ok" : "staging-status-warn"}">${escapeHtml(chainBadge ? chainBadge[0] : `${acceptedSales} accepted`)}</span></header><div class="panel-body">${linkedEvidenceTable(evidence)}</div></section></div><div class="stack"><section class="panel"><header class="panel-header"><div><h2>Evidence details</h2><p>What the engine could and could not use.</p></div></header><div class="panel-body staging-key-grid">${atDecision ? `<div><span>Exact sales at decision</span><strong data-sales-at-decision="${salesAtDecision === null ? "unknown" : salesAtDecision}">${salesAtDecision === null ? "Unavailable" : salesAtDecision}</strong></div><div><span>Accepted exact sales</span><strong>Not kept</strong></div>` : `<div><span>Accepted exact sales</span><strong>${acceptedSales}</strong></div>`}<div><span>Not counted now</span><strong>${ineligible}</strong></div><div><span>Average accepted price</span><strong>${valuesWithheld ? escapeHtml(withheldText) : acceptedSales > 0 && item.evidence?.averagePrice !== null && item.evidence?.averagePrice !== undefined && Number.isFinite(Number(item.evidence.averagePrice)) ? money(item.evidence.averagePrice) : "Unavailable"}</strong></div><div><span>Latest accepted sale</span><strong>${escapeHtml(item.evidence?.latestSaleDate || "Unavailable")}</strong></div><div><span>Provider catalog link</span><strong>${catalogLinked ? "Linked" : "Pending"}</strong></div><div><span>Evidence freshness</span><strong>${escapeHtml(freshnessText(meta.evidenceFreshness))}</strong></div></div></section><section class="panel" id="ff-psa-context"><header class="panel-header"><div><h2>PSA context</h2><p>Saved PSA guidance from the existing grading intelligence. No grade is predicted here.</p></div>${badge(psaAvailable ? "Available" : "Insufficient context", psaAvailable ? "ok" : "warn")}</header><div class="panel-body staging-key-grid"><div><span>Guidance status</span><strong>${escapeHtml(plainStatus(psa.guidanceStatus))}</strong></div><div><span>Readiness</span><strong>${escapeHtml(plainStatus(snapshot.readinessStatus))}</strong></div><div><span>PSA 10 population</span><strong>${escapeHtml(population(psa.populationContext?.psa10Population))}</strong></div><div><span>PSA 9 population</span><strong>${escapeHtml(population(psa.populationContext?.psa9Population))}</strong></div><div><span>Manual verification</span><strong>${snapshot.manualVerificationRequired === true ? "Required" : "Not returned"}</strong></div><div><span>Recalculated</span><strong>${psa.recalculated === true ? "Yes" : "No"}</strong></div></div>${psa.authorityConflict ? `<div class="boundary-note"><strong>Authority conflict:</strong> ${escapeHtml(customerWords(psa.authorityConflict))}</div>` : ""}</section><section class="panel customer-decision-boundary"><div class="panel-body"><span class="eyebrow">Before you buy. Know Why.</span><h2>${escapeHtml(reconciliation ? reconciliation.boundaryHeading : `${item.recommendation || "UNKNOWN"} is decision support`)}</h2><p>${escapeHtml(reconciliation ? reconciliation.boundaryText : customerWords(decisionBoundaryMessage))}</p><small>No bid, checkout, payment, evidence acceptance, or grade prediction is authorized.</small></div></section></div></div>`;
     const partial = state.partialErrors.length ? `<section class="panel staging-warning"><div class="panel-body"><strong>Some saved context is unavailable.</strong><ul>${state.partialErrors.filter(entry => entry.key !== "detail").map(entry => { const subject = ({ evidence: "evidence detail", psa: "grading context", lifecycle: "tracking", alerts: "alerts", reportedSales: "reported sales" })[entry.key] || "this section"; const said = trust()?.customerErrorText ? trust().customerErrorText(entry.error, subject) : { title: entry.error?.code || "Unavailable" }; return `<li data-error-code="${escapeHtml(entry.error?.code || "")}">${escapeHtml(said.title)}</li>`; }).join("")}</ul><small>No replacement or fabricated data was shown.</small></div></section>` : "";
     // Page order: the decision first, then the reasons, then the full evidence on request.
     return `<div class="page customer-intelligence-page customer-saved-decisions-page">${pageHeading(DETAIL_HEADING, actions)}${workflowStripMarkup("understand")}${hero}${savedDecisionBar(item)}${primaryActions}${receiptPanel}${stack}${passport}${betaDecisionCheck()}${valueIntelligencePanel(item)}${metrics}${betaSurface() ? "" : decisionExplainer()}<details class="ff-cdi-deep ff-cdi-deep-saved" data-ff-cdi-deep><summary><span><strong>View advanced evidence and saved details</strong><small>Select to expand or collapse the four checks, evidence rows, and PSA context.</small></span><span class="ff-ux-disclosure-indicator" aria-hidden="true"></span></summary>${grid}</details>${partial}</div>`;
@@ -592,6 +635,7 @@
     state.main.innerHTML = state.selectedId ? detailView() : listView();
     bindActions();
     // "Record what you did" (decision-outcome-record-v1.js) re-attaches to this freshly rendered view.
+    window.FlipForgeOutcomeTimeline?.mount?.();
     window.FlipForgeDecisionOutcomes?.mount?.();
   }
   function bindActions() {
@@ -601,7 +645,7 @@
       row.addEventListener("click", event => { if (!event.target.closest("a, button")) open(); });
       row.addEventListener("keydown", event => { if (event.target === row && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); open(); } });
     });
-    state.main.querySelectorAll?.("[data-customer-opportunities-refresh]").forEach(button => button.addEventListener("click", load));
+    state.main.querySelectorAll?.("[data-customer-opportunities-refresh]").forEach(button => button.addEventListener("click", () => { window.FlipForgeOutcomeTimeline?.invalidate?.(); load(); }));
     state.main.querySelectorAll?.("[data-ff-beta-cdi-form]").forEach(bindBetaDecisionCheck);
     state.main.querySelectorAll?.("[data-ff-ux-open-receipt], [data-ff-ux-open-details]").forEach(button => {
       button.addEventListener("click", () => {
