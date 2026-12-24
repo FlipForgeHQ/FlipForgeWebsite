@@ -31,8 +31,8 @@ const sectionPages = [
 // One header on every page (scripts/site-header.mjs): logo, Request Beta Access and a labeled Menu button at every width.
 // The menu lists the sections, then Beta Sign In under "Existing beta users", then Request Beta Access.
 const canonicalNav = ['Product', 'Decision Intelligence', 'Evidence Lab', 'Launch Plans', 'About', 'Beta Sign In', 'Request Beta Access'];
-// The homepage adds "Who It’s For" (audience selector, #610) after Product; every other page keeps the canonical menu.
-const homeCanonicalNav = ['Product', 'Who It’s For', 'Decision Intelligence', 'Evidence Lab', 'About', 'Beta Sign In', 'Request Beta Access'];
+// The homepage adds "Your Strategy" (audience selector, #610) after Product; every other page keeps the canonical menu.
+const homeCanonicalNav = ['Product', 'Your Strategy', 'Decision Intelligence', 'Evidence Lab', 'About', 'Beta Sign In', 'Request Beta Access'];
 const failures = [];
 const nearlyEqual = (a, b, tolerance = 0.75) => Math.abs(a - b) <= tolerance;
 const px = value => Number.parseFloat(value || 'NaN');

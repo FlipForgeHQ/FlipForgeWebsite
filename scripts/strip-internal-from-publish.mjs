@@ -25,7 +25,8 @@ const remove = rel => {
   removed.push(rel);
 };
 
-for (const dir of ["docs", "deploy-triggers", "legal"]) remove(dir);
+// contracts/ holds the research source with every unpublished figure; it is also 404 at the edge (internal-path-guard).
+for (const dir of ["docs", "deploy-triggers", "legal", "research-preview", "contracts"]) remove(dir);
 for (const name of fs.readdirSync(root)) {
   if (/\.md$/i.test(name)) remove(name);
   else if (/^(deploy|force|trigger)[-\w.]*\.txt$/i.test(name)) remove(name);
@@ -36,3 +37,29 @@ for (const dir of ["brand", "marketing"]) {
 
 console.log(`strip-internal-from-publish: removed ${removed.length} internal paths`);
 for (const rel of removed) console.log(`  - ${rel}`);
+
+
+// Card-show release contract: check the actual post-build publish tree, not only source files.
+const showPublicFiles = [
+  "index.html", "show/index.html", "survey/index.html", "survey/thanks/index.html",
+  "beta-application.html", "deploy-meta.json", "assets/css/card-show-v1.css",
+  "assets/css/card-show-survey-v1.css", "assets/js/card-show-survey-v1.js",
+  "assets/brand/flipforge-logo-horizontal.svg", "assets/brand/flipforge-app-icon-dark.svg",
+  "assets/fonts/geist-latin-wght-normal.woff2", "assets/images/ff10-hero.webp",
+  "assets/images/ff10-hero@1.5x.webp"
+];
+for (const rel of showPublicFiles) {
+  const file = path.join(root, rel);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile() || fs.statSync(file).size === 0) {
+    throw new Error("card-show publish contract: missing or empty " + rel);
+  }
+  console.log("card-show publish contract: PASS " + rel + " (" + fs.statSync(file).size + " bytes)");
+}
+const showHtml = fs.readFileSync(path.join(root, "show/index.html"), "utf8");
+const surveyHtml = fs.readFileSync(path.join(root, "survey/index.html"), "utf8");
+if (!showHtml.includes('href="/survey/"') || !showHtml.includes('href="/beta-application.html?') ||
+    !surveyHtml.includes('name="flipforge-card-show-feedback-v1"') ||
+    !surveyHtml.includes('action="/survey/thanks/"')) {
+  throw new Error("card-show publish contract: required route or form marker missing");
+}
+console.log("card-show publish contract: PASS all required files and route markers");

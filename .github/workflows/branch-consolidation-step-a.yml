@@ -1,0 +1,63 @@
+name: Branch consolidation step A (Dec 2026)
+
+# Founder-approved Dec 2, 2026. Deletes only branches whose work is already in main,
+# listed with the exact commit verified on Dec 2. A branch is deleted only if it still
+# points at that commit; main and release are never touched. Every branch is preserved
+# in the Dec 2 repository backup (Google Drive, Repository Backups 2026-12-02).
+# Run it manually: Actions > this workflow > Run workflow. "dry-run" lists, "delete" deletes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run lists what would be deleted; delete removes the branches"
+        required: true
+        default: dry-run
+        type: choice
+        options: [dry-run, delete]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: branch-consolidation-step-a
+  cancel-in-progress: false
+
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Needed for the atomic, lease-checked deletion below (git push --force-with-lease).
+          persist-credentials: true
+      - name: Delete verified merged branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          LIST: .github/branch-consolidation/step-a-website-2026-12-02.txt
+        run: |
+          set -uo pipefail
+          deleted=0; would=0; skipped=0; failed=0
+          while read -r sha branch; do
+            [ -z "${branch:-}" ] && continue
+            case "$branch" in
+              main|release|master|production|staging) echo "SKIP protected: $branch"; skipped=$((skipped+1)); continue;;
+            esac
+            if ! printf '%s' "$branch" | grep -Eq '^[A-Za-z0-9._/-]+$'; then echo "SKIP unexpected name: $branch"; skipped=$((skipped+1)); continue; fi
+            current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" --jq .object.sha 2>/dev/null || echo none)
+            if [ "$current" != "$sha" ]; then echo "SKIP changed or gone: $branch (now $current)"; skipped=$((skipped+1)); continue; fi
+            if [ "$MODE" = "delete" ]; then
+              # Atomic: GitHub rejects the deletion if the branch no longer points at the verified commit.
+              if git push --porcelain --force-with-lease="refs/heads/${branch}:${sha}" origin ":refs/heads/${branch}" >/tmp/push.out 2>&1; then
+                deleted=$((deleted+1)); echo "DELETED: $branch"
+              else
+                failed=$((failed+1)); echo "REFUSED (moved or protected): $branch"; sed 's/^/    /' /tmp/push.out | tail -3
+              fi
+            else
+              would=$((would+1)); echo "WOULD DELETE: $branch"
+            fi
+          done < "$LIST"
+          echo "SUMMARY mode=$MODE listed=$(grep -c . "$LIST") would_delete=$would deleted=$deleted skipped=$skipped refused=$failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$failed" -eq 0 ]
