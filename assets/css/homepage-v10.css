@@ -56,7 +56,7 @@
 .ff10-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,27vw,390px);grid-template-rows:auto auto auto auto auto 1fr;column-gap:clamp(24px,4vw,64px);align-items:start}
 .ff10-hero-copy{display:contents}
 /* The positioning is the headline; the locked brand line sits directly beneath it. */
-.ff10-hero-title{grid-column:1;grid-row:1;font-size:min(9.2vw,120px);position:relative;z-index:1;text-wrap:nowrap}
+.ff10-hero-title{grid-column:1;grid-row:1;font-size:min(8.6vw,120px);position:relative;z-index:1;text-wrap:nowrap}
 .ff10-hero-title span:nth-child(2){display:block;color:var(--g)}
 .ff10-hero-brand{grid-column:1;grid-row:2;margin-top:clamp(18px,1.8vw,28px)!important;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-size:clamp(24px,2.5vw,38px);color:var(--w)}
 .ff10-hero-brand span:nth-child(3){color:var(--g)}

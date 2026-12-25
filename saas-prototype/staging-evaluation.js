@@ -154,6 +154,20 @@
     return cents > 0 ? moneyFromCents(cents) : "Not established";
   }
 
+  // Licence credit the server attaches to an evaluation decided on licensed Hobby Card Index sales
+  // (data.sourceAttributions, the same list saved with the decision). Only the one approved credit is shown, exactly as
+  // agreed, as the saved-decision pages do; anything else the server might send is ignored, never rendered.
+  const APPROVED_ATTRIBUTIONS = Object.freeze({ "https://hobbycardindex.com": "Prices from Hobby Card Index" });
+  function resultAttributions(data) {
+    const list = data?.sourceAttributions;
+    if (!Array.isArray(list)) return [];
+    return list.filter(a => a && typeof a === "object" && typeof a.url === "string" && typeof a.text === "string"
+      && Object.prototype.hasOwnProperty.call(APPROVED_ATTRIBUTIONS, a.url) && APPROVED_ATTRIBUTIONS[a.url] === a.text);
+  }
+  function resultAttributionMarkup(data) {
+    return resultAttributions(data).map(a => `<small class="ff-source-attribution" data-ff-source-attribution><a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.text)}</a></small>`).join("");
+  }
+
   function correlationId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
       return window.crypto.randomUUID();
@@ -611,7 +625,7 @@
         : "Saved exactly through the existing Smart Opportunity and tenant ownership boundary.";
     const openLabel = alreadyEvaluated ? "Open saved decision" : customerSurface() ? "Open Card Intelligence" : "Open saved record";
     const returnLabel = customerSurface() ? "Tracked cards" : "Return to staging list";
-    return `<section class="panel staging-evaluation-result" aria-live="polite"${alreadyEvaluated ? " data-ff-semantic-replay-result" : ""}><header class="panel-header"><div><h2>${resultTitle}</h2><p>${resultDescription}</p></div><span class="staging-status staging-status-${escapeHtml(String(decision.recommendation || "unknown").toLowerCase())}">${escapeHtml(decision.recommendation || "UNKNOWN")}</span></header><div class="panel-body"><div class="staging-key-grid">${values.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>${valueIntelligencePanel(data)}<div class="staging-result-copy"><p><strong>Reason:</strong> ${escapeHtml(decision.reason || "No reason returned.")}</p><p><strong>Missing requirement:</strong> ${escapeHtml(decision.missingRequirement || "None returned.")}</p><p><strong>Next action:</strong> ${escapeHtml(decision.nextAction || "No next action returned.")}</p><p><strong>Saved opportunity ID:</strong> ${escapeHtml(opportunityId)}</p></div><div class="boundary-note"><strong>Authority result:</strong> This response persisted to SQLite and granted tenant ownership. It did not verify evidence or identity, recalculate PSA guidance, expose credentials, or authorize a transaction.</div>${canOpen ? `<div class="staging-form-actions"><a class="button button-secondary" href="${savedListRoute()}">${returnLabel}</a><a class="button button-primary" href="${savedDetailRoute(opportunityId)}">${openLabel}</a></div>` : ""}</div></section>`;
+    return `<section class="panel staging-evaluation-result" aria-live="polite"${alreadyEvaluated ? " data-ff-semantic-replay-result" : ""}><header class="panel-header"><div><h2>${resultTitle}</h2><p>${resultDescription}</p></div><span class="staging-status staging-status-${escapeHtml(String(decision.recommendation || "unknown").toLowerCase())}">${escapeHtml(decision.recommendation || "UNKNOWN")}</span></header><div class="panel-body"><div class="staging-key-grid">${values.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>${resultAttributionMarkup(data)}${valueIntelligencePanel(data)}<div class="staging-result-copy"><p><strong>Reason:</strong> ${escapeHtml(decision.reason || "No reason returned.")}</p><p><strong>Missing requirement:</strong> ${escapeHtml(decision.missingRequirement || "None returned.")}</p><p><strong>Next action:</strong> ${escapeHtml(decision.nextAction || "No next action returned.")}</p><p><strong>Saved opportunity ID:</strong> ${escapeHtml(opportunityId)}</p></div><div class="boundary-note"><strong>Authority result:</strong> This response persisted to SQLite and granted tenant ownership. It did not verify evidence or identity, recalculate PSA guidance, expose credentials, or authorize a transaction.</div>${canOpen ? `<div class="staging-form-actions"><a class="button button-secondary" href="${savedListRoute()}">${returnLabel}</a><a class="button button-primary" href="${savedDetailRoute(opportunityId)}">${openLabel}</a></div>` : ""}</div></section>`;
   }
 
   // The customer result: the answer first (decision, value, cost, risk, why, next step), the raw detail folded into
@@ -647,13 +661,13 @@
     // Supported value fact (every dynamic part escaped). Phase 5: a withheld value carries its label and the notice.
     const valueWithheld = Boolean(window.FlipForgeTrustDisplay?.valuesWithheld?.(data, decision));
     const supportedFact = valueWithheld
-      ? `<div><span>Supported value</span><strong data-ff-value-withheld>${escapeHtml(supportedValueDisplay(data, decision))}</strong><small>${escapeHtml(window.FlipForgeTrustDisplay.withheldNotice(data, decision))}</small></div>`
-      : `<div><span>Supported value</span><strong>${escapeHtml(supportedValueDisplay(data, decision))}</strong></div>`;
+      ? `<div><span>Supported value</span><strong data-ff-value-withheld>${escapeHtml(supportedValueDisplay(data, decision))}</strong><small>${escapeHtml(window.FlipForgeTrustDisplay.withheldNotice(data, decision))}</small>${resultAttributionMarkup(data)}</div>`
+      : `<div><span>Supported value</span><strong>${escapeHtml(supportedValueDisplay(data, decision))}</strong>${resultAttributionMarkup(data)}</div>`;
     const caution = /^none returned\.?$/i.test(missing) ? "" : `<div class="ff-evaluate-caution"><span>Still needed</span><strong>${escapeHtml(missing)}</strong></div>`;
     const summary = known
       ? `<div class="ff-evaluate-result-summary" data-ff-evaluate-result-summary><div class="ff-evaluate-answer"><span>Decision</span><strong>${escapeHtml(recommendation)}</strong><p>${escapeHtml(DECISION_COPY[recommendation])}</p></div><div class="ff-evaluate-result-facts">${supportedFact}<div><span>All-in cost</span><strong>${escapeHtml(moneyFromCents(data.normalizedRequest?.allInAskCents))}</strong></div><div><span>Risk</span><strong>${escapeHtml(risk.label)}</strong><small>${escapeHtml(risk.score ? `${risk.score} saved score` : "Saved score unavailable")}</small></div></div><div class="ff-evaluate-why"><span>Why</span><strong>${escapeHtml(reason)}</strong></div>${caution}<div class="ff-evaluate-next"><span>What to do next</span><strong>${escapeHtml(next)}</strong></div></div>`
       : "";
-    const detail = `<div class="staging-key-grid">${values.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>${valueIntelligencePanel(data)}<div class="staging-result-copy"><p><strong>Reason:</strong> ${escapeHtml(reason)}</p><p><strong>Missing requirement:</strong> ${escapeHtml(missing)}</p><p><strong>Next action:</strong> ${escapeHtml(next)}</p><p><strong>Saved opportunity ID:</strong> ${escapeHtml(opportunityId)}</p></div><div class="boundary-note"><strong>Authority result:</strong> This decision was saved to your account. It did not verify evidence or identity, recalculate PSA guidance, expose credentials, or authorize a transaction.</div>`;
+    const detail = `<div class="staging-key-grid">${values.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("")}</div>${known ? "" : resultAttributionMarkup(data)}${valueIntelligencePanel(data)}<div class="staging-result-copy"><p><strong>Reason:</strong> ${escapeHtml(reason)}</p><p><strong>Missing requirement:</strong> ${escapeHtml(missing)}</p><p><strong>Next action:</strong> ${escapeHtml(next)}</p><p><strong>Saved opportunity ID:</strong> ${escapeHtml(opportunityId)}</p></div><div class="boundary-note"><strong>Authority result:</strong> This decision was saved to your account. It did not verify evidence or identity, recalculate PSA guidance, expose credentials, or authorize a transaction.</div>`;
     const body = known
       ? `${summary}<details class="ff-evaluate-result-details" data-ff-evaluate-result-details><summary><span><strong>More decision detail</strong><small>Raw scores, workflow status, requirements and authority notes</small></span><span aria-hidden="true">+</span></summary><div class="ff-evaluate-result-details-body">${detail}</div></details>`
       : detail;
