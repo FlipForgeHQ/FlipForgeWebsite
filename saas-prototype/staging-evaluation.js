@@ -851,6 +851,7 @@
       state.result = null;
       state.error = null;
       state.draft = defaultDraft();
+      state.evaluatedDraft = null;
       reevaluation = { opportunityId: requested, status: "loading" };
       loadReevaluation(requested);
     } else if (!requested && reevaluation) {
@@ -862,6 +863,7 @@
       state.result = null;
       state.error = null;
       state.draft = defaultDraft();
+      state.evaluatedDraft = null;
     }
     renderCurrent();
     return true;
@@ -875,6 +877,7 @@
     state.idempotencyKey = "";
     state.payloadFingerprint = "";
     state.draft = defaultDraft();
+    state.evaluatedDraft = null;
     renderCurrent();
   }
 

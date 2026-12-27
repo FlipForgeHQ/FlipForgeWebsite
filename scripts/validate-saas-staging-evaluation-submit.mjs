@@ -409,6 +409,17 @@ samePrice.form.submit();
 await settle();
 samePrice.form.change("externalListingId", "444444444444");
 check("105 an untouched price is cleared, so the old price is never submitted for a new listing", samePrice.form.values.itemPrice === "");
+const fresh = evaluated();
+fresh.window.FlipForgeStagingEvaluationAdapter.render(fresh.main);
+fresh.form.submit();
+await settle();
+fresh.window.FlipForgeStagingEvaluationAdapter.reset();
+fresh.form.change("externalListingId", "555555555555");
+check("106 after a reset, costs typed before the new listing number are kept even when they match the old ones",
+  fresh.form.values.shipping === "8.50" && fresh.form.values.itemPrice === "525.25");
+check("107 every fresh draft also forgets the previous listing",
+  (files.adapter.match(/state\.draft = defaultDraft\(\);\n\s+state\.evaluatedDraft = null;/g) || []).length === 3
+    && (files.adapter.match(/state\.draft = defaultDraft\(\);/g) || []).length === 3);
 
 const failures = results.filter(result => !result.passed);
 console.log("SaaSStagingEvaluationSubmitValidation");
