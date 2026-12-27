@@ -32,7 +32,9 @@
     error: null,
     idempotencyKey: "",
     payloadFingerprint: "",
-    draft: defaultDraft()
+    draft: defaultDraft(),
+    // The listing the form was last filled from: a completed evaluation or a saved decision. Null when there is none.
+    evaluatedDraft: null
   };
 
   let currentMain = null;
@@ -409,6 +411,7 @@
       // A request for card A cannot attach its verdict or saved link to card B.
       if (submissionGeneration !== state.submissionGeneration) return;
       state.result = result;
+      state.evaluatedDraft = { ...state.draft };
     } catch (error) {
       if (submissionGeneration !== state.submissionGeneration) return;
       state.error = error;
@@ -711,6 +714,22 @@
       event.preventDefault();
       if (!state.submitting) handleSubmit(form);
     });
+    form.addEventListener("change", event => {
+      if (event.target?.name === "externalListingId") clearPreviousListing(form);
+    });
+  }
+
+  // The form keeps the last evaluated listing so it can be corrected and sent again. A different listing number is a
+  // different listing: its price, shipping, fees, link, seller and end time must not carry over, because a leftover
+  // shipping cost can change the verdict. Only values the customer has not changed since then are cleared.
+  function clearPreviousListing(form) {
+    const previous = state.evaluatedDraft;
+    if (!previous || String(form.elements?.externalListingId?.value || "").trim() === previous.externalListingId.trim()) return;
+    for (const name of ["listingUrl", "seller", "itemPrice", "shipping", "buyerPremium", "tax", "listingFormat", "endsAt"]) {
+      const field = form.elements?.[name];
+      if (field && previous[name] && field.value === previous[name]) field.value = "";
+    }
+    state.evaluatedDraft = null;
   }
 
   function render(main) {
@@ -786,6 +805,7 @@
           endsAt: String(fields.endsAt || ""),
           acknowledgeBoundary: false
         };
+        state.evaluatedDraft = { ...state.draft };
         state.idempotencyKey = "";
         state.payloadFingerprint = "";
         reevaluation = {
@@ -831,6 +851,7 @@
       state.result = null;
       state.error = null;
       state.draft = defaultDraft();
+      state.evaluatedDraft = null;
       reevaluation = { opportunityId: requested, status: "loading" };
       loadReevaluation(requested);
     } else if (!requested && reevaluation) {
@@ -842,6 +863,7 @@
       state.result = null;
       state.error = null;
       state.draft = defaultDraft();
+      state.evaluatedDraft = null;
     }
     renderCurrent();
     return true;
@@ -855,6 +877,7 @@
     state.idempotencyKey = "";
     state.payloadFingerprint = "";
     state.draft = defaultDraft();
+    state.evaluatedDraft = null;
     renderCurrent();
   }
 
