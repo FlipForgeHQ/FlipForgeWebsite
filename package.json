@@ -64,7 +64,7 @@
   },
   "dependencies": {
     "@netlify/blobs": "10.7.13",
-    "@netlify/identity": "2.0.0"
+    "@netlify/identity": "2.0.1"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
