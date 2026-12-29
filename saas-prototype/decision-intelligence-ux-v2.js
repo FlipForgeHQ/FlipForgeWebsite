@@ -356,7 +356,7 @@
       <article class="ff-di-v2-verdict" data-decision="${escapeHtml(decision)}">
         <div class="ff-di-v2-verdict-main">
           <span class="ff-di-v2-kicker">${window.FlipForgeTrustDisplay?.isLegacy(detail) ? "SAVED DECISION (HISTORICAL)" : "CURRENT DECISION"}</span>
-          <strong class="ff-di-v2-decision">${escapeHtml(decision)}</strong>
+          <strong class="ff-di-v2-decision" data-ff-saved-verdict="${escapeHtml(decision)}">${escapeHtml(window.FlipForgeTrustDisplay?.verdictLabel?.(detail) || decision)}</strong>
           <h2>${escapeHtml(displayCardTitle(detail.cardIdentity || "Saved opportunity"))}</h2>
           ${window.FlipForgeTrustDisplay ? window.FlipForgeTrustDisplay.legacyMarkup(detail) : ""}
           <p>${escapeHtml(whyStoppedCopy(detail, evidence))}</p>
