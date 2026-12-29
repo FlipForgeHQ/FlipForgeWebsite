@@ -2,10 +2,10 @@
  * FlipForge Show Mode v1 (dealer table).
  *
  * Presentation only. The verdict, market value, Max Buy, resale, profit, ROI, negotiation target and evidence all come
- * from POST /api/v1/show-mode/quote (FlipForge2 SaaSShowModeService: the governed engine and v1.4 guardrail over saved
- * evidence, no provider call, nothing saved). This file never calculates or changes a verdict or a price limit; a
- * missing value is shown as "Not established", never $0. Changing the price asks the server again over the same
- * evidence. The show log stays on this device (localStorage) and is never sent anywhere.
+ * from POST /api/v1/show-mode/quote. This file never calculates or changes a verdict or a price limit; a missing value
+ * is shown as "Not established", never $0. Changing the price asks the server again over the same evidence. While the
+ * server is still checking recent sales, no answer is shown and this page asks again by itself. With no asking price it
+ * shows the server's Max Buy only, never a verdict. The show log stays on this device (localStorage).
  */
 (() => {
   "use strict";
@@ -27,6 +27,10 @@
   let inFlight = false;   // a request for the inputs on screen is on its way
   let recheckQueued = false; // a recheck for the newest inputs is waiting to start
   let timer = null;
+  let salesWaits = 0;     // how many times this check has waited for recent sales
+  const MAX_SALES_WAITS = 8;
+  let bringIntoView = false; // after a tap on the button, scroll the phone to the answer once
+  const PRICE_NOT_GIVEN_CENTS = 100; // the server needs a price; Max Buy does not depend on it
 
   const dollars = cents => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
   function toCents(text) {
@@ -61,7 +65,7 @@
   }
 
   function setTab(next) {
-    if (next !== mode) { cancelPending(); autoRecheck = false; clearResult(); }
+    if (next !== mode) { cancelPending(); autoRecheck = false; clearResult(); $("waiting").hidden = true; }
     mode = next;
     $("tabFields").setAttribute("aria-selected", String(next === "fields"));
     $("tabText").setAttribute("aria-selected", String(next === "text"));
@@ -109,6 +113,7 @@
 
   function failCheck(message) {
     clearResult();
+    $("waiting").hidden = true;
     showError(message);
   }
 
@@ -129,8 +134,49 @@
       && data.transactionAuthorized === false && data.profitGuaranteed === false && data.persisted === false;
   }
 
-  function render(q, roundTripMs) {
+  // Where the sales behind this answer came from, in the server's words, and how many new cards are left today.
+  function showSales(sales) {
+    const parts = [];
+    if (sales && typeof sales.message === "string" && sales.message) parts.push(sales.message);
+    const left = sales ? sales.newCardsLeftToday : null;
+    if (Number.isInteger(left) && left >= 0) parts.push(left + " new card" + (left === 1 ? "" : "s") + " left today.");
+    $("sales").textContent = parts.join(" ");
+  }
+
+  // The server is still checking recent sales: no price or verdict yet. Ask again shortly, a limited number of times.
+  function waitForSales(sales) {
+    clearResult();
+    if (salesWaits >= MAX_SALES_WAITS) {
+      $("waiting").hidden = true;
+      return showError("Recent sales are taking longer than usual. Tap the button to try again.");
+    }
+    salesWaits++;
+    $("error").hidden = true;
+    $("waiting").textContent = (sales && sales.message) || "Still checking recent sales.";
+    $("waiting").hidden = false;
+    const seconds = Math.min(15, Math.max(2, Number(sales && sales.retryAfterSeconds) || 3));
+    recheckQueued = true;
+    timer = setTimeout(() => { recheckQueued = false; check(true); }, seconds * 1000);
+  }
+
+  // No asking price: only the most to pay. The verdict and profit belong to a price nobody named, so they stay hidden.
+  function renderWalkAway(q) {
+    const known = q.maximumBuyPriceCents !== null && q.maximumBuyPriceCents !== undefined;
+    lastQuote = null;
+    setLogging(false);
+    $("verdict").textContent = known ? dollars(q.maximumBuyPriceCents) : "NO LIMIT YET";
+    $("verdict").className = "sm-verdict " + (known ? "WATCH" : "VERIFY");
+    $("headline").textContent = known
+      ? "The most to pay, including any sales tax. Walk away above this."
+      : "Not enough proof to set a walk-away price yet.";
+    if (known) { $("why").textContent = ""; $("change").textContent = ""; }
+  }
+
+  function render(q, roundTripMs, walkAway) {
     lastQuote = q;
+    $("waiting").hidden = true;
+    $("result").classList.toggle("sm-no-ask", walkAway);
+    showSales(q.sales);
     autoRecheck = true;
     $("error").hidden = true;
     $("result").hidden = false;
@@ -170,17 +216,22 @@
     const change = q.missingRequirement && !/^None/.test(q.missingRequirement) ? q.missingRequirement : q.nextAction;
     $("change").textContent = change ? "What would change this: " + change : "";
     $("receipt").textContent = q.decisionReceipt ? JSON.stringify(q.decisionReceipt, null, 2) : "No receipt for this check.";
+    if (walkAway) renderWalkAway(q);
+    if (bringIntoView) $("result").scrollIntoView({ block: "start" });
+    bringIntoView = false;
   }
 
-  async function check() {
+  async function check(waited) {
     const card = identity();
-    const ask = toCents($("ask").value);
+    const walkAway = !$("ask").value.trim();
+    const ask = walkAway ? PRICE_NOT_GIVEN_CENTS : toCents($("ask").value);
+    if (waited !== true) salesWaits = 0;
     const taxText = $("tax").value.trim();
-    const tax = taxText ? toCents(taxText) : 0;
+    const tax = taxText && !walkAway ? toCents(taxText) : 0;
     cancelPending(); // any answer still on its way belongs to older inputs
     const mine = sequence;
     if (card.length < 3) return failCheck("Enter the card first: year, set, player, card number and grade.");
-    if (!ask) return failCheck("Enter the dealer's asking price.");
+    if (!ask) return failCheck("Enter the asking price as a dollar amount, or leave it empty to see the most to pay.");
     if (tax === null) return failCheck("Enter the sales tax as a dollar amount, or leave it empty.");
     markStale();
     const started = performance.now();
@@ -201,12 +252,14 @@
       if (mine !== sequence) return; // a newer price was asked for; drop this answer
       if (!response.ok) {
         const code = payload && payload.error && payload.error.code;
-        if (response.status === 404) return failCheck("Show Mode isn't switched on for your account yet.");
+        if (response.status === 404) return failCheck("Card Show Mode isn't switched on for your account yet.");
         if (response.status === 401 || response.status === 403) return failCheck("Please sign in to FlipForge again, then retry.");
         return failCheck((payload && payload.error && payload.error.message) || ("FlipForge couldn't check this price (" + (code || response.status) + ")."));
       }
       if (!validQuote(payload)) return failCheck("FlipForge returned an answer this screen can't trust, so it isn't shown.");
-      render(payload.data, performance.now() - started);
+      const sales = payload.data.sales;
+      if (sales && sales.status === "LOADING") return waitForSales(sales);
+      render(payload.data, performance.now() - started, walkAway);
     } catch (error) {
       if (mine === sequence) failCheck("No connection to FlipForge. Check your signal and try again.");
     } finally {
@@ -288,7 +341,7 @@
   ["year", "set", "player", "number", "parallel", "grader", "grade", "identityText"].forEach(id =>
     $(id).addEventListener("input", () => {
       // A different card needs a deliberate new check; the old card's answer must not stay on screen.
-      refreshPreview(); cancelPending(); autoRecheck = false; clearResult();
+      refreshPreview(); cancelPending(); autoRecheck = false; clearResult(); $("waiting").hidden = true;
     }));
   $("confirmed").addEventListener("change", scheduleRecheck);
   $("ask").addEventListener("input", scheduleRecheck);
@@ -299,7 +352,7 @@
     $("ask").value = (next / 100).toFixed(2).replace(/\.00$/, "");
     scheduleRecheck();
   }));
-  $("check").addEventListener("click", check);
+  $("check").addEventListener("click", () => { bringIntoView = true; check(); });
   document.querySelectorAll("[data-outcome]").forEach(b => b.addEventListener("click", () => logOutcome(b.dataset.outcome)));
   $("exportLog").addEventListener("click", exportLog);
   $("clearLog").addEventListener("click", () => {

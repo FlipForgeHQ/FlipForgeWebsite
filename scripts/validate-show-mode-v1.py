@@ -120,5 +120,40 @@ with sync_playwright() as p:
     pg.route('**/api/v1/show-mode/quote',lambda r: r.fulfill(status=404,content_type='application/json',body='{"error":{"code":"ROUTE_NOT_FOUND"}}'))
     pg.click('#check'); pg.wait_for_timeout(400)
     ok('flag off message', "isn't switched on" in pg.text_content('#error'))
+    # FF-042: recent-sales answers, the walk-away price and the way back
+    ok('the way back to the app is offered', pg.get_attribute('.sm-back','href')=='/app/beta/#/dashboard')
+    state={'loading':2}; asks=[]
+    def sales_answer(r):
+        body=json.loads(r.request.post_data); asks.append(body); q=quote(body)
+        loading=state['loading']>0
+        if loading: state['loading']-=1
+        q.update(kind='showModeQuote',cardIdentity=body['cardIdentity'],askingPriceCents=body['askingPriceCents']+body['salesTaxCents'],identityConfirmedByCustomer=body['identityConfirmed'],evidence=dict(exactCompletedSales=10,strength='HIGH',liquidity='Sells often'),explanation='Ten exact completed sales support the value.',nextAction='',decisionReceipt={'receiptId':'r1'},policyVersion='v1.4',persisted=False,providerCallsMade=None,profitGuaranteed=False,transactionAuthorized=False,
+            sales=dict(status='LOADING' if loading else 'FRESH',message='Still checking recent sales.' if loading else 'Recent sales checked just now.',retryAfterSeconds=2 if loading else 0,newCardsLeftToday=9))
+        if loading: q.update(verdict='VERIFY',marketValueCents=None,maximumBuyPriceCents=None)
+        r.fulfill(status=200,content_type='application/json',body=json.dumps({'data':q}))
+    def fresh_page():
+        pg.goto(base+'/saas-prototype/show-mode.html')
+        pg.fill('#year','2019'); pg.fill('#set','Topps Chrome'); pg.fill('#player','Pete Alonso'); pg.fill('#number','204'); pg.fill('#grade','10'); pg.check('#confirmed')
+    pg.unroute('**/api/v1/show-mode/quote'); pg.route('**/api/v1/show-mode/quote',sales_answer)
+    fresh_page(); pg.fill('#ask','380'); pg.click('#check'); pg.wait_for_selector('#waiting:not([hidden])')
+    ok('while sales are being checked no answer is shown and nothing can be logged', pg.is_hidden('#result') and pg.is_disabled('[data-outcome="BOUGHT"]') and 'Still checking' in pg.text_content('#waiting'))
+    pg.wait_for_selector('#result:not([hidden])', timeout=9000)
+    ok('it asks again by itself and shows the answer', len(asks)==3 and pg.text_content('#verdict')=='PASS' and pg.is_hidden('#waiting') and not pg.is_disabled('[data-outcome="BOUGHT"]'))
+    ok('after a tap the phone shows the answer, below the header', 60 <= pg.evaluate("document.getElementById('result').getBoundingClientRect().top") < 844-200)
+    ok('it says where the sales came from and how many new cards are left', pg.text_content('#sales')=='Recent sales checked just now. 9 new cards left today.')
+    pg.fill('#ask',''); pg.wait_for_timeout(800)
+    ok('clearing the price shows only the most to pay', pg.text_content('#verdict')=='$300.00' and 'Walk away above this' in pg.text_content('#headline'))
+    ok('no verdict, profit, receipt or log for a price nobody named', pg.is_hidden('#fAsk') and pg.is_hidden('#fProfit') and pg.is_hidden('#fRoi') and pg.is_hidden('#receipt') and pg.is_hidden('[data-outcome="BOUGHT"]') and pg.is_disabled('[data-outcome="BOUGHT"]'))
+    pg.screenshot(path='/tmp/show-mode-walkaway.png',full_page=True)
+    pg.fill('#ask','290'); pg.wait_for_timeout(800)
+    ok('naming a price brings the full answer back', pg.text_content('#verdict')=='BUY' and pg.is_visible('#fProfit') and not pg.is_disabled('[data-outcome="BOUGHT"]'))
+    state['loading']=99; n=len(asks); pg.click('#check'); pg.wait_for_selector('#waiting:not([hidden])')
+    pg.fill('#player','Juan Soto'); pg.wait_for_timeout(2600)
+    ok('changing the card stops waiting for the old one', len(asks)==n+1 and pg.is_hidden('#waiting'))
+    pg.fill('#player','Pete Alonso'); n=len(asks); pg.clock.install(); pg.click('#check')
+    for _ in range(12): pg.wait_for_timeout(120); pg.clock.run_for(2100)
+    pg.wait_for_timeout(200)
+    ok('it stops asking after a limited number of tries', len(asks)==n+9 and 'longer than usual' in pg.text_content('#error') and pg.is_hidden('#result'))
+    ok('no page errors in the sales checks', not errs)
     b.close()
 print('FAILS',fails); sys.exit(1 if fails else 0)
