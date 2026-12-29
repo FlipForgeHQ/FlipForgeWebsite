@@ -530,7 +530,8 @@
     const decision = savedVerdict(item);
     const passReason = decision === "PASS" && trust()?.passReasonText?.(item);
     const legacyBuy = trust()?.legacyBuy?.(item) === true;
-    const meaning = legacyBuy ? trust().LEGACY_BUY_MEANING : isLegacy
+    // The headline of a legacy BUY reads "Legacy, not current"; what was saved stays stated here as history.
+    const meaning = isLegacy
       ? `Saved recommendation: ${decision}. ${trust()?.LEGACY_HISTORICAL || "It is not presented as currently supported."}`
       : passReason || (DECISION_COPY[decision] || UNKNOWN_DECISION_COPY);
     const risk = decisionRisk(item);

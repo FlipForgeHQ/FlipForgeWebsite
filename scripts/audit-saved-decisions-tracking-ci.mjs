@@ -287,6 +287,79 @@ try {
       && await page.locator("#main-content tr[data-customer-opportunity]").count() === IDS.length, page.url());
     await context.close();
   }
+  // ---- R1: a returning customer reaches Saved Decisions; a new one still gets the Welcome guide once (#1125) ----
+  // 2026-12-29 (live): on a browser with no "guide seen" preference, #/opportunities and every Saved Decisions link
+  // went back to the Welcome screen. The other checks here set that preference first, so they could not see it.
+  for (const [label, device] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["phone", PHONE]]) {
+    const visit = async (path, { signedIn = true } = {}) => {
+      const context = await browser.newContext(device);
+      const seen = { writes: [], documents: 0, data: 0 };
+      await context.addInitScript(() => { try { localStorage.setItem("flipforge.guidedMode.enabled", "false"); } catch (_) {} });
+      const snapshot = signedIn
+        ? `{authenticated:true,email:"${email}",fullName:"Returning Audit",membershipActive:true,membershipConfigured:true}`
+        : `{authenticated:false,email:"",fullName:"",membershipActive:false,membershipConfigured:false}`;
+      await context.route(/\/assets\/js\/flipforge-identity\.js/, rt => rt.fulfill({ status: 200, contentType: "text/javascript",
+        body: `window.FlipForgeIdentity=Object.freeze({getUser:()=>(${signedIn}?{email:"${email}"}:null),getSnapshot:()=>(${snapshot}),signOut:async()=>{},refresh:async()=>(${snapshot})});` }));
+      await context.route(/\/assets\/js\/flipforge-production-signin\.js/, rt => rt.fulfill({ status: 200, contentType: "text/javascript", body: "(() => {})();" }));
+      await context.route("**/api/v1/**", rt => { seen.data += /\/opportunities/.test(rt.request().url()) ? 1 : 0; if (rt.request().method() !== "GET") seen.writes.push(rt.request().url()); return fixture(rt); });
+      await context.route("**/production-auth.html**", rt => rt.fulfill({ status: 200, contentType: "text/html", body: "<title>sign-in</title>" }));
+      const page = await context.newPage();
+      page.on("load", () => { seen.documents += 1; });
+      await page.goto(`${BETA}${path}`, { waitUntil: "load" });
+      await page.waitForTimeout(3500);
+      return { context, page, seen };
+    };
+    const listShown = async page => {
+      await page.waitForFunction(n => document.querySelectorAll("#main-content tr[data-customer-opportunity]").length === n, IDS.length, { timeout: 9000 }).catch(() => {});
+      return new URL(page.url()).hash === "#/opportunities" && await page.locator("#main-content tr[data-customer-opportunity]").count() === IDS.length;
+    };
+    const welcome = page => page.evaluate(() => location.hash === "#/beta-start" && Boolean(document.querySelector("#main-content #private-beta-welcome")));
+
+    for (const [name, path] of [["direct link", "#/opportunities"], ["direct link from another site", "?utm_source=chatgpt.com#/opportunities"]]) {
+      const { context, page, seen } = await visit(path);
+      check(`R1 ${label} ${name}: Saved Decisions opens, not the Welcome screen`, await listShown(page), page.url());
+      check(`R1 ${label} ${name}: nothing is written`, seen.writes.length === 0, seen.writes.join(" "));
+      await context.close();
+    }
+    {
+      const { context, page, seen } = await visit("#/opportunities/qa-sd-known");
+      check(`R1 ${label}: a direct link to one saved card opens that card`, new URL(page.url()).hash === "#/opportunities/qa-sd-known"
+        && await page.locator('#main-content [data-ff-card-id="qa-sd-known"]').count() > 0, page.url());
+      check(`R1 ${label}: opening a saved card writes nothing`, seen.writes.length === 0, seen.writes.join(" "));
+      await context.close();
+    }
+    {
+      const { context, page, seen } = await visit("");
+      check(`R2 ${label}: a first visit still starts on the Welcome screen`, await welcome(page), page.url());
+      const documents = seen.documents;
+      await page.locator('#main-content a[href="#/opportunities"]').first().click({ timeout: 5000 });
+      check(`R2 ${label}: "Open an existing saved decision" opens Saved Decisions`, await listShown(page), page.url());
+      check(`R2 ${label}: ...without reloading the page`, seen.documents === documents, `${seen.documents - documents} reloads`);
+      await page.goto("about:blank");
+      await page.goto(BETA + "#/dashboard", { waitUntil: "load" });
+      await page.waitForTimeout(3500);
+      check(`R2 ${label}: the Welcome screen is not forced again on the next visit`, !(await welcome(page)), page.url());
+      check(`R2 ${label}: nothing is written`, seen.writes.length === 0, seen.writes.join(" "));
+      await context.close();
+    }
+    {
+      const { context, page } = await visit("#/dashboard");
+      check(`R2 ${label}: a first visit to Home is still taken to the Welcome screen`, await welcome(page), page.url());
+      await context.close();
+    }
+    if (!device.isMobile) {
+      const { context, page } = await visit("#/beta-start");
+      await page.locator('.primary-nav a[data-route="opportunities"]').click({ timeout: 5000 });
+      check(`R2 ${label}: the Saved Decisions menu link opens the list from the Welcome screen`, await listShown(page), page.url());
+      await context.close();
+    }
+    {
+      const { context, page, seen } = await visit("#/opportunities", { signedIn: false });
+      check(`R3 ${label}: signed out, the direct link goes to sign-in and asks for no saved data`,
+        /production-auth\.html/.test(page.url()) && seen.data === 0, `${page.url()} data=${seen.data}`);
+      await context.close();
+    }
+  }
   // ---- B1: an old BUY that is not currently supported is never headlined as BUY (#1125) ----
   // Only the legacy BUY is served, so any BUY left on a page is that one. The Decision Receipt, the decision history
   // and the BUY/WATCH/VERIFY/PASS explanations keep the word: they are the unchanged record and the glossary.
@@ -302,7 +375,9 @@ try {
           const found = [];
           while (walker.nextNode()) {
             const text = walker.currentNode.data.replace(/\s+/g, " ").trim();
-            if (/\bBUY\b/.test(text.replace(/BUY\s*(?:\/|,)\s*WATCH/g, ""))) found.push(text.slice(0, 90));
+            // Allowed: the glossary, and the two statements of what was saved, both marked as history (audit T6).
+            if (/\bBUY\b/.test(text.replace(/BUY\s*(?:\/|,)\s*WATCH/g, "").replace(/Saved recommendation: BUY\. Shown as the recommendation saved at the time\./g, "")
+              .replace(/Saved BUY \(historical\)/g, ""))) found.push(text.slice(0, 90));
           }
           return found;
         });
