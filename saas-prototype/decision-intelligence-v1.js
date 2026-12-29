@@ -204,6 +204,7 @@
       shortCard: String(item?.title || item?.cardIdentity || item?.id || "Saved card"),
       cardIdentity: String(item?.cardIdentity || ""),
       recommendation: String(item?.recommendation || "UNKNOWN"),
+      recommendationLabel: window.FlipForgeTrustDisplay?.verdictLabel?.(item) || String(item?.recommendation || "UNKNOWN"),
       ask: safeNumber(item?.ask),
       supported: supportedValue,
       supportedAvailable,
@@ -237,7 +238,7 @@
   }
 
   function optionMarkup(selectedId) {
-    return state.rows.map(item => `<option value="${escapeHtml(item.id)}"${item.id === selectedId ? " selected" : ""}>${escapeHtml(item.shortCard)} · ${escapeHtml(item.recommendation)}</option>`).join("");
+    return state.rows.map(item => `<option value="${escapeHtml(item.id)}"${item.id === selectedId ? " selected" : ""}>${escapeHtml(item.shortCard)} · ${escapeHtml(item.recommendationLabel || item.recommendation)}</option>`).join("");
   }
 
   function comparePath(leftId, rightId) {
@@ -381,7 +382,7 @@
   function compareSide(row) {
     const gap = row.supportedAvailable ? row.supported - row.ask : 0;
     return `<article class="ff-di-compare-side">
-      <header><h3>${escapeHtml(row.shortCard)}</h3><span class="ff-di-decision">${escapeHtml(row.recommendation)}</span></header>
+      <header><h3>${escapeHtml(row.shortCard)}</h3><span class="ff-di-decision">${escapeHtml(row.recommendationLabel || row.recommendation)}</span></header>
       <div class="ff-di-compare-metrics">
         <div><span>Ask</span><strong>${money(row.ask)}</strong></div>
         <div><span>Supported</span><strong>${moneyOrUnavailable(row.supported, row.supportedAvailable)}</strong></div>
@@ -461,7 +462,7 @@
           <p>${escapeHtml(sourceCopy)}</p>
         </div>
         <aside class="ff-di-hero-state" aria-label="Selected saved opportunity summary">
-          <div class="ff-di-state-top"><span>Selected saved opportunity</span><strong>${escapeHtml(primary.recommendation)}</strong></div>
+          <div class="ff-di-state-top"><span>Selected saved opportunity</span><strong>${escapeHtml(primary.recommendationLabel || primary.recommendation)}</strong></div>
           <div class="ff-di-state-value"><div><span>Ask</span><strong>${money(primary.ask)}</strong></div><span class="ff-di-state-arrow" aria-hidden="true">→</span><div><span>Supported</span><strong>${moneyOrUnavailable(primary.supported, primary.supportedAvailable)}</strong></div></div>
           <div class="ff-di-state-meta"><span>${escapeHtml(primary.cardIdentity ? "Saved identity" : "Identity unavailable")}</span><span>${safeNumber(primary.evidence)} accepted sales</span><span>${primary.supportedAvailable ? `${gap >= 0 ? "+" : ""}${money(gap)} gap` : "Value withheld"}</span></div>
         </aside>

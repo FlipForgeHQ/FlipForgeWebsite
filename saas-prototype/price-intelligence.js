@@ -216,7 +216,7 @@
       ? "Price Intelligence was returned, but the response did not satisfy FlipForge's read-only safety contract. No threshold was displayed."
       : "The current backend response did not return governed Price Intelligence for this saved opportunity. No WATCH or BUY threshold was invented.";
     const signature = `UNAVAILABLE|${snapshot.reason}|${snapshot.currentRecommendation}`;
-    const current = refresh ? "PRICES NEED A REFRESH" : snapshot.currentRecommendation ? `CURRENT: ${snapshot.currentRecommendation}` : "UNAVAILABLE";
+    const current = refresh ? "PRICES NEED A REFRESH" : legacy && snapshot.currentRecommendation === "BUY" ? (window.FlipForgeTrustDisplay?.LEGACY_BUY_LABEL || "Legacy, not current") : snapshot.currentRecommendation ? `CURRENT: ${snapshot.currentRecommendation}` : "UNAVAILABLE";
     return {
       signature,
       markup: `<section class="panel price-intelligence-panel" data-price-intelligence-panel data-price-intelligence-signature="${escapeHtml(signature)}" aria-label="Counterfactual price intelligence">

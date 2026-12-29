@@ -329,6 +329,23 @@
     return unknowns;
   }
 
+  /** A BUY saved before current evidence rules is never headlined as BUY. The saved record is unchanged. */
+  function legacyBuy(model) {
+    return Boolean(model && model.legacy) && model.verdict === "BUY";
+  }
+
+  function shownVerdict(model) {
+    return legacyBuy(model) ? (window.FlipForgeTrustDisplay?.LEGACY_BUY_LABEL || "Legacy, not current") : model.verdict;
+  }
+
+  function verdictTone(model) {
+    return legacyBuy(model) ? "legacy" : model.verdict.toLowerCase();
+  }
+
+  function modelBadge(model) {
+    return `<span class="ffv3-verdict" data-verdict="${escapeHtml(verdictTone(model))}">${escapeHtml(shownVerdict(model))}</span>`;
+  }
+
   function verdictBadge(verdict) {
     return `<span class="ffv3-verdict" data-verdict="${escapeHtml(verdict.toLowerCase())}">${escapeHtml(verdict)}</span>`;
   }
@@ -378,9 +395,9 @@
 
   function ledgerRowMarkup(model, selected) {
     const supported = model.withheld ? model.withheldLabel : model.supportedCents === null ? NOT_ESTABLISHED : moneyFromCents(model.supportedCents, NOT_ESTABLISHED);
-    return `<li class="ffv3-row${selected ? " is-selected" : ""}" data-verdict="${escapeHtml(model.verdict.toLowerCase())}">
+    return `<li class="ffv3-row${selected ? " is-selected" : ""}" data-verdict="${escapeHtml(verdictTone(model))}">
       <button type="button" class="ffv3-row-button" data-ffv3-select="${escapeHtml(model.id)}" aria-pressed="${selected ? "true" : "false"}">
-        <span class="ffv3-row-head">${verdictBadge(model.verdict)}${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail">Profit protection</span>' : ""}<span class="ffv3-row-title">${escapeHtml(model.title)}</span></span>
+        <span class="ffv3-row-head">${modelBadge(model)}${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail">Profit protection</span>' : ""}<span class="ffv3-row-title">${escapeHtml(model.title)}</span></span>
         ${model.identity && model.identity !== model.title ? `<span class="ffv3-row-identity">${escapeHtml(model.identity)}</span>` : ""}
         <span class="ffv3-row-grid">
           <span><small>Ask</small><b>${escapeHtml(moneyFromCents(model.askCents, DASH))}</b></span>
@@ -412,7 +429,7 @@
       ? '<span class="ffv3-tag" data-tag="source">Saved decision</span>'
       : '<span class="ffv3-tag" data-tag="source">Saved evidence unavailable</span>';
     return `<section class="ffv3-dossier-verdict" data-ffv3-section="verdict">
-      <p class="ffv3-verdict-word" data-verdict="${escapeHtml(model.verdict.toLowerCase())}">${escapeHtml(model.verdict)}</p>
+      <p class="ffv3-verdict-word" data-verdict="${escapeHtml(verdictTone(model))}">${escapeHtml(shownVerdict(model))}</p>
       <div class="ffv3-verdict-line">${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail" data-ffv3-guardrail>Profit protection applied</span>' : ""}${sourceTag}${model.earlierRules ? '<span class="ffv3-tag" data-tag="earlier-rules" data-ffv3-earlier-rules>Decided under earlier rules</span>' : ""}</div>
       ${model.earlierRules && model.rulesDisclosure ? `<p class="ffv3-note" data-ffv3-rules-disclosure>${escapeHtml(model.rulesDisclosure)}</p>` : ""}
       <h2 class="ffv3-dossier-title">${escapeHtml(model.title)}</h2>
@@ -573,7 +590,7 @@
     const uncertainties = unknownsOf(model);
     const primary = uncertainties.length ? uncertainties[0] : null;
     return `<section class="ff-focus-body" aria-label="Decision summary">
-      <h3>Why ${escapeHtml(model.verdict)}?</h3>
+      <h3>${legacyBuy(model) ? "Why this result was saved" : `Why ${escapeHtml(model.verdict)}?`}</h3>
       <p class="ff-focus-reason">${escapeHtml(reason)}</p>
       ${primary && primary.key !== "capped" ? `<p class="ff-focus-caution"><b>${escapeHtml(primary.tag)}</b> · ${escapeHtml(primary.text)}</p>` : ""}
     </section>`;
@@ -677,7 +694,7 @@
   /* ⑨ Secondary analytics: server metrics and plain counts of the verdicts the server returned.
      No ranking, scoring, urgency, trend or "top opportunity". Always below the decision experience. */
   function analyticsMarkup(view) {
-    const counts = Object.fromEntries(VERDICTS.map(verdict => [verdict, view.models.filter(model => model.verdict === verdict).length]));
+    const counts = Object.fromEntries(VERDICTS.map(verdict => [verdict, view.models.filter(model => model.verdict === verdict && !legacyBuy(model)).length]));
     const other = view.models.length - VERDICTS.reduce((sum, verdict) => sum + counts[verdict], 0);
     const mix = VERDICTS.map(verdict => `<li data-verdict-count="${verdict.toLowerCase()}">${verdictBadge(verdict)}<b>${escapeHtml(integerText(counts[verdict]))}</b></li>`).join("")
       + (other > 0 ? `<li data-verdict-count="other"><span class="ffv3-verdict">Other</span><b>${escapeHtml(integerText(other))}</b></li>` : "");

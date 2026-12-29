@@ -574,6 +574,16 @@
     return result.payload.data;
   }
 
+  // What this search actually found out about sold prices, from the server's own refresh status. Never names a provider.
+  function noQualifiedSalesText() {
+    const refresh = state.data?.soldEvidenceRefresh;
+    const status = String(refresh?.status || "").toUpperCase();
+    const none = "No sale of this exact card has passed FlipForge's evidence checks yet, so FlipForge won't guess a value from asking prices.";
+    if (refresh?.inProgress === true) return "FlipForge is still checking recent sales of this exact card.";
+    if (status === "PROVIDER_UNAVAILABLE") return "FlipForge couldn't check recent sales just now, so no value is shown. It won't guess one from asking prices.";
+    return refresh?.attempted === true ? `FlipForge checked recent sales. ${none}` : none;
+  }
+
   function hasExplicitCardNumber(query) {
     const value = String(query || "");
     return /#\s*[A-Za-z0-9][A-Za-z0-9.-]*/.test(value)
@@ -1129,6 +1139,9 @@
           : "FlipForge couldn't confirm this evaluation";
       body = "We couldn't confirm whether this evaluation finished. If it did, it is in your saved decisions. Trying again is safe: it returns the same decision and will not create a duplicate or use another evaluation.";
       actions = link("#/opportunities", "Open saved decisions");
+    } else if (code === "CARD_NUMBER_CONFIRMATION_REQUIRED") {
+      title = "Which one is the card number?";
+      body = String(error?.message || "Add # in front of the card number and try again. No evaluation was used.");
     } else {
       title = "The evaluation couldn't be completed";
       body = `${error?.message || "FlipForge could not complete this evaluation."} Nothing was saved. You can try again.`;
@@ -1139,6 +1152,9 @@
 
   function errorPanel() {
     if (!state.error) return "";
+    if (state.error.code === "CARD_NUMBER_CONFIRMATION_REQUIRED") {
+      return `<section class="panel staging-error" role="alert" data-card-number-confirmation><div class="panel-body"><strong>Which one is the card number?</strong><p>${escapeHtml(state.error.message)}</p></div></section>`;
+    }
     const guidance = state.error.status === 401
       ? "Sign in with an invited private-beta account."
       : state.error.status === 403
@@ -1415,7 +1431,7 @@
       ? `<div><span>Matched exact sold context</span><strong>${escapeHtml(soldSaleCount)} ${soldSaleCount === 1 ? "sale" : "sales"}</strong><small>${moneyFromCents(evidence.trustedEvidenceValueCents)} median context</small></div>`
       : soldSaleCount > 0
         ? `<div class="customer-discovery-no-sold-data" data-sold-evidence-state="below-threshold"><span>Sold-price evidence</span><strong>${escapeHtml(saleWord(soldSaleCount))} · not enough yet</strong><small>${escapeHtml(saleWord(soldSaleCount))} of this exact card passed FlipForge's evidence checks. That's below the minimum it needs, so no value is shown.</small>${requestControl}</div>`
-        : `<div class="customer-discovery-no-sold-data" data-sold-evidence-state="none"><span>Sold-price evidence</span><strong>No qualified sales yet</strong><small>No sale of this exact card has passed FlipForge's evidence checks. The beta isn't using outside sold-price data yet, so FlipForge won't guess a value from asking prices.</small>${requestControl}</div>`;
+        : `<div class="customer-discovery-no-sold-data" data-sold-evidence-state="none"><span>Sold-price evidence</span><strong>No qualified sales yet</strong><small>${escapeHtml(noQualifiedSalesText())}</small>${requestControl}</div>`;
     const blockReason = item.evaluationBlockReason || "Exact listing identity is required before evaluation.";
     const boundary = identityReview
       ? `<div class="boundary-note"><strong>Not an exact candidate:</strong> ${escapeHtml(blockReason)} It is separated from the ranked exact matches and cannot be sent to Smart Opportunity.</div>`

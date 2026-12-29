@@ -74,7 +74,9 @@
   }
 
   function decisionValue(root) {
-    const raw = text(root.querySelector(".ff-di-v2-decision"));
+    // The headline may read "Legacy, not current"; the saved verdict is kept on the node.
+    const node = root.querySelector(".ff-di-v2-decision");
+    const raw = node?.dataset?.ffSavedVerdict || text(node);
     const decision = raw.toUpperCase().replace(/^SAVED\s+/, "").trim();
     return Object.prototype.hasOwnProperty.call(VERDICTS, decision) ? decision : "UNKNOWN";
   }
@@ -231,7 +233,12 @@
   function stackMarkup(decision, model) {
     // A legacy result (saved before current evidence rules) keeps its saved recommendation visible as historical and
     // never gets current-support copy such as "Buy looks supported".
-    const verdict = model.legacy
+    // #1125: a legacy BUY is not headlined as BUY at all.
+    const legacyBuy = model.legacy && decision === "BUY";
+    const shownDecision = legacyBuy ? (window.FlipForgeTrustDisplay?.LEGACY_BUY_LABEL || "Legacy, not current") : decision;
+    const verdict = legacyBuy
+      ? { title: shownDecision, reason: window.FlipForgeTrustDisplay?.LEGACY_BUY_MEANING || "It is not presented as currently supported." }
+      : model.legacy
       ? { title: "Saved " + decision + " (historical)", reason: window.FlipForgeTrustDisplay?.LEGACY_HISTORICAL || "It is not presented as currently supported." }
       : (VERDICTS[decision] || VERDICTS.UNKNOWN);
     const reason = model.legacy ? verdict.reason : (model.reason || verdict.reason);
@@ -241,12 +248,12 @@
           '<span class="ff-cdi-kicker">FLIPFORGE SAYS</span>' +
           '<h2>' + escapeHtml(verdict.title) + '</h2>' +
           '<p>' + escapeHtml(reason) + '</p>' +
-          '<div class="ff-cdi-meta"><span>' + escapeHtml(decision) + '</span><span>Decision engine · Smart Opportunity</span></div>' +
+          '<div class="ff-cdi-meta"><span>' + escapeHtml(shownDecision) + '</span><span>Decision engine · Smart Opportunity</span></div>' +
         '</div>' +
         '<div class="ff-cdi-card-id"><span>Card under review</span><strong>' + escapeHtml(displayCardTitle(model.identity)) + '</strong></div>' +
       '</header>' +
       '<div class="ff-cdi-start">' +
-        '<button class="ff-cdi-start-button" type="button" data-ff-cdi-start><strong>See why FlipForge said ' + escapeHtml(decision) + '</strong></button>' +
+        '<button class="ff-cdi-start-button" type="button" data-ff-cdi-start><strong>' + (legacyBuy ? "See how this result was saved" : 'See why FlipForge said ' + escapeHtml(decision)) + '</strong></button>' +
         '<small>Watch the 4 checks assemble · about 3 seconds</small>' +
       '</div>' +
       '<div class="ff-cdi-reasoning" data-ff-cdi-reasoning hidden>' +

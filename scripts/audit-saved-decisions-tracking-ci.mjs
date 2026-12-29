@@ -253,6 +253,72 @@ try {
     check(`${label} tracking: no page errors`, errors.length === 0, errors.join(" | "));
     await context.close();
   }
+  // ---- M1: menu links and "Open saved decision" really open, with nothing on top of them (#1125) ----
+  // 2026-12-29: in a zoomed-in window the "Guide me" launcher sat over the Saved Decisions menu link.
+  for (const [label, device] of [["desktop", null], ["laptop", { viewport: { width: 1280, height: 640 } }],
+    ["zoomed in", { viewport: { width: 1000, height: 560 }, deviceScaleFactor: 2.5 }]]) {
+    const { context, page } = await open(BETA, "opportunities", { device });
+    const covered = await page.evaluate(() => {
+      if (!document.querySelector(".ff-guide-launcher")) return ["launcher not shown"];
+      const bad = [];
+      for (const link of document.querySelectorAll(".primary-nav a[data-route]")) {
+        if (!link.getClientRects().length) continue;
+        for (const block of ["nearest", "center", "end"]) {
+          link.scrollIntoView({ block });
+          const box = link.getBoundingClientRect();
+          for (const y of [box.top + 5, box.top + box.height / 2, box.bottom - 5]) {
+            for (const x of [box.left + 30, box.left + box.width / 2, box.right - 12]) {
+              const top = document.elementFromPoint(x, y);
+              if (!top || !link.contains(top)) bad.push(`${link.dataset.route}: ${top ? top.className || top.tagName : "outside the window"}`);
+            }
+          }
+        }
+      }
+      return [...new Set(bad)];
+    });
+    check(`M1 ${label}: nothing covers a menu link`, covered.length === 0, covered.join(", "));
+    await page.locator('tr[data-customer-opportunity="qa-sd-known"] a.ff-ux-open-saved').click({ timeout: 5000 });
+    await page.waitForFunction(() => /Your Card Decision/i.test(document.querySelector("#main-content h1")?.innerText || ""), null, { timeout: 15000 }).catch(() => {});
+    check(`M1 ${label}: "Open saved decision" opens that card`, /#\/opportunities\/qa-sd-known$/.test(page.url())
+      && await page.locator('#main-content [data-ff-card-id="qa-sd-known"]').count() > 0, page.url());
+    await page.locator('.primary-nav a[data-route="opportunities"]').click({ timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll("#main-content tr[data-customer-opportunity]").length > 0, null, { timeout: 15000 }).catch(() => {});
+    check(`M1 ${label}: the Saved Decisions menu link returns to the list`, /#\/opportunities$/.test(page.url())
+      && await page.locator("#main-content tr[data-customer-opportunity]").count() === IDS.length, page.url());
+    await context.close();
+  }
+  // ---- B1: an old BUY that is not currently supported is never headlined as BUY (#1125) ----
+  // Only the legacy BUY is served, so any BUY left on a page is that one. The Decision Receipt, the decision history
+  // and the BUY/WATCH/VERIFY/PASS explanations keep the word: they are the unchanged record and the glossary.
+  {
+    const all = IDS.splice(0, IDS.length, "qa-sd-legacy");
+    for (const [app, base] of [["beta", BETA], ["customer app", CUSTOMER]]) {
+      for (const route of ["dashboard", "opportunities", "opportunities/qa-sd-legacy", "tracking", "tracking/qa-sd-legacy", "decision-intelligence", "compare", "evidence/qa-sd-legacy"]) {
+        const { context, page } = await open(base, route, { wait: 5500 });
+        const left = await page.evaluate(() => {
+          const copy = document.querySelector("#main-content").cloneNode(true);
+          copy.querySelectorAll("[data-ff-decision-key],[data-ff-ux-receipt-panel],[data-ff-decision-receipt],.customer-decision-timeline-panel,[data-ff-disclosure],script,style").forEach(node => node.remove());
+          const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+          const found = [];
+          while (walker.nextNode()) {
+            const text = walker.currentNode.data.replace(/\s+/g, " ").trim();
+            if (/\bBUY\b/.test(text.replace(/BUY\s*(?:\/|,)\s*WATCH/g, ""))) found.push(text.slice(0, 90));
+          }
+          return found;
+        });
+        check(`B1 ${app} ${route}: old BUY not shown as BUY`, left.length === 0, left.join(" | "));
+        if (route === "opportunities" || route === "opportunities/qa-sd-legacy") {
+          check(`B1 ${app} ${route}: shows "Legacy, not current"`, await page.locator("#main-content [data-ff-legacy-buy]").count() > 0);
+        }
+        await context.close();
+      }
+    }
+    IDS.splice(0, IDS.length, ...all);
+    const { context, page } = await open(BETA, "opportunities");
+    const known = await page.locator('tr[data-customer-opportunity="qa-sd-known"] .staging-status').first().innerText();
+    check("B1 a current BUY still shows BUY", known.trim() === "BUY", known);
+    await context.close();
+  }
 } catch (error) {
   failures.push(`audit did not complete: ${String(error.message || error).split("\n")[0]}`);
 } finally {
