@@ -1122,6 +1122,9 @@
           : "FlipForge couldn't confirm this evaluation";
       body = "We couldn't confirm whether this evaluation finished. If it did, it is in your saved decisions. Trying again is safe: it returns the same decision and will not create a duplicate or use another evaluation.";
       actions = link("#/opportunities", "Open saved decisions");
+    } else if (code === "CARD_NUMBER_CONFIRMATION_REQUIRED") {
+      title = "Which one is the card number?";
+      body = String(error?.message || "Add # in front of the card number and try again. No evaluation was used.");
     } else {
       title = "The evaluation couldn't be completed";
       body = `${error?.message || "FlipForge could not complete this evaluation."} Nothing was saved. You can try again.`;
@@ -1132,6 +1135,9 @@
 
   function errorPanel() {
     if (!state.error) return "";
+    if (state.error.code === "CARD_NUMBER_CONFIRMATION_REQUIRED") {
+      return `<section class="panel staging-error" role="alert" data-card-number-confirmation><div class="panel-body"><strong>Which one is the card number?</strong><p>${escapeHtml(state.error.message)}</p></div></section>`;
+    }
     const guidance = state.error.status === 401
       ? "Sign in with an invited private-beta account."
       : state.error.status === 403
