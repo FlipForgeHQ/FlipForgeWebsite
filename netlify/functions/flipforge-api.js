@@ -200,6 +200,14 @@ function upstreamRejectionEnvelope(status, payload, correlationId) {
     );
   }
 
+  if (status === 400 && upstreamCode === "CARD_NUMBER_CONFIRMATION_REQUIRED") {
+    return errorEnvelope(
+      "CARD_NUMBER_CONFIRMATION_REQUIRED",
+      "FlipForge can't tell which number is the card number. Add # in front of it, for example #150, and try again. No evaluation was used.",
+      correlationId
+    );
+  }
+
   if (status === 429 && upstreamCode === "EVALUATION_LIMIT_REACHED") {
     // Scope-neutral: the same code is returned for a monthly plan limit and for the Private Beta lifetime allowance,
     // which never resets. The browser names the allowance from GET /api/v1/entitlements.
