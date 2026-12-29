@@ -41,3 +41,19 @@
     intro.append(note);
   }
 })();
+
+;(function resumeBeta(){
+  const key='ff.beta.handoff.v1';
+  try{
+    const raw=sessionStorage.getItem(key);
+    if(!raw)return;
+    sessionStorage.removeItem(key);
+    const draft=JSON.parse(raw);
+    const age=Date.now()-draft.time;
+    if(!Number.isFinite(age)||age<0||age>120000||draft.goal!==new URLSearchParams(location.search).get('goal'))return;
+    const form=document.querySelector('[data-beta-application-form]');
+    const email=form?.querySelector('#email'),use=form?.querySelector('#use-case');
+    if(email&&!email.value&&typeof draft.email==='string')email.value=draft.email.slice(0,254);
+    if(use&&!use.value&&typeof draft.card==='string'&&draft.card.trim())use.value='I would like to evaluate '+draft.card.slice(0,220);
+  }catch{ /* The standard form remains usable without prefill. */ }
+})();

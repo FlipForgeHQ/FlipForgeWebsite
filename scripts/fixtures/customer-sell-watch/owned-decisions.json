@@ -1,0 +1,53 @@
+{
+  "sell": {
+    "version": "owned-card-decision-v1",
+    "paidCents": 121500,
+    "taxesIncluded": false,
+    "acquisitionDecisionAffected": false,
+    "transactionAuthority": false,
+    "valueAsOf": "2026-12-23T15:00:00Z",
+    "costSource": "FLIPFORGE_STANDARD_RESERVE",
+    "decision": "SELL",
+    "reasonCode": "PROFIT_PRICE_FALLING",
+    "valueCents": 170000,
+    "keepCents": 144000,
+    "gainCents": 22500,
+    "priceDirection": "FALLING",
+    "priceChangePercent": -8,
+    "reason": "At today's value of $1,700.00 you would keep about $1,440.00 after selling costs, $225.00 more than you paid. Recent sales are falling, so that profit may shrink."
+  },
+  "hold": {
+    "version": "owned-card-decision-v1",
+    "paidCents": 121500,
+    "taxesIncluded": false,
+    "acquisitionDecisionAffected": false,
+    "transactionAuthority": false,
+    "valueAsOf": "2026-12-23T15:00:00Z",
+    "costSource": "CUSTOMER_MARKETPLACE",
+    "decision": "HOLD",
+    "reasonCode": "LOSS_PRICE_STEADY",
+    "valueCents": 130000,
+    "keepCents": 110000,
+    "gainCents": -11500,
+    "priceDirection": "STEADY",
+    "priceChangePercent": 0,
+    "reason": "At today's value of $1,300.00 you would keep about $1,100.00 after selling costs, $115.00 less than you paid. Recent sales are steady, so there is no rush to take a loss."
+  },
+  "verify": {
+    "version": "owned-card-decision-v1",
+    "paidCents": 121500,
+    "taxesIncluded": false,
+    "acquisitionDecisionAffected": false,
+    "transactionAuthority": false,
+    "valueAsOf": null,
+    "costSource": null,
+    "decision": "VERIFY",
+    "reasonCode": "VALUE_NEEDED",
+    "valueCents": null,
+    "keepCents": null,
+    "gainCents": null,
+    "priceDirection": "UNKNOWN",
+    "priceChangePercent": null,
+    "reason": "There are not enough recent sales of this exact card to say. Evaluate the card again to check for new ones."
+  }
+}

@@ -37,6 +37,7 @@ const checks = [
   ["the saved decision owner renders the saved-vs-current hero badge and decision boundary", owner.includes("window.FlipForgePriceIntelligence?.savedDecisionReconciliation?.(state.detail?.data)") && owner.includes("${heroDecisionBadge(item, reconciliation)}") && owner.includes("reconciliation.heroBadge") && owner.includes("reconciliation ? reconciliation.boundaryHeading") && owner.includes("reconciliation ? reconciliation.boundaryText")],
   ["price intelligence never writes into the saved decision owner's markup", !js.includes("reconcileHistoricalDisplay") && !/customer-hero-title|customer-decision-boundary|\.textContent\s*=|setAttribute\(/.test(js)],
   ["the Private Beta gets no fetch wrapper or page observer (no panel there)", betaGate > 0 && js.indexOf("window.fetch = ") > betaGate && js.indexOf("new MutationObserver") > betaGate && js.indexOf("window.FlipForgePriceIntelligence = ") < betaGate],
+  ["old live prices ask for a new evaluation instead of showing a verdict", js.includes('"LIVE_PRICES_NEED_REFRESH"') && js.includes("PRICES NEED A REFRESH") && js.includes("Evaluate the card again to see which prices would change it")],
   ["panel has an accessibility label", js.includes('aria-label="Counterfactual price intelligence"')],
   ["responsive price grid exists", css.includes("@media (max-width: 760px)") && css.includes("grid-template-columns: 1fr")]
 ];

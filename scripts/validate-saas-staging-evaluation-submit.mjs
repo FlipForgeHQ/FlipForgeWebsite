@@ -87,17 +87,28 @@ check("064 evaluation CSS has focus treatment", files.css.includes(".staging-fie
 check("065 evaluation CSS respects reduced motion", files.css.includes("prefers-reduced-motion"));
 
 function makeForm(values) {
-  return {
+  const form = {
     values: { ...values },
     handler: null,
+    changeHandler: null,
+    elements: Object.fromEntries(Object.keys(values).map(name => [name, {
+      get value() { return form.values[name]; },
+      set value(next) { form.values[name] = next; }
+    }])),
     addEventListener(type, handler) {
       if (type === "submit") this.handler = handler;
+      if (type === "change") this.changeHandler = handler;
+    },
+    change(name, value) {
+      this.values[name] = value;
+      this.changeHandler({ target: { name } });
     },
     submit() {
       if (!this.handler) throw new Error("Submit handler was not bound.");
       this.handler({ preventDefault() {} });
     }
   };
+  return form;
 }
 
 function makeMain(form) {
@@ -369,6 +380,46 @@ check("098 pending evaluation responses are owned by a submission generation",
     && files.adapter.includes("if (submissionGeneration === state.submissionGeneration) {"));
 check("099 reevaluation card switch and reset retire earlier submissions",
   (files.adapter.match(/state.submissionGeneration \+= 1;/g) || []).length >= 3);
+
+// Launch readiness, Dec 27, 2026: $5.99 shipping from one card carried over to the next and changed its verdict.
+const evaluated = () => createRuntime({
+  fetchImpl: async (_url, options) => jsonResponse(evaluationEnvelope(options.headers["X-Correlation-Id"], options.headers["Idempotency-Key"]))
+});
+const carry = evaluated();
+carry.window.FlipForgeStagingEvaluationAdapter.render(carry.main);
+carry.form.change("externalListingId", "999999999999");
+check("100 before any evaluation, changing the listing number clears nothing", carry.form.values.shipping === "8.50" && carry.form.values.itemPrice === "525.25");
+carry.form.values.externalListingId = "123456789012";
+carry.form.submit();
+await settle();
+carry.form.change("externalListingId", "123456789012");
+check("101 the same listing keeps its details for a correction", carry.form.values.shipping === "8.50" && carry.form.values.tax === "42.02");
+carry.form.values.itemPrice = "240.00";
+carry.form.change("externalListingId", "222222222222");
+check("102 a different listing drops the previous shipping, fees, link, seller and format",
+  ["shipping", "tax", "buyerPremium", "listingUrl", "seller", "listingFormat"].every(name => carry.form.values[name] === ""));
+check("103 a value the customer already changed is kept, and so are the card and marketplace",
+  carry.form.values.itemPrice === "240.00" && carry.form.values.cardIdentity.includes("Ohtani") && carry.form.values.marketplace === "EBAY");
+carry.form.values.shipping = "8.50";
+carry.form.change("externalListingId", "333333333333");
+check("104 costs entered for the new listing are not cleared again", carry.form.values.shipping === "8.50");
+const samePrice = evaluated();
+samePrice.window.FlipForgeStagingEvaluationAdapter.render(samePrice.main);
+samePrice.form.submit();
+await settle();
+samePrice.form.change("externalListingId", "444444444444");
+check("105 an untouched price is cleared, so the old price is never submitted for a new listing", samePrice.form.values.itemPrice === "");
+const fresh = evaluated();
+fresh.window.FlipForgeStagingEvaluationAdapter.render(fresh.main);
+fresh.form.submit();
+await settle();
+fresh.window.FlipForgeStagingEvaluationAdapter.reset();
+fresh.form.change("externalListingId", "555555555555");
+check("106 after a reset, costs typed before the new listing number are kept even when they match the old ones",
+  fresh.form.values.shipping === "8.50" && fresh.form.values.itemPrice === "525.25");
+check("107 every fresh draft also forgets the previous listing",
+  (files.adapter.match(/state\.draft = defaultDraft\(\);\n\s+state\.evaluatedDraft = null;/g) || []).length === 3
+    && (files.adapter.match(/state\.draft = defaultDraft\(\);/g) || []).length === 3);
 
 const failures = results.filter(result => !result.passed);
 console.log("SaaSStagingEvaluationSubmitValidation");

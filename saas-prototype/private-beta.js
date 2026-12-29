@@ -287,6 +287,7 @@
             <a class="button button-primary" href="#/discover" data-private-beta-start>Evaluate my first card</a>
             <a class="private-beta-v3-manual" href="#/evaluate">Enter a listing manually</a>
             <a class="private-beta-v3-manual ff-ux-returning-action" href="#/opportunities">Open an existing saved decision</a>
+            <a class="private-beta-v3-manual ff-ux-returning-action" href="#/forge-heat">Find deals in saved cards · Forge Heat access required</a>
           </div>
           <p class="private-beta-v3-slogan">Before you buy. Know Why.</p>
         </div>

@@ -147,6 +147,10 @@
     // {available: false, status: "LEGACY_NOT_CURRENTLY_SUPPORTED"} and nothing is calculated here.
     const legacyUnavailable = raw && typeof raw === "object" && raw.available === false
       && String(raw.status || "").toUpperCase() === "LEGACY_NOT_CURRENTLY_SUPPORTED";
+    // Live prices are not kept: after 24 hours the API returns no price scenario and asks for a new evaluation.
+    const refreshNeeded = raw && typeof raw === "object" && raw.available === false
+      && String(raw.status || "").toUpperCase() === "LIVE_PRICES_NEED_REFRESH";
+    if (refreshNeeded) return unavailableSnapshot(opportunity, "LIVE_PRICES_NEED_REFRESH");
     return (legacyUnavailable ? unavailableSnapshot(opportunity, "LEGACY_NOT_CURRENTLY_SUPPORTED") : null)
       || normalizePriceIntelligence(opportunity, raw)
       || unavailableSnapshot(
@@ -203,13 +207,16 @@
   function buildUnavailablePanel(snapshot) {
     const safetyRejected = snapshot.reason === "SAFETY_CONTRACT_NOT_SATISFIED";
     const legacy = snapshot.reason === "LEGACY_NOT_CURRENTLY_SUPPORTED";
-    const explanation = legacy
+    const refresh = snapshot.reason === "LIVE_PRICES_NEED_REFRESH";
+    const explanation = refresh
+      ? "The prices behind this decision are more than a day old. Evaluate the card again to see which prices would change it. Your saved decision has not changed."
+      : legacy
       ? "Price thresholds are not shown for a result saved before current evidence rules. Its value is not presented as currently supported."
       : safetyRejected
       ? "Price Intelligence was returned, but the response did not satisfy FlipForge's read-only safety contract. No threshold was displayed."
       : "The current backend response did not return governed Price Intelligence for this saved opportunity. No WATCH or BUY threshold was invented.";
     const signature = `UNAVAILABLE|${snapshot.reason}|${snapshot.currentRecommendation}`;
-    const current = snapshot.currentRecommendation ? `CURRENT: ${snapshot.currentRecommendation}` : "UNAVAILABLE";
+    const current = refresh ? "PRICES NEED A REFRESH" : snapshot.currentRecommendation ? `CURRENT: ${snapshot.currentRecommendation}` : "UNAVAILABLE";
     return {
       signature,
       markup: `<section class="panel price-intelligence-panel" data-price-intelligence-panel data-price-intelligence-signature="${escapeHtml(signature)}" aria-label="Counterfactual price intelligence">
@@ -222,7 +229,7 @@
           <span class="staging-status staging-status-neutral price-intelligence-status">${escapeHtml(current)}</span>
         </header>
         <div class="panel-body">
-          <p class="price-intelligence-unavailable">Price thresholds remain unavailable until the authoritative backend returns a valid read-only counterfactual result.</p>
+          <p class="price-intelligence-unavailable">${refresh ? "No price thresholds are shown until you evaluate this card again." : "Price thresholds remain unavailable until the authoritative backend returns a valid read-only counterfactual result."}</p>
           <p class="price-intelligence-boundary"><strong>Authority boundary:</strong> The browser does not calculate, infer, or repair missing BUY/WATCH/VERIFY/PASS intelligence.</p>
         </div>
       </section>`

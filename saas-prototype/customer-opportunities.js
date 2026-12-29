@@ -365,6 +365,14 @@
   // 0-100 for the stack's visual; an unavailable score draws as 0 (the row still reads "Unavailable").
   function boundedScore(value) { const n = Number(value); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; }
   // Plain-English reason and next step for the saved verdict (shown in the evidence passport). Wording only.
+  function savedPriceNote(decision, legacy, withheld, ask, limit) {
+    if (legacy || withheld || !["PASS", "WATCH"].includes(decision)
+        || !Number.isSafeInteger(limit) || limit <= 0 || !Number.isFinite(ask) || ask <= 0) return "";
+    const cents = Math.round(ask * 100);
+    if (!Number.isSafeInteger(cents) || cents <= limit) return "";
+    return `The saved ask was ${moneyExact((cents - limit) / 100)} above Max Buy. Track this card and re-evaluate if the all-in price falls to ${moneyExact(limit / 100)} or less. Evidence and risk still matter.`;
+  }
+
   function decisionNextCopy(decision, legacy, facts) {
     if (legacy) return { reason: `Saved recommendation: ${decision}. It is not presented as currently supported.`, next: "Evaluate the card again for a result under current evidence rules." };
     if (decision === "BUY") return { reason: "FlipForge found enough support for a BUY decision at the evaluated price.", next: "Review the exact evidence and risk before taking any action outside FlipForge." };
@@ -540,6 +548,8 @@
     const maxBuyText = maxBuyCents !== null && maxBuyCents > 0 ? (trust()?.centsText ? trust().centsText(maxBuyCents) : moneyFromCents(maxBuyCents)) : "";
     const copy = decisionNextCopy(decision, isLegacy, { atDecision, evidenceReady, serverText: [item.statusMessage, item.authorityBoundary, item.changeSummary].join(" ") });
     if (passReason && !isLegacy) copy.reason = passReason;
+    const priceNote = savedPriceNote(decision, isLegacy, valuesWithheld, item.ask, maxBuyCents);
+    if (priceNote) copy.next = priceNote;
     const id = encodeURIComponent(item.id);
     const heroSection = `<section class="panel customer-intelligence-hero" data-ff-card-id="${escapeHtml(String(item.id || ""))}"><div class="panel-body"><div class="customer-hero-copy"><span class="eyebrow">${escapeHtml(item.platform || "Saved marketplace record")}</span><div class="customer-hero-title">${heroDecisionBadge(item, reconciliation)}<h2>${escapeHtml(title)}</h2></div><p class="ff-decision-meaning">${escapeHtml(meaning)}</p><div class="ff-risk-summary"><span>Decision risk</span><strong>${escapeHtml(risk.label)}</strong>${risk.score ? `<small>${escapeHtml(risk.score)} saved decision risk</small>` : ""}</div>${display.identity ? `<p>${escapeHtml(display.identity)}</p>` : ""}${legacy}<div class="customer-tracked-state"><span class="check-mark ok">✓</span><span><strong>Decision saved</strong><small>${escapeHtml(savedText)}</small></span></div></div><div class="customer-value-summary"><span>Ask when evaluated</span><strong>${askText}</strong><span>Supported value</span>${supportedMarkup}${maxBuyMarkup}${trust() ? trust().legacySavedValuesMarkup(item) : ""}<div class="customer-supported-value-note" data-supported-value-note="true"><strong>How to read supported value</strong><span>This is the value supported by accepted evidence in the saved evaluation. It is not a guaranteed sale price or an instruction to buy.</span></div></div></div></section>`;
     // A BUY whose exact-card check is not on record as confirmed carries its disclosure directly under the result.
