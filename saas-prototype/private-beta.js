@@ -7,6 +7,8 @@
   const ONBOARDING_KEY = "flipforge.privateBeta.onboarding.v1";
   const ONBOARDING_VALUE = "complete";
   const FEEDBACK_ENDPOINT = "/api/beta/feedback";
+  // Pages about the customer's existing records or account (#1125). Every other first visit still starts with the guide.
+  const RETURNING_ROUTES = new Set(["opportunities", "tracking", "evidence", "compare", "alerts", "portfolio", "account"]);
   let firstRunNavigationHandled = false;
   // A feedback draft handed over by another screen (for example "Request evidence for
   // this card" in Discover). Held only in memory for this page session, applied to the
@@ -680,9 +682,9 @@
     }
     const route = routeName();
     if (route === "staging" || route === "staging-evaluate") return;
-    if (route !== "dashboard") {
-      // The customer asked for a specific page (Saved Decisions, one saved card, a bookmark). Only Home, the default
-      // page, starts with the guide. Which pages a customer may open is still decided by sign-in and the server.
+    if (RETURNING_ROUTES.has(route)) {
+      // These pages show what the customer already has, so asking for one means they are returning: never replace it
+      // with the guide. Which records they may open is still decided by sign-in and the server.
       firstRunNavigationHandled = true;
       return;
     }
