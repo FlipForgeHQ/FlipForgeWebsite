@@ -7,6 +7,8 @@
   const ONBOARDING_KEY = "flipforge.privateBeta.onboarding.v1";
   const ONBOARDING_VALUE = "complete";
   const FEEDBACK_ENDPOINT = "/api/beta/feedback";
+  // Pages about the customer's existing records or account (#1125). Every other first visit still starts with the guide.
+  const RETURNING_ROUTES = new Set(["opportunities", "tracking", "evidence", "compare", "alerts", "portfolio", "account"]);
   let firstRunNavigationHandled = false;
   // A feedback draft handed over by another screen (for example "Request evidence for
   // this card" in Discover). Held only in memory for this page session, applied to the
@@ -520,7 +522,10 @@
       render();
     });
 
-    document.querySelector("[data-private-beta-start]")?.addEventListener("click", completePreference);
+    // Choosing any way in, including "Open an existing saved decision", means the guide has been seen.
+    document.querySelectorAll("[data-private-beta-start], .ff-ux-returning-action").forEach(link => {
+      link.addEventListener("click", completePreference);
+    });
 
     document.querySelector("[data-private-beta-feedback-link]")?.addEventListener("click", () => {
       scrollToFeedback();
@@ -677,6 +682,12 @@
     }
     const route = routeName();
     if (route === "staging" || route === "staging-evaluate") return;
+    if (RETURNING_ROUTES.has(route)) {
+      // These pages show what the customer already has, so asking for one means they are returning: never replace it
+      // with the guide. Which records they may open is still decided by sign-in and the server.
+      firstRunNavigationHandled = true;
+      return;
+    }
     const session = identitySnapshot();
     syncShell(session);
     if (session.authenticated && session.membershipActive) {
