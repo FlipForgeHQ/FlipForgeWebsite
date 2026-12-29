@@ -15,9 +15,6 @@
   position:relative;
   font-weight:800;
 }
-.primary-nav > a.ff-core-nav[data-route="discover"]{
-  border-color:rgba(216,180,71,.34);
-}
 .ff-advanced-nav{
   margin-top:8px;
   border-top:1px solid rgba(255,255,255,.07);
