@@ -24,9 +24,6 @@ body .ff-serial-refinement{
 .ff-serial-head select:focus-visible,.ff-serial-fields input:focus-visible{
   outline:2px solid var(--gold,#d4af37);outline-offset:3px
 }
-body[data-ff-surface="customer"] .primary-nav>a[data-route="discover"][data-ff-customer-core]{
-  border:1px solid rgba(212,175,55,.62);background:rgba(212,175,55,.09);font-weight:700
-}
 body[data-ff-surface="customer"] .ff-beta-simple-steps{grid-template-columns:repeat(4,minmax(0,1fr))}
 body[data-ff-surface="customer"] .ff-beta-simple-loop{padding:18px;margin-top:16px;gap:12px}
 body[data-ff-surface="customer"] .ff-beta-simple-steps>div{padding:10px}

@@ -101,8 +101,8 @@
 .customer-hero-title h2 {
   margin: 0;
   min-width: 0;
-  font-size: clamp(1.5rem, 3vw, 2.35rem);
-  line-height: 1.08;
+  font-size: clamp(1.3rem, 2vw, 1.75rem);
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 

@@ -42,6 +42,16 @@ body[data-ff-surface="customer"] .primary-nav > a[data-ff-customer-core] {
   line-height: 1.2;
 }
 
+/* Desktop: compact rows with the label centred beside its icon, so more of the menu fits without scrolling.
+ * Phones keep the taller touch rows above. */
+@media (min-width: 761px) {
+  html:not(.ff-full-customer-app) body[data-ff-surface="customer"] .primary-nav > a[data-ff-customer-core] {
+    min-height: 44px;
+    padding: 6px 12px;
+    row-gap: 0;
+  }
+}
+
 /* Mobile account shortcut is owned by the shell, not a second route manifest. */
 body[data-ff-surface="customer"] .primary-nav > a.ff-mobile-account-nav {
   box-sizing: border-box;
