@@ -516,6 +516,33 @@
     </header>`;
   }
 
+  // Use only server-ranked results in the current account. Never infer a fresh BUY.
+  function savedDeals(data) {
+    if (data.locked !== false || data.access?.allowed !== true || !maxBuyRanking(data)) return "";
+    const seen = new Set();
+    const rows = [...data.top5, ...data.hiddenGems, ...data.highestEdge].filter(item => {
+      if (!hasMaxBuy(item) || !Number.isSafeInteger(item.allInAskCents) || item.allInAskCents <= 0
+          || item.allInAskCents >= item.maximumBuyPriceCents || seen.has(item.opportunityId)
+          || item.ranked === false || item.heatAvailable === false) return false;
+      seen.add(item.opportunityId);
+      return true;
+    });
+    const list = rows.map(item => {
+      const id = encodeURIComponent(item.opportunityId);
+      return `<li><div><strong>${escapeHtml(item.cardIdentity)}</strong>
+        <small>${escapeHtml(item.recommendation)} · Saved all-in ask ${moneyCents(item.allInAskCents)} · Max Buy ${moneyCents(item.maximumBuyPriceCents)}</small>
+        <strong>${moneyCents(item.maximumBuyPriceCents - item.allInAskCents)} below the limit when evaluated</strong></div>
+        <div class="forge-heat-near-actions"><a class="button button-secondary" href="#/opportunities/${id}">View decision</a>
+        <a class="button button-secondary" href="#/evaluate/${id}">Re-evaluate</a></div></li>`;
+    }).join("");
+    return `<section class="forge-heat-near-limit" data-saved-deals>
+      <h2>Saved cards below Max Buy</h2>
+      ${list ? `<p>These ranked cards were below your limit when saved. Check the current price, shipping and evidence before acting. A WATCH stays a WATCH.</p>
+      <details><summary>Review saved matches (${rows.length})</summary><ul>${list}</ul></details>`
+      : '<p>No ranked cards here have a saved ask below Max Buy. Check the reasons below or evaluate another listing.</p>'}
+      <a class="button button-secondary" href="#/discover">Find another listing</a></section>`;
+  }
+
   function page(data) {
     if (data.locked) return lockedView(data);
     state.maxBuyRanking = maxBuyRanking(data);
@@ -529,6 +556,7 @@
 
     return `<div class="forge-heat-shell"${ranked ? ' data-ff-heat-control-room="true"' : ""}>
       ${heading(data)}
+      ${savedDeals(data)}
       ${ranked ? `${controlRoom(selected)}${tabs()}` : ""}
       <details class="forge-heat-intelligence-bar ff-trust-note">
         <summary>How a card becomes Heat-eligible</summary>

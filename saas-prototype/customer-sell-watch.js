@@ -5,7 +5,8 @@
   // their own selling costs per channel and sees what they would keep at a price they type in, compared with what
   // they paid. Reads and writes go through the same-origin gateway to /api/v1/sell-watch. When the service has the
   // feature switched off (404) the panel removes itself and nothing else changes. The browser computes nothing: every
-  // figure comes from the service. Sell Watch gives no instruction and has no transaction authority.
+  // figure comes from the service. The price check gives no instruction and nothing here has transaction authority.
+  // When the service also sends a SELL / HOLD / VERIFY decision for the card, it is shown first, exactly as given.
 
   const CONTRACT_VERSION = "1.0";
   const MAX_RESPONSE_CHARACTERS = 1_000_000;
@@ -167,6 +168,33 @@
       + `</div>`;
   }
 
+  const OWNED_DECISIONS = new Set(["SELL", "HOLD", "VERIFY"]);
+  const DIRECTIONS = { RISING: "Rising", STEADY: "Steady", FALLING: "Falling" };
+
+  // The service's decision for a card the customer owns. Absent (switched off), malformed or claiming any authority:
+  // nothing is shown. Every figure and the reason are the service's own.
+  function ownedDecisionMarkup() {
+    const owned = state.card?.ownedDecision;
+    if (!owned || !OWNED_DECISIONS.has(owned.decision) || !owned.reason
+      || owned.transactionAuthority !== false || owned.acquisitionDecisionAffected !== false) return "";
+    const amount = value => Number.isSafeInteger(value);
+    const change = Number.isSafeInteger(owned.priceChangePercent) && owned.priceChangePercent !== 0
+      ? ` (${owned.priceChangePercent > 0 ? "+" : "−"}${Math.abs(owned.priceChangePercent)}%)` : "";
+    const facts = [
+      amount(owned.valueCents) ? ["Value now", money(owned.valueCents)] : null,
+      amount(owned.keepCents) ? ["You would keep", money(owned.keepCents)] : null,
+      amount(owned.gainCents) ? [owned.gainCents < 0 ? "Loss if sold now" : "Profit if sold now", money(Math.abs(owned.gainCents))] : null,
+      DIRECTIONS[owned.priceDirection] ? ["Recent sales", `${DIRECTIONS[owned.priceDirection]}${change}`] : null
+    ].filter(Boolean);
+    const costs = amount(owned.keepCents)
+      ? (String(owned.costSource || "").startsWith("CUSTOMER_") ? "Uses your saved selling costs." : "Uses FlipForge's standard selling costs until you save your own.")
+      : "";
+    return `<section class="ff-owned-decision" data-owned-decision="${escapeHtml(owned.decision)}" aria-label="FlipForge decision for this card">`
+      + `<h3><span>FlipForge says</span> <strong>${escapeHtml(owned.decision)}</strong></h3><p>${escapeHtml(owned.reason)}</p>`
+      + (facts.length ? `<dl>${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>` : "")
+      + `<small>${escapeHtml(`${costs} Taxes are not included. An estimate, not a guarantee. The choice is yours.`.trim())}</small></section>`;
+  }
+
   function panelMarkup() {
     const header = `<header class="panel-header"><div><h2>Sell Watch</h2><p>See what you would keep at a price you choose, after your own selling costs.</p></div></header>`;
     const notice = state.notice ? `<div class="customer-lifecycle-notice" role="status">${escapeHtml(state.notice)}</div>` : "";
@@ -192,11 +220,11 @@
         + `<label><span>Price to check (USD)</span><input name="price" type="number" min="0.01" step="0.01" inputmode="decimal" required></label></div>`
         + `<div class="customer-lifecycle-submit"><button class="button button-primary" type="submit" ${state.busy ? "disabled" : ""}>See what I would keep</button></div></form>`
       : "";
-    return `${header}<div class="panel-body">${notice}${error}`
+    return `${header}<div class="panel-body">${notice}${error}${ownedDecisionMarkup()}`
       + `<div class="staging-key-grid"><div><span>You paid</span><strong>${escapeHtml(money(state.card.acquisitionCostCents))}</strong></div></div>`
       + `<label class="customer-management-selector ff-sell-watch-channel"><span>Selling through</span><select data-sell-watch-channel>${channelOptions}</select></label>`
       + costs + priceForm + estimateMarkup()
-      + `<small class="ff-sell-watch-note">Uses your price and your costs. Not a valuation, an offer or a market value. Taxes are not included. Sell Watch never changes a FlipForge decision.</small>`
+      + `<small class="ff-sell-watch-note">The price check uses your price and your costs. Not a valuation, an offer or a market value. Taxes are not included. Sell Watch never changes a FlipForge decision.</small>`
       + `</div>`;
   }
 
