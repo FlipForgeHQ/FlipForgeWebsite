@@ -129,6 +129,9 @@ body.ff-commercial-shell .prototype-banner span { color: var(--ff-shell-silver) 
   text-shadow: none !important;
   filter: none !important;
 }
+@media (min-width: 761px) {
+  .app-shell[data-ff-interface="customer"] .topbar .ff-global-new-card { display: inline-flex; align-items: center; gap: 6px; }
+}
 .app-shell[data-ff-interface="customer"] .topbar .ff-global-new-card:hover,
 .app-shell[data-ff-interface="customer"] .topbar .ff-global-new-card:focus-visible {
   background: var(--ff-shell-deep-gold) !important;
@@ -167,6 +170,12 @@ body.ff-commercial-shell .ff-guide-launcher:focus-visible { border-color: var(--
     width: 208px !important;
     max-width: 208px !important;
     justify-content: flex-start !important;
+  }
+  /* #1125: the launcher sits over the sidebar's last 62px. Keep the menu's scroll area above it, so no menu link is
+   * ever underneath (short or zoomed-in windows). */
+  body.ff-commercial-shell:has(.ff-guide-launcher) .app-shell[data-ff-interface="customer"] .sidebar {
+    box-sizing: border-box !important;
+    padding-bottom: 76px !important;
   }
 }
 

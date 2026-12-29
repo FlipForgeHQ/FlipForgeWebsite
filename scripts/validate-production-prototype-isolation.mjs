@@ -170,6 +170,13 @@ check("044 production Decision Intelligence never falls through to the prototype
   /PRODUCTION_CUSTOMER_HOST\.test\([^)]*\)\)\s*\n?\s*&& route === "decision-intelligence"\) \{\s*renderProductionRoutePlaceholder\(route\);/.test(prototypeApp)
   && prototypeApp.indexOf('route === "decision-intelligence") {') < prototypeApp.indexOf("switch (route) {"));
 
+// The production build drops the preview-only staging-browser.css; customer pages use some of the same classes.
+const customerRecordStyles = read("saas-prototype/customer-record-states-v1.css");
+check("customer record styles survive the production boundary",
+  applyProductionAppBoundary(index, "production").includes('href="customer-record-states-v1.css"')
+  && [".staging-metrics", ".staging-status-buy", ".staging-status-watch", ".staging-status-verify", ".staging-status-pass", ".staging-loading", ".staging-empty"]
+    .every(name => customerRecordStyles.includes(name)));
+
 const failures = results.filter(result => !result.passed);
 console.log("ProductionPrototypeIsolationValidation");
 console.log(`CONTEXT: ${process.env.CONTEXT || "local"}`);

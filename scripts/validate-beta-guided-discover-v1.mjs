@@ -16,7 +16,8 @@ const panel=home.slice(home.indexOf('function guidedHomePanel()'),home.indexOf('
 assert.ok(panel.includes('data-ffguided-home') && panel.includes('href="#/discover"') && panel.includes('data-ffguided-more aria-expanded="false"'),'Dashboard owner renders the beta Start here panel with a Discover first action and a collapsed full dashboard');
 assert.ok(home.includes('root.dataset.ffguidedFocus = open ? "simple" : "full";') && home.includes('more.setAttribute("aria-expanded", String(!open));'),'Show full dashboard toggles the analytics and its expanded state');
 assert.match(css,/data-ffguided-focus="simple"/);
-assert.match(css,/primary-nav a\[data-route="discover"\]/);
+// Dec 29 2026: only the current page is highlighted in the menu, and "Discover" is named once.
+assert.doesNotMatch(css,/primary-nav a\[data-route="discover"\]/);
 for(const banned of ['fetch(', 'localStorage', 'sessionStorage','indexedDB','selectionToken','window.open(', 'confirm(']){
  assert.ok(!panel.includes(banned), 'guided entry cannot call providers, persist customer data or claim selection: '+banned);
  assert.ok(!helpers.includes(banned), 'guided entry cannot call providers, persist customer data or claim selection: '+banned);
