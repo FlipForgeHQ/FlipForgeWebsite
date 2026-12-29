@@ -248,7 +248,7 @@
           '<span class="ff-cdi-kicker">FLIPFORGE SAYS</span>' +
           '<h2>' + escapeHtml(verdict.title) + '</h2>' +
           '<p>' + escapeHtml(reason) + '</p>' +
-          '<div class="ff-cdi-meta"><span>' + escapeHtml(shownDecision) + '</span><span>Decision engine · Smart Opportunity</span></div>' +
+          '<div class="ff-cdi-meta"><span>' + escapeHtml(legacyBuy ? "Saved BUY (historical)" : decision) + '</span><span>Decision engine · Smart Opportunity</span></div>' +
         '</div>' +
         '<div class="ff-cdi-card-id"><span>Card under review</span><strong>' + escapeHtml(displayCardTitle(model.identity)) + '</strong></div>' +
       '</header>' +

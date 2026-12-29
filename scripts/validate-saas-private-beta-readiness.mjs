@@ -161,6 +161,13 @@ redirectedThenEvaluate.listeners["flipforge:identity-change"]?.();
 check("061c first-run guide redirect is performed only once per session",
   redirectedThenEvaluate.window.location.hash === "#/discover");
 
+// #1125 (live, 2026-12-29): a returning customer without the preference could not reach Saved Decisions at all.
+for (const asked of ["#/opportunities", "#/opportunities/saved-card", "#/tracking", "#/discover"]) {
+  const returning = runtime({ hash: asked, authenticated: true, membershipActive: true, hostname: "goflipforge.com" });
+  returning.listeners["flipforge:identity-change"]?.();
+  check(`061d a page the customer asked for is not replaced by Beta Guide: ${asked}`, returning.window.location.hash === asked);
+}
+
 const signedOut = runtime({ hash: "#/dashboard", authenticated: false, membershipActive: false });
 check("062 signed-out visitor is not redirected", signedOut.window.location.hash === "#/dashboard");
 

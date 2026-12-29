@@ -6,6 +6,12 @@
       || /^\/(?:app|owner)\/customer(?:\/|$)/i.test(String(window.location.pathname || ""));
   }
 
+  // The Private Beta is a real hash-router app too (production-dashboard-guard.js betaSpaEntry). A reload there wiped the
+  // page's "Welcome guide already shown" note, so every Saved Decisions link went back to the guide (#1125).
+  function betaMode() {
+    return /^\/app\/beta(?:\/|$)/i.test(String(window.location.pathname || ""));
+  }
+
   function isPlainLeftClick(event) {
     return event.button === 0
       && !event.metaKey
@@ -20,7 +26,7 @@
   // renderers are rejected by route ownership instead of tearing down valid pages.
   document.addEventListener("click", event => {
     const link = event.target.closest?.('a[href="#/opportunities"]');
-    if (!link || !isPlainLeftClick(event) || fullCustomerMode()) return;
+    if (!link || !isPlainLeftClick(event) || fullCustomerMode() || betaMode()) return;
 
     event.preventDefault();
     event.stopImmediatePropagation();

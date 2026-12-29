@@ -520,7 +520,10 @@
       render();
     });
 
-    document.querySelector("[data-private-beta-start]")?.addEventListener("click", completePreference);
+    // Choosing any way in, including "Open an existing saved decision", means the guide has been seen.
+    document.querySelectorAll("[data-private-beta-start], .ff-ux-returning-action").forEach(link => {
+      link.addEventListener("click", completePreference);
+    });
 
     document.querySelector("[data-private-beta-feedback-link]")?.addEventListener("click", () => {
       scrollToFeedback();
@@ -677,6 +680,12 @@
     }
     const route = routeName();
     if (route === "staging" || route === "staging-evaluate") return;
+    if (route !== "dashboard") {
+      // The customer asked for a specific page (Saved Decisions, one saved card, a bookmark). Only Home, the default
+      // page, starts with the guide. Which pages a customer may open is still decided by sign-in and the server.
+      firstRunNavigationHandled = true;
+      return;
+    }
     const session = identitySnapshot();
     syncShell(session);
     if (session.authenticated && session.membershipActive) {
