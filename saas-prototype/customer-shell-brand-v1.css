@@ -129,6 +129,9 @@ body.ff-commercial-shell .prototype-banner span { color: var(--ff-shell-silver) 
   text-shadow: none !important;
   filter: none !important;
 }
+@media (min-width: 761px) {
+  .app-shell[data-ff-interface="customer"] .topbar .ff-global-new-card { display: inline-flex; align-items: center; gap: 6px; }
+}
 .app-shell[data-ff-interface="customer"] .topbar .ff-global-new-card:hover,
 .app-shell[data-ff-interface="customer"] .topbar .ff-global-new-card:focus-visible {
   background: var(--ff-shell-deep-gold) !important;

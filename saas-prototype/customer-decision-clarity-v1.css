@@ -174,3 +174,8 @@
 @media (prefers-reduced-motion: reduce) {
   .customer-intelligence-page .ff-decision-advanced > summary span[aria-hidden="true"] { transition: none; }
 }
+
+/* The verdict is the most important word on the page: larger than the text around it, with the title kept compact. */
+#main-content .customer-intelligence-hero .customer-hero-copy { align-content: start; }
+#main-content .customer-hero-title .staging-status { padding: 6px 18px; border: 2px solid currentColor; font-size: 1.35rem !important; line-height: 1.3; }
+#main-content .ff-cdi-verdict-copy h2 { font-size: clamp(1.4rem, 2.2vw, 1.85rem); line-height: 1.2; }

@@ -65,8 +65,8 @@ assert.ok(src.includes('input.dispatchEvent(new Event("input", { bubbles: true }
 assert.ok(helpers.length > 1000 && !/fetch\(|\/api\/v1\//.test(helpers),
   "No new data, pricing, evaluation, or resolver authority");
 assert.ok(!/localStorage|sessionStorage|indexedDB/.test(helpers),"No user entry is persisted by helper");
-assert.ok(css.includes(".ff-serial-refinement")&&css.includes('a[data-route="discover"]'),
-  "Compact styling and Discover prominence");
+assert.ok(css.includes(".ff-serial-refinement")&&!css.includes('a[data-route="discover"]'),
+  "Compact styling, and no permanent Discover highlight in the menu");
 assert.ok(!appIndex.includes("discover-guided-entry-v1.js")&&appIndex.includes('href="discover-guided-entry-v1.css?v=20261020-8"')&&!fs.existsSync(path.join(root,"saas-prototype/discover-guided-entry-v1.js")),
   "Discover integration kept (styles listed by the Private Beta page; the owner renders the controls)");
 assert.ok(guide.includes('phoneViewport() || privateBetaSurface()') &&
