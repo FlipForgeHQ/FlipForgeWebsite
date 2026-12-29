@@ -814,7 +814,11 @@
     }
   }
 
-  async function search(form, { preserveResultsPriceLimit = false } = {}) {
+  // Consume the refresh intent at entry, before any validation or asynchronous work.
+  const refreshSearchForms = new WeakSet();
+
+  async function search(form) {
+    const preserveResultsPriceLimit = refreshSearchForms.delete(form);
     const entry = prepareBetaSearch(form, false);
     if (!entry.proceed) return;
     if (entry.identityCheck) {
@@ -1556,8 +1560,9 @@
     const set = (name, value) => { const control = form.elements?.namedItem?.(name); if (control) control.value = value; };
     set("exactCardQuery", previous.exactCardQuery);
     set("targetMaxBuy", previous.targetMaxBuy);
+    refreshSearchForms.add(form);
     set("limit", previous.limit);
-    search(form, { preserveResultsPriceLimit: true });
+    search(form);
   }
 
   function workflowStripMarkup() {

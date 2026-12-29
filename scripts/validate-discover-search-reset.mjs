@@ -36,10 +36,14 @@ try {
 // Exercise the real Discover request, retry, and filter handlers offline. Only the
 // transport and DOM rendering boundary are replaced; production exports are unchanged.
 const window = { location: { hash: "#/discover" }, setTimeout() {} };
+class FormData {
+  constructor(form) { this.form = form; }
+  get(name) { return this.form.elements.namedItem(name)?.value; }
+}
 vm.runInNewContext(source.replace("  window.FlipForgeCustomerDiscovery = Object.freeze({",
-  `  window.testHooks = { state, runDiscover, refreshPrices, bindPriceLimit, priceLimitPanel,
+  `  window.testHooks = { state, runDiscover, search, refreshResults, refreshPrices, bindPriceLimit, priceLimitPanel,
     resetWorkspace, setRequest(fn) { request = fn; }, setRenderer(fn) { renderCurrent = fn; } };
-  window.FlipForgeCustomerDiscovery = Object.freeze({`), { window });
+  window.FlipForgeCustomerDiscovery = Object.freeze({`), { window, FormData });
 const h = window.testHooks;
 const item = (ask, complete = true, quality = "EXACT_MATCH") => ({
   allInAskCents: ask, allInCostComplete: complete, matchQuality: quality,
@@ -63,7 +67,10 @@ h.setRequest(async (path, options) => {
   }};
 });
 let input, cards, clear, status;
-h.state.main = { querySelector: selector => selector === "[data-price-limit]" ? input : null };
+const fields = Object.fromEntries(["exactCardQuery", "targetMaxBuy", "limit"].map(name => [name, { value: "" }]));
+const form = { elements: { namedItem: name => fields[name] } };
+h.state.main = { querySelector: selector => selector === "[data-price-limit]" ? input :
+  selector === "[data-customer-discovery-form]" ? form : null };
 h.setRenderer(() => {
   input = null;
   if (!h.state.data) return;
@@ -81,7 +88,7 @@ h.setRenderer(() => {
     edit(value) { this.value = value; events.input(); } };
   h.bindPriceLimit(h.state.main);
 });
-const draft = { exactCardQuery: "test card", targetMaxBuy: "200", targetMaxBuyCents: 20000, limit: 25 };
+const draft = { exactCardQuery: "test card #1 PSA 10", targetMaxBuy: "200", targetMaxBuyCents: 20000, limit: 25 };
 const visible = () => cards.map(card => !card.hidden);
 const verify = (label, fn) => {
   try { fn(); console.log("PASS: " + label); }
@@ -107,9 +114,21 @@ verify("cleared budget survives automatic price refresh", () => {
   assert.deepEqual(visible(), [true, true, true, true]);
 });
 input.edit("75");
-await h.runDiscover(draft, { preserveResultsPriceLimit: true });
-verify("same-search refresh preserves the local filter", () => assert.equal(input.value, "75"));
-await h.runDiscover({ ...draft, targetMaxBuy: "125", targetMaxBuyCents: 12500 });
+h.refreshResults();
+await new Promise(setImmediate);
+verify("same-search refresh through owner search preserves the local filter", () => {
+  assert.equal(input.value, "75");
+  assert.equal(requests.at(-1), 20000);
+  assert.deepEqual(visible(), [true, false, false, false]);
+});
+clear();
+h.refreshResults();
+await new Promise(setImmediate);
+verify("manual refresh also preserves a cleared limit", () => assert.equal(input.value, ""));
+fields.exactCardQuery.value = draft.exactCardQuery;
+fields.targetMaxBuy.value = "125";
+fields.limit.value = "25";
+await h.search(form);
 verify("new search uses its own submitted budget", () => assert.equal(input.value, "125"));
 const currentInput = input;
 await h.refreshPrices(draft, serial, 3);
