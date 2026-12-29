@@ -211,7 +211,9 @@
     return `Updated ${date.toLocaleDateString()}`;
   }
 
-  function recommendationPill(value) {
+  function recommendationPill(value, record = null) {
+    const legacyPill = window.FlipForgeTrustDisplay?.legacyBuyBadge?.(record, "ff-recommendation-pill");
+    if (legacyPill) return legacyPill;
     const label = String(value || "UNKNOWN").toUpperCase();
     const state = label.toLowerCase().replace(/[^a-z]/g, "");
     return `<span class="ff-recommendation-pill" data-state="${escapeHtml(state)}">${escapeHtml(label)}</span>`;
@@ -295,7 +297,7 @@
         <div class="ff-decision-spotlight">
           <div class="ff-decision-identity">
             <span class="ff-decision-kicker">Decision spotlight · server order preserved</span>
-            ${recommendationPill(item.recommendation)}
+            ${recommendationPill(item.recommendation, item)}
             <h2>${escapeHtml(title)}</h2>
             <p${sameIdentity(title, identity) ? ' hidden aria-hidden="true"' : ""}>${escapeHtml(identity)}</p>
             <div class="ff-decision-stats">
@@ -383,7 +385,7 @@
       const supported = withheldLabel || (supportedShown(item, sales) ? supportedValueText(item.supportedValue) : "Unavailable");
       // data-ff-mobile-label carries the column name for the stacked phone layout.
       const cell = (label, html) => `<td data-ff-mobile-label="${label}">${html}</td>`;
-      return `<tr>${cell("Card", `<a href="${href}">${escapeHtml(title)}</a><br><small${sameIdentity(title, identity) ? ' hidden aria-hidden="true"' : ""}>${escapeHtml(identity)}</small>`)}${cell("Decision", recommendationPill(item.recommendation))}${cell("Ask", escapeHtml(money(item.ask)))}${cell("Supported", escapeHtml(supported))}${cell("Confidence", numberOrNull(item.confidence) === null ? "—" : `${Math.round(Number(item.confidence))}`)}${cell("Exact sales", `${sales.withheld ? "Withheld" : exactSales === null ? "Unavailable" : escapeHtml(integer(exactSales))}${sales.atDecision ? "<small> at decision</small>" : ""}`)}${cell("Mapping", escapeHtml(prettyEnum(item.mappingState || "UNKNOWN")))}</tr>`;
+      return `<tr>${cell("Card", `<a href="${href}">${escapeHtml(title)}</a><br><small${sameIdentity(title, identity) ? ' hidden aria-hidden="true"' : ""}>${escapeHtml(identity)}</small>`)}${cell("Decision", recommendationPill(item.recommendation, item))}${cell("Ask", escapeHtml(money(item.ask)))}${cell("Supported", escapeHtml(supported))}${cell("Confidence", numberOrNull(item.confidence) === null ? "—" : `${Math.round(Number(item.confidence))}`)}${cell("Exact sales", `${sales.withheld ? "Withheld" : exactSales === null ? "Unavailable" : escapeHtml(integer(exactSales))}${sales.atDecision ? "<small> at decision</small>" : ""}`)}${cell("Mapping", escapeHtml(prettyEnum(item.mappingState || "UNKNOWN")))}</tr>`;
     }).join("");
     return `<div class="ff-v2-table-wrap"><table class="ff-v2-table"><thead><tr><th>Card</th><th>Decision</th><th>Ask</th><th>Supported</th><th>Confidence</th><th>Exact sales</th><th>Mapping</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }

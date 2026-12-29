@@ -218,13 +218,13 @@
   function savedCard(item, label) {
     const id = String(item?.id || "");
     const title = item?.title || item?.cardIdentity || id;
-    return `<article class="customer-compare-card"><header><span>${escapeHtml(label)}</span>${badge(item?.recommendation || "UNKNOWN", String(item?.recommendation || "unknown").toLowerCase())}</header><h2>${escapeHtml(title)}</h2><p>${escapeHtml(item?.cardIdentity || "Saved exact-card identity")}</p>${legacyMarkup(item)}<div class="customer-compare-card-metrics"><div><span>Ask</span><strong>${money(item?.ask)}</strong></div><div><span>Supported</span><strong>${escapeHtml(supportedText(item))}</strong>${trust() ? trust().legacySavedValuesMarkup(item) : ""}</div></div>${SAFE_ID.test(id) ? `<a class="button button-secondary" href="#/opportunities/${encodeURIComponent(id)}">Open Card Intelligence</a>` : ""}</article>`;
+    return `<article class="customer-compare-card"><header><span>${escapeHtml(label)}</span>${trust()?.legacyBuyBadge?.(item) || badge(item?.recommendation || "UNKNOWN", String(item?.recommendation || "unknown").toLowerCase())}</header><h2>${escapeHtml(title)}</h2><p>${escapeHtml(item?.cardIdentity || "Saved exact-card identity")}</p>${legacyMarkup(item)}<div class="customer-compare-card-metrics"><div><span>Ask</span><strong>${money(item?.ask)}</strong></div><div><span>Supported</span><strong>${escapeHtml(supportedText(item))}</strong>${trust() ? trust().legacySavedValuesMarkup(item) : ""}</div></div>${SAFE_ID.test(id) ? `<a class="button button-secondary" href="#/opportunities/${encodeURIComponent(id)}">Open Card Intelligence</a>` : ""}</article>`;
   }
 
   function comparisonTable(items) {
     const [left, right] = items;
     const rows = [
-      ["Saved decision", badge(left.recommendation || "UNKNOWN", String(left.recommendation || "unknown").toLowerCase()), badge(right.recommendation || "UNKNOWN", String(right.recommendation || "unknown").toLowerCase())],
+      ["Saved decision", trust()?.legacyBuyBadge?.(left) || badge(left.recommendation || "UNKNOWN", String(left.recommendation || "unknown").toLowerCase()), trust()?.legacyBuyBadge?.(right) || badge(right.recommendation || "UNKNOWN", String(right.recommendation || "unknown").toLowerCase())],
       ["Ask when evaluated", money(left.ask), money(right.ask)],
       ["Supported value", escapeHtml(supportedText(left)), escapeHtml(supportedText(right))],
       ["Saved discount", discountText(left), discountText(right)],
