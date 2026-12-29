@@ -31,9 +31,9 @@ check("Forge Heat Pro badge is removed by the customer polish layer", !nav.inclu
 check("Forge Heat is labeled Beta without disabling navigation", [nav, betaHtml].every(page => page.includes('Forge Heat <span class="forge-nav-state">BETA</span>')) && !/data-route="forge-heat"[^>]*aria-disabled/.test(nav + betaHtml));
 check("Discover precedes Forge Heat", nav.indexOf('data-route="discover"') < nav.indexOf('data-route="forge-heat"'));
 const betaNav = (betaHtml.match(/<nav class="primary-nav"[\s\S]*?<\/nav>/) || [""])[0];
-// The approved eight beta routes, in this order, then the phone-layout Account shortcut.
-check("Private Beta navigation lists exactly the founder's beta menu", [...betaNav.matchAll(/data-route="([^"]+)"/g)].map(match => match[1]).join(",") === "dashboard,discover,evaluate,opportunities,tracking,alerts,portfolio,forge-heat,account");
-check("Private Beta navigation labels are final in the markup", ["Home", "Discover", "Evaluate a Card", "Saved Decisions", "Tracking", "Alerts", "Portfolio", "Forge Heat"].every(label => betaNav.includes(`</svg></span>${label}`)));
+// The approved nine beta routes, in this order, then the phone-layout Account shortcut.
+check("Private Beta navigation lists exactly the founder's beta menu", [...betaNav.matchAll(/data-route="([^"]+)"/g)].map(match => match[1]).join(",") === "dashboard,discover,evaluate,card-show,opportunities,tracking,alerts,portfolio,forge-heat,account");
+check("Private Beta navigation labels are final in the markup", ["Home", "Discover", "Evaluate a Card", "Card Show", "Saved Decisions", "Tracking", "Alerts", "Portfolio", "Forge Heat"].every(label => betaNav.includes(`</svg></span>${label}`)));
 // One owner: each page's markup. No script decides which links appear (customer-only-shell-v1.js was retired).
 check("Navigation has one owner: the page markup (no runtime navigation manifest)", !fs.existsSync("saas-prototype/customer-only-shell-v1.js") && ![html, betaHtml].some(page => page.includes("customer-only-shell-v1.js")));
 check("Professional polish no longer owns navigation", !/function (consolidateAccountNavigation|installNavigationIcons|restoreInteractiveNavigation|prepareForgeHeatNavigation)/.test(polish));

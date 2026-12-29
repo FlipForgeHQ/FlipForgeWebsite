@@ -92,7 +92,7 @@ for (const token of forbiddenAuthorityTokens) {
   const betaIndex = fs.readFileSync(new URL("../saas-prototype/index.html", import.meta.url), "utf8");
   const betaNav = (betaIndex.match(/<nav class="primary-nav"[\s\S]*?<\/nav>/) || [""])[0];
   const betaRoutes = [...betaNav.matchAll(/data-route="([^"]+)"/g)].map(match => match[1]).join(",");
-  check(betaRoutes === "dashboard,discover,evaluate,opportunities,tracking,alerts,portfolio,forge-heat,account", "beta navigation lists exactly the approved beta routes (Home, Discover, Evaluate a Card, Saved Decisions, Tracking, Alerts, Portfolio, Forge Heat) plus the phone Account shortcut");
+  check(betaRoutes === "dashboard,discover,evaluate,card-show,opportunities,tracking,alerts,portfolio,forge-heat,account", "beta navigation lists exactly the approved beta routes (Home, Discover, Evaluate a Card, Saved Decisions, Tracking, Alerts, Portfolio, Forge Heat) plus the phone Account shortcut");
   check(!/why-this-decision|decision-intelligence|market-view/.test(betaNav), "beta navigation offers no Why This Decision, Market View or standalone Decision Intelligence route");
   check(!/data-route="(?:compare|psa-advisor|evidence|sell|export)"/.test(betaNav) && !betaNav.includes("ff-advanced-nav"), "legacy shell helper still hides advanced/evidence navigation while preserving internal route availability");
   check(!betaShell.includes("primary-nav") && !betaShell.includes("hideElement"), "legacy shell hide contract covers both promoted explanation surfaces");

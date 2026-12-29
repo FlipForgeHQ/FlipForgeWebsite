@@ -18,10 +18,11 @@ body.show-mode {
 }
 .sm-wordmark { font-weight: 750; letter-spacing: 2px; font-size: 16px; }
 .sm-descriptor { font-size: 9px; letter-spacing: 2.2px; color: var(--muted); }
-.sm-badge {
-  margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
-  color: #120e02; background: var(--gold); border-radius: 999px; padding: 5px 11px;
+.sm-back {
+  margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 650;
+  color: var(--gold-strong); text-decoration: none; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px;
 }
+.sm-back:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .sm-main { max-width: 560px; margin: 0 auto; padding: 14px 12px 40px; }
 .sm-card {
   background: var(--surface); border: 1px solid var(--border-soft); border-radius: 10px;
@@ -95,3 +96,14 @@ button { cursor: pointer; font-weight: 650; }
 .sm-scan-status { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--gold); font-size: 14px; line-height: 1.4; }
 .sm-scan-status.sm-scan-error { border-color: #e5484d; }
 .sm-filled { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+/* Recent sales: where they came from, and waiting for them. */
+.sm-sales { font-size: 14px; color: var(--muted); margin: -4px 0 12px; }
+.sm-sales:empty { display: none; }
+.sm-waiting { border-color: var(--gold); font-size: 16px; }
+
+/* No asking price: only the most to pay. */
+.sm-result.sm-no-ask [data-needs-ask] { display: none; }
+
+/* The sticky header must not cover the answer when the page scrolls to it. */
+.sm-result { scroll-margin-top: 84px; }

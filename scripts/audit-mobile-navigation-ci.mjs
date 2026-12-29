@@ -147,7 +147,7 @@ async function auditOpenDrawerLayout(page) {
 
   // One canonical beta manifest: all approved customer routes remain available on phones.
   // The retired build-injected mobile stabilizer expected only four routes and caused a redraw loop.
-  const expectedRoutes = ["dashboard", "discover", "evaluate", "opportunities", "tracking", "alerts", "portfolio", "forge-heat", "account"];
+  const expectedRoutes = ["dashboard", "discover", "evaluate", "card-show", "opportunities", "tracking", "alerts", "portfolio", "forge-heat", "account"];
   if (JSON.stringify(snapshot.routes) !== JSON.stringify(expectedRoutes)) {
     failures.push(`visible mobile routes were ${snapshot.routes.join(", ")}; expected ${expectedRoutes.join(", ")}`);
   }

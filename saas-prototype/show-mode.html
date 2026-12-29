@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#030914">
-  <title>Show Mode · FlipForge</title>
+  <title>Card Show Mode · FlipForge</title>
   <link rel="stylesheet" href="brand.css">
   <link rel="stylesheet" href="show-mode.css">
 </head>
@@ -16,12 +16,12 @@
       <div class="sm-wordmark">FLIPFORGE™</div>
       <div class="sm-descriptor">CARD DECISION INTELLIGENCE</div>
     </div>
-    <span class="sm-badge">Show Mode</span>
+    <a class="sm-back" href="/app/beta/#/dashboard">Back to app</a>
   </header>
 
   <main class="sm-main">
     <section class="sm-card" aria-labelledby="cardHeading">
-      <h1 id="cardHeading">The card</h1>
+      <h1 id="cardHeading">Card Show Mode</h1>
       <div class="sm-scan" id="scanSection" hidden>
         <p class="sm-scan-title">Scan the slab label</p>
         <div class="sm-scan-buttons">
@@ -64,6 +64,7 @@
 
     <section class="sm-card" aria-labelledby="priceHeading">
       <h2 id="priceHeading">Dealer's asking price</h2>
+      <p class="sm-fine">No price yet? Leave it empty to see the most to pay.</p>
       <div class="sm-price">
         <button type="button" class="sm-step" data-step="-500" aria-label="Lower by 5 dollars">−$5</button>
         <label class="sm-price-input"><span>$</span><input id="ask" inputmode="decimal" autocomplete="off" placeholder="0"></label>
@@ -73,8 +74,10 @@
         <summary>Sales tax at this show (optional)</summary>
         <label>Tax amount<span class="sm-inline">$<input id="tax" inputmode="decimal" autocomplete="off" placeholder="0"></span></label>
       </details>
-      <button type="button" id="check" class="sm-primary">Check this price</button>
+      <button type="button" id="check" class="sm-primary">Check this card</button>
     </section>
+
+    <section id="waiting" class="sm-card sm-waiting" role="status" hidden></section>
 
     <section id="result" class="sm-card sm-result" aria-live="polite" hidden>
       <div class="sm-verdict-row">
@@ -82,24 +85,25 @@
         <span id="speed" class="sm-speed"></span>
       </div>
       <p id="headline" class="sm-headline"></p>
+      <p id="sales" class="sm-sales"></p>
       <dl class="sm-figures">
-        <div><dt>Asking price</dt><dd id="fAsk"></dd></div>
+        <div data-needs-ask><dt>Asking price</dt><dd id="fAsk"></dd></div>
         <div><dt>Market value</dt><dd id="fValue"></dd></div>
-        <div class="sm-key"><dt>Max Buy (walk away above)</dt><dd id="fMax"></dd></div>
-        <div class="sm-key"><dt>Offer up to</dt><dd id="fTarget"></dd></div>
+        <div class="sm-key" data-needs-ask><dt>Max Buy (walk away above)</dt><dd id="fMax"></dd></div>
+        <div class="sm-key" data-needs-ask><dt>Offer up to</dt><dd id="fTarget"></dd></div>
         <div><dt>Est. resale after costs</dt><dd id="fNet"></dd></div>
-        <div><dt>Est. profit / loss</dt><dd id="fProfit"></dd></div>
-        <div><dt>Est. return</dt><dd id="fRoi"></dd></div>
+        <div data-needs-ask><dt>Est. profit / loss</dt><dd id="fProfit"></dd></div>
+        <div data-needs-ask><dt>Est. return</dt><dd id="fRoi"></dd></div>
         <div><dt>Evidence</dt><dd id="fEvidence"></dd></div>
         <div><dt>How often it sells</dt><dd id="fLiquidity"></dd></div>
       </dl>
       <p id="why" class="sm-why"></p>
       <p id="change" class="sm-change"></p>
-      <details class="sm-receipt">
+      <details class="sm-receipt" data-needs-ask>
         <summary>Decision receipt</summary>
         <pre id="receipt"></pre>
       </details>
-      <div class="sm-log-form">
+      <div class="sm-log-form" data-needs-ask>
         <label>Price you agreed (optional)<span class="sm-inline">$<input id="agreed" inputmode="decimal" autocomplete="off"></span></label>
         <div class="sm-log-buttons">
           <button type="button" data-outcome="BOUGHT">I bought it</button>
