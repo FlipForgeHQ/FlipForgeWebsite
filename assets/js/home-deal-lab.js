@@ -201,7 +201,7 @@ function toolsForCards(){
     <button type="button" id="fli-reset">Reset example</button> <span id="fli-preset">Editable example</span></div>
     <div class="fli-ink" aria-live="polite" aria-atomic="true" id="fli-summary"></div></div>
     <p class="fli-note">Max Buy = resale less fees, shipping and target profit. Include buyer costs in the ask. This estimate excludes any other costs or taxes and does not verify sales.</p>
-    <hr><p class="fli-tag">02 / Interactive demo · Six preselected cards</p><h2>Explore FlipForge’s Decision Intelligence</h2>
+    <hr><p class="fli-tag" id="decision-demo">02 / Interactive demo · Six preselected cards</p><h2>Explore FlipForge’s Decision Intelligence</h2>
     <p>Select one of six guided card examples to see how evidence, pricing and economics shape a FlipForge decision.</p>
     <p class="fli-note">Real card names, invented prices and sale dates. This demo does not search the card market, and it is separate from the published research and the live engine.</p>
     <div class="fli-grid"><div><label>Choose one of six cards<select id="fli-card"></select></label>
@@ -328,10 +328,10 @@ function interactions({$,all,usd,reduce}){
 function navigation({$,all,goal}){
   const nav=document.createElement('nav');
   nav.className='fli fli-dock';nav.setAttribute('aria-label','Page shortcuts');
-  nav.innerHTML=`<span></span><a href="#demo">Challenge</a><a href="#deal-lab">Calculator</a><a href="beta-application.html" data-apply>Request beta</a><progress max="100" aria-label="Page progress"></progress>`;
+  nav.innerHTML=`<span></span><a href="#demo">Challenge</a><a href="#deal-lab">Calculator</a><a href="#decision-demo">Decision Intelligence</a><a href="beta-application.html" data-apply>Request beta</a><progress max="100" aria-label="Page progress"></progress>`;
   document.body.append(nav);
-  const sections=all('.ff10-hero,#research,#decision-file-01,#beyond-price,#demo,#deal-lab,#inside-the-app,#who-its-for,.ff10-final');
-  const names=['Introduction','Research','Decision File 01','Beyond price','Challenge','Calculator','Inside the app','Strategy','Get access'];
+  const sections=all('.ff10-hero,#research,#decision-file-01,#beyond-price,#demo,#deal-lab,#decision-demo,#inside-the-app,#who-its-for,.ff10-final');
+  const names=['Introduction','Research','Decision File 01','Beyond price','Challenge','Calculator','Decision Intelligence','Inside the app','Strategy','Get access'];
   const hide=document.querySelector('.ff10-final');
   const heroEnd=document.querySelector('.ff10-hero-note');
   let queued=false;
