@@ -33,6 +33,12 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
   await bar.keyboard.press('Escape');
   await bar.waitForTimeout(300);
   check(`${name}: closing the site menu brings the toolbar back`, await dock.isVisible());
+  for (const [id, link] of [['demo', 'Challenge'], ['deal-lab', 'Calculator']]) {
+    await bar.evaluate(id => { document.documentElement.style.scrollBehavior = 'auto'; document.documentElement.classList.add('ff-sections-ready'); document.getElementById(id).scrollIntoView(); }, id);
+    await bar.waitForTimeout(300);
+    const seen = await dock.evaluate(d => ({words: [...d.children].filter(e => e.offsetWidth && e.tagName !== 'PROGRESS').map(e => e.textContent), current: d.querySelector('a[aria-current]')?.textContent}));
+    check(`${name}: the toolbar says ${link} once and marks it as the current section`, seen.words.filter(w => w === link).length === 1 && seen.current === link);
+  }
   await bar.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.ff10-final').scrollIntoView(); });
   await bar.waitForTimeout(300);
   check(`${name}: the toolbar stays hidden over the final section`, await dock.isHidden());
