@@ -445,8 +445,81 @@ async function readyV2WithExpandedDetails(page) {
   await context.close();
 }
 
-/* Guided Mode launcher: suppressed only while V3 renders the Dashboard (Visual Lock V1 §5.4) */
 const LAUNCHER = "#ff-guided-mode-root .ff-guide-launcher";
+/* Founder corrections, Dec 30, 2026: Guide me stays reachable from the V3 header; the Saved Decisions list stays compact,
+   unclipped and honest about legacy results; product words are capitalized for display only. */
+const LIST_NOTICE = "Saved before current evidence rules. The original evidence is withheld pending data licensing review; this result is not presented as currently supported.";
+function listItems() {
+  const legacyItem = (id, recommendation, title) => {
+    const base = productionShapedItem();
+    return { ...base, id, title, cardIdentity: title, recommendation, evidenceProvenanceStatus: "LEGACY_PROVIDER_DERIVED", legacyNotice: LIST_NOTICE,
+      currentlySupported: false, supportedValue: null, supportedValueCents: null, supportedValueStatus: "LEGACY_NOT_CURRENTLY_SUPPORTED",
+      governedDecision: { ...base.governedDecision, recommendation, supportedValueCents: null, maximumBuyPriceCents: null } };
+  };
+  return [legacyItem("EBAY-QA-LEG-1", "BUY", "2018 Topps CHrome Shohei Ohtani #150 PSA 10"),
+    legacyItem("EBAY-QA-LEG-3", "WATCH", "2018 Prizm Luka Doncic #280 PSA 10"),
+    legacyItem("EBAY-QA-LEG-2", "PASS", "2023-24 Panini Prizm Victor Wembanyama #136 Orange Ice Refractor Limited Exact Parallel PSA 10"), ...g1Items()];
+}
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+  const label = `${viewport.width}x${viewport.height}`;
+  const { context, page, requests } = await open(viewport, { items: listItems() });
+  await readyV3(page);
+  check(`N01 ${label} odd product capitals are corrected for display`, (await textOf(page, ".ffv3-dossier-title")) === "2018 Topps Chrome Shohei Ohtani #150 PSA 10");
+  const guide = page.locator("[data-ffv3-guide]");
+  check(`G06 ${label} Guide me is reachable in the V3 header`, await guide.count() === 1 && await guide.isVisible());
+  check(`G09 ${label} header buttons stay on one line`, await page.$$eval("[data-ffv3-section='command-bar'] .ffv3-command-actions > *", nodes => nodes.every(node => !node.getClientRects().length || (node.scrollWidth <= node.clientWidth + 1 && node.getBoundingClientRect().height <= 50))));
+  await guide.focus();
+  await page.keyboard.press("Enter");
+  check(`G07 ${label} Guide me opens the guide by keyboard`, await page.waitForSelector(".ff-guide-panel", { state: "visible", timeout: 5000 }).then(() => true, () => false));
+  await page.locator("[data-guide-minimize]").first().click();
+  check(`G08 ${label} closing the guide leaves nothing over the dashboard`, await page.waitForSelector(".ff-guide-panel", { state: "detached", timeout: 5000 }).then(() => true, () => false) && await page.locator(LAUNCHER).count() === 0);
+  await page.evaluate(() => { window.location.hash = "#/opportunities"; });
+  await page.waitForSelector("tr[data-customer-opportunity]", { timeout: 15000 });
+  await page.waitForTimeout(400);
+  const list = await page.evaluate(() => {
+    const panel = document.querySelector(".ff-saved-list");
+    const edge = panel.getBoundingClientRect();
+    const rows = [...panel.querySelectorAll("tr[data-customer-opportunity]")];
+    const cells = rows.flatMap(row => [...row.querySelectorAll("td")]);
+    return {
+      normal: Math.round(Math.max(...rows.filter(row => !/Limited Exact/.test(row.innerText)).map(row => row.getBoundingClientRect().height))),
+      tallest: Math.round(Math.max(...rows.map(row => row.getBoundingClientRect().height))),
+      clipped: cells.filter(cell => { const r = cell.getBoundingClientRect(); return r.right > edge.right + 1 || r.left < edge.left - 1 || cell.scrollWidth > cell.clientWidth + 1; }).length,
+      titleWidth: Math.round(Math.min(...rows.map(row => row.querySelector("td").getBoundingClientRect().width))),
+      sideways: document.documentElement.scrollWidth > innerWidth, tags: rows.filter(row => /Legacy(?:,| ·) not current/i.test(row.innerText)).length,
+      first: rows[0].innerText.replace(/\s+/g, " "), text: panel.innerText.replace(/\s+/g, " ")
+    };
+  });
+  check(`L01 ${label} rows are compact`, list.normal >= 60 && list.normal <= (viewport.width >= 1200 ? 80 : viewport.width < 700 ? 300 : 200), `current rows up to ${list.normal}px, longest name ${list.tallest}px`);
+  check(`L02 ${label} no clipped cell and no sideways page scroll`, list.clipped === 0 && !list.sideways, `${list.clipped} clipped`);
+  check(`L03 ${label} the card name has readable width`, list.titleWidth >= 210, `${list.titleWidth}px`);
+  check(`L04 ${label} the full legacy notice is visible once and each legacy row is tagged`, list.text.split(LIST_NOTICE).length === 2 && list.tags === 3);
+  check(`L05 ${label} a legacy BUY never reads BUY; price, withheld value and historical score are kept`,
+    !/\bBUY\b/.test(list.first) && /Legacy, not current/i.test(list.first) && list.first.includes("$759.95") && list.first.includes("Not currently supported")
+    && list.first.includes("Withheld") && /55\/100 historical/.test(list.first), list.first);
+  check(`L06 ${label} product capitals corrected in the list`, list.first.includes("2018 Topps Chrome Shohei Ohtani #150 PSA 10"));
+  check(`L07 ${label} only allowlisted GET requests`, requestsAllowed(requests), requests.join(", "));
+  await page.locator(".ff-saved-list").screenshot({ path: path.join(screenshotDir, `saved-decisions-${viewport.width}.png`) });
+  const toggle = page.locator("[data-ff-saved-toggle]").first();
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  const opened = await page.locator(".ff-saved-detail").first().innerText();
+  check(`L09 ${label} details open by keyboard with the full legacy disclosure and historical labels`,
+    await toggle.getAttribute("aria-expanded") === "true" && await page.evaluate(() => location.hash) === "#/opportunities"
+    && opened.includes(LIST_NOTICE) && /Saved recommendation \(historical\)/.test(opened) && /Risk \(historical\)/.test(opened) && /Not currently supported/.test(opened), opened.replace(/\s+/g, " ").slice(0, 200));
+  check(`L10 ${label} open details cause no clipping or sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
+    && [...document.querySelectorAll(".ff-saved-detail:not([hidden]) td")].every(cell => cell.scrollWidth <= cell.clientWidth + 1)));
+  await page.locator("[data-ff-saved-toggle]").nth(3).click();
+  check(`L11 ${label} a current decision's details show its exact saved Max Buy`, (await page.locator(".ff-saved-detail").nth(3).innerText()).includes("$608.79"));
+  await page.locator(".ff-saved-list").screenshot({ path: path.join(screenshotDir, `saved-decisions-open-${viewport.width}.png`) });
+  await toggle.click();
+  check(`L12 ${label} details close again`, await page.locator(".ff-saved-detail").first().isHidden() && await toggle.getAttribute("aria-expanded") === "false");
+  await page.locator("a.ff-ux-open-saved").first().click();
+  check(`L08 ${label} a row opens its saved decision`, await page.waitForFunction(() => location.hash === "#/opportunities/EBAY-QA-LEG-1", null, { timeout: 5000 }).then(() => true, () => false));
+  await context.close();
+}
+
+/* Guided Mode launcher: suppressed only while V3 renders the Dashboard (Visual Lock V1 §5.4) */
 const launcherVisible = page => page.waitForSelector(LAUNCHER, { state: "visible", timeout: 6000 }).then(() => true, () => false);
 const launcherCount = async page => { await page.waitForTimeout(1500); return page.locator(LAUNCHER).count(); };
 for (const viewport of [{ width: 1440, height: 900 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {

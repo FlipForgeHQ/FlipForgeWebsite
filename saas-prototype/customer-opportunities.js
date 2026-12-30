@@ -41,7 +41,7 @@
   function correlationId() { return window.crypto && typeof window.crypto.randomUUID === "function" ? window.crypto.randomUUID() : `customer-opportunities-${Date.now()}-${Math.random().toString(16).slice(2)}`; }
   // Display only: a manufacturer repeated in a legacy saved title is shown once (card-brand-display.js); the record is unchanged.
   function collapseRepeatedManufacturer(value) {
-    const collapse = window.FlipForgeCardBrandDisplay?.collapseRepeatedManufacturer;
+    const collapse = window.FlipForgeCardBrandDisplay?.displayCardTitle;
     return typeof collapse === "function" ? collapse(value) : value;
   }
   function normalizeCardDisplay(value) {
@@ -308,10 +308,56 @@
     const values = [["Tracked decisions", safeNumber(metrics.trackedOpportunities)], evidenceTile, ["Population context", safeNumber(metrics.populationContextAvailable)], ["Needs verification", safeNumber(metrics.needsVerification)]];
     return `<section class="staging-metrics" aria-label="Authoritative saved intelligence metrics">${values.map(([label, value]) => `<article class="panel"><div class="panel-body"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div></article>`).join("")}</section>`;
   }
+  // Max Buy from the saved receipt: shown only with an established supported value (the engine writes Max Buy 0 when
+  // no value is established) and never for a legacy result. Exact cents, as recorded.
+  function savedMaxBuyCents(item) {
+    const maxBuyReceipt = savedReceipt(item);
+    // A VERIFY decision never shows a buying limit: its evidence has not cleared, so a Max Buy (which can rest on a
+    // single sale) must not read as what to pay.
+    const maxBuyVerdict = String(maxBuyReceipt?.recommendation || item?.recommendation || "").toUpperCase().replace(/^SAVED\s+/, "");
+    // Phase 5: a decision whose values are withheld (one or a few data-provider sales) sets no buying limit either.
+    const valuesWithheld = Boolean(trust()?.valuesWithheld?.(item));
+    return maxBuyReceipt && !valuesWithheld && maxBuyVerdict !== "VERIFY" && String(maxBuyReceipt.supportedValueStatus || "").toUpperCase() === "ESTABLISHED" && (knownCount(maxBuyReceipt.supportedValueCents) || 0) > 0 ? knownCount(maxBuyReceipt.maximumBuyPriceCents) : null;
+  }
   function opportunityTable() {
     const items = opportunityItems();
     if (!items.length) return `<div class="staging-empty consumer-state consumer-state-empty"><strong>No saved decisions yet.</strong><p>Evaluate one exact card to create your first saved decision.</p><a class="button button-primary" href="#/evaluate">Evaluate a card</a></div>`;
-    return `<div class="table-wrap"><table><thead><tr><th>Saved card</th><th>Decision</th><th>Ask when evaluated</th><th>Supported</th><th>Confidence</th><th>Evidence</th><th>Catalog link</th></tr></thead><tbody>${items.map(item => { const display = cardDisplay(item); return `<tr data-customer-opportunity="${escapeHtml(item.id)}" tabindex="0"><td><strong>${escapeHtml(display.title)}</strong>${display.identity ? `<small>${escapeHtml(display.identity)}</small>` : ""}${legacyMarkup(item, { compact: true })}<a class="ff-ux-open-saved" href="#/opportunities/${encodeURIComponent(item.id)}">Open saved decision <span aria-hidden="true">→</span></a></td><td>${trust()?.legacyBuyBadge?.(item) || badge(item.recommendation || "UNKNOWN", String(item.recommendation || "unknown").toLowerCase())}</td><td>${moneyExact(item.ask)}</td><td data-list-supported>${listSupportedCell(item)}</td><td>${escapeHtml(scoreText(item.confidence))}</td><td data-list-evidence>${listEvidenceCell(item)}</td><td>${escapeHtml(mappingLabel(item))}</td></tr>`; }).join("")}</tbody></table></div>`;
+    // Roles are explicit because the narrow layout (customer-trust-display-v1.css) displays rows as blocks.
+    const headings = ["Saved card", "Decision", "Ask when evaluated", "Supported", "Confidence", "Evidence"].map(label => `<th role="columnheader">${label}</th>`).join("");
+    return `<div class="ff-saved-list">${trust()?.legacyListNotice?.(items) || ""}<div class="table-wrap"><table class="ff-saved-table" role="table"><thead role="rowgroup"><tr role="row">${headings}<th role="columnheader"><span class="ff-saved-hidden">Actions</span></th></tr></thead><tbody role="rowgroup">${items.map(savedRow).join("")}</tbody></table></div></div>`;
+  }
+  // One compact row per saved card, and its details row (closed until asked for). Values are the saved record's own.
+  function savedRow(item, index) {
+    const display = cardDisplay(item);
+    const detailId = `ff-saved-detail-${index}`;
+    const isLegacy = Boolean(trust()?.isLegacy?.(item));
+    const cell = (label, value, attribute = "") => `<td role="cell" data-label="${label}"${attribute}>${value}</td>`;
+    return `<tr data-customer-opportunity="${escapeHtml(item.id)}" role="row" tabindex="0"><td role="cell"><strong>${escapeHtml(display.title)}</strong>${display.identity ? `<small>${escapeHtml(display.identity)}</small>` : ""}</td>`
+      + `<td role="cell">${trust()?.legacyBuyBadge?.(item) || badge(item.recommendation || "UNKNOWN", String(item.recommendation || "unknown").toLowerCase()) + legacyMarkup(item, { compact: true })}</td>`
+      + cell("Ask when evaluated", moneyExact(item.ask))
+      + cell("Supported", listSupportedCell(item), " data-list-supported")
+      + cell("Confidence", `${escapeHtml(scoreText(item.confidence))}${isLegacy ? '<small class="ff-at-decision" style="display:block">historical</small>' : ""}`)
+      + cell("Evidence", listEvidenceCell(item), " data-list-evidence")
+      + `<td role="cell"><span class="ff-saved-actions"><button type="button" class="ff-saved-toggle" data-ff-saved-toggle aria-expanded="false" aria-controls="${detailId}" aria-label="Details for ${escapeHtml(display.title)}">Details</button><a class="ff-ux-open-saved" href="#/opportunities/${encodeURIComponent(item.id)}" aria-label="Open saved decision for ${escapeHtml(display.title)}">Open <span aria-hidden="true">→</span></a></span></td></tr>`
+      + `<tr class="ff-saved-detail" id="${detailId}" role="row" hidden><td role="cell" colspan="7">${savedRowDetail(item, isLegacy)}</td></tr>`;
+  }
+  function savedRowDetail(item, isLegacy) {
+    const governed = item?.governedDecision || {};
+    const maxBuyCents = savedMaxBuyCents(item);
+    const maxBuy = maxBuyCents > 0 ? (trust()?.centsText ? trust().centsText(maxBuyCents) : moneyFromCents(maxBuyCents))
+      : isLegacy ? "Not currently supported" : "Not calculated for this decision";
+    const facts = [
+      [isLegacy ? "Saved recommendation (historical)" : "Saved recommendation", String(item.recommendation || "Unavailable")],
+      ["Decided", governed.evaluatedAt ? readableDate(governed.evaluatedAt) : "Unavailable"],
+      ["Max Buy at decision", maxBuy],
+      [isLegacy ? "Risk (historical)" : "Risk", scoreText(riskScore(item))],
+      ["Exact card", identityBasisLabel(savedIdentityBasis(item))],
+      ["Catalog link", mappingLabel(item)]
+    ];
+    const words = value => customerWords(trust()?.customerText ? trust().customerText(value) : String(value ?? ""));
+    const why = !isLegacy && governed.reason ? `<p><b>Why:</b> ${escapeHtml(words(governed.reason))}</p>` : "";
+    const next = governed.nextAction ? `<p><b>Next step:</b> ${escapeHtml(words(governed.nextAction))}</p>` : "";
+    return `<dl class="ff-saved-facts">${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>${why}${next}${isLegacy ? legacyMarkup(item) + (trust()?.legacySavedValuesMarkup?.(item) || "") : ""}`;
   }
   // Private Beta three-step workflow strip, under the page heading (formerly inserted by beta-customer-flow-v2.js).
   // Completed steps come from guided mode's saved progress; nothing here changes a decision.
@@ -491,16 +537,9 @@
       ? tracebackStep("2 · Evidence", "Exact sales at decision not recorded", "This saved decision did not record how many exact completed sales it used, and no independent completed sales are counted for this card today. Sale records from our restricted data provider aren't kept.", "warn")
       : tracebackStep("2 · Evidence", `${salesWord(salesAtDecision)} at decision`, "Counted when this decision was made. They aren't listed or re-counted here: sale records from our restricted data provider aren't kept, and no independent completed sales are counted for this card today. Active asks never become sold evidence.", salesAtDecision > 0 ? "ok" : "warn");
     const chainBadge = !atDecision ? null : salesAtDecision === null ? ["Not recorded", "staging-status-warn"] : [`${salesAtDecision} at decision`, salesAtDecision > 0 ? "staging-status-ok" : "staging-status-warn"];
-    // Max Buy from the saved receipt: shown only with an established supported value (the engine writes Max Buy 0 when
-    // no value is established) and never for a legacy result. Exact cents, as recorded.
-    const maxBuyReceipt = savedReceipt(item);
-    // A VERIFY decision never shows a buying limit: its evidence has not cleared, so a Max Buy (which can rest on a
-    // single sale) must not read as what to pay.
-    const maxBuyVerdict = String(maxBuyReceipt?.recommendation || item?.recommendation || "").toUpperCase().replace(/^SAVED\s+/, "");
-    // Phase 5: a decision whose values are withheld (one or a few data-provider sales) sets no buying limit either.
     const valuesWithheld = Boolean(trust()?.valuesWithheld?.(item));
     const withheldText = valuesWithheld ? trust().withheldLabel(item) : "";
-    const maxBuyCents = maxBuyReceipt && !valuesWithheld && maxBuyVerdict !== "VERIFY" && String(maxBuyReceipt.supportedValueStatus || "").toUpperCase() === "ESTABLISHED" && (knownCount(maxBuyReceipt.supportedValueCents) || 0) > 0 ? knownCount(maxBuyReceipt.maximumBuyPriceCents) : null;
+    const maxBuyCents = savedMaxBuyCents(item);
     const maxBuyMarkup = maxBuyCents !== null && maxBuyCents > 0
       ? `<span>Max Buy</span><strong data-max-buy-at-decision>${escapeHtml(trust()?.centsText ? trust().centsText(maxBuyCents) : moneyFromCents(maxBuyCents))}</strong><small>At decision · the most you could pay, all-in, and keep FlipForge's profit protection. Not re-checked here.</small>`
       : "";
@@ -651,6 +690,12 @@
       row.addEventListener("click", event => { if (!event.target.closest("a, button")) open(); });
       row.addEventListener("keydown", event => { if (event.target === row && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); open(); } });
     });
+    state.main.querySelectorAll?.("[data-ff-saved-toggle]").forEach(button => button.addEventListener("click", () => {
+      const detail = document.getElementById(button.getAttribute("aria-controls"));
+      if (!detail) return;
+      detail.hidden = !detail.hidden;
+      button.setAttribute("aria-expanded", String(!detail.hidden));
+    }));
     state.main.querySelectorAll?.("[data-customer-opportunities-refresh]").forEach(button => button.addEventListener("click", () => { window.FlipForgeOutcomeTimeline?.invalidate?.(); load(); }));
     state.main.querySelectorAll?.("[data-ff-beta-cdi-form]").forEach(bindBetaDecisionCheck);
     state.main.querySelectorAll?.("[data-ff-ux-open-receipt], [data-ff-ux-open-details]").forEach(button => {

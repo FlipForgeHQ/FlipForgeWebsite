@@ -245,7 +245,7 @@
   .ffv3-dossier > [data-ffv3-section="verdict"] { padding-top: 16px; }
   .ffv3-key-unknown { font-size: 14px; }
   .ffv3-command-actions { width: 100%; }
-  .ffv3-command-actions .ffv3-btn { flex: 1 1 0; }
+  .ffv3-root .ffv3-command-actions .ffv3-btn { flex: 1 1 auto; padding-inline: 8px !important; white-space: nowrap; }
   .ffv3-econ-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ffv3-why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ffv3-unknowns li { grid-template-columns: minmax(0, 1fr); }

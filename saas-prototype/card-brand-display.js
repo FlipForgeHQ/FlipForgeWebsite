@@ -91,6 +91,22 @@
     return text;
   }
 
+  // Display only: known product and grader words typed with odd capitals ("CHrome", "topps update", "psa 10") are shown the
+  // way collectors write them. A word in full capitals is left as typed. Only the words listed here change, never a player
+  // name, and the stored record, API payload and receipt are not touched.
+  const PRODUCT_WORDS = new Map(["Topps", "Panini", "Bowman", "Donruss", "Fleer", "Chrome", "Prizm", "Optic", "Mosaic",
+    "Update", "Finest", "Heritage", "Refractor"].map(word => [word.toLowerCase(), word]));
+  const GRADED = /\b(psa|bgs|sgc|cgc)(?=\s+(?:10|[1-9](?:\.5)?)(?:\s|$))/gi;
+
+  function displayCardTitle(value) {
+    return collapseRepeatedManufacturer(value)
+      .replace(/[A-Za-z]+/g, word => {
+        const known = PRODUCT_WORDS.get(word.toLowerCase());
+        return known && word !== word.toUpperCase() ? known : word;
+      })
+      .replace(GRADED, grader => grader.toUpperCase());
+  }
+
   function normalizeDetailText(value) {
     const source = String(value ?? "");
     if (!source.includes(" · ")) return source;
@@ -148,6 +164,7 @@
     canonicalManufacturer,
     normalizeManufacturer,
     collapseRepeatedManufacturer,
+    displayCardTitle,
     normalizeDetailText,
     normalizeRoot
   });
