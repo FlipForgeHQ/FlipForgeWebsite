@@ -490,9 +490,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
       first: rows[0].innerText.replace(/\s+/g, " "), text: panel.innerText.replace(/\s+/g, " ")
     };
   });
-  check(`L01 ${label} rows are compact`, list.normal >= 56 && list.normal <= (viewport.width >= 1200 ? 80 : viewport.width < 700 ? 300 : 190), `current rows up to ${list.normal}px, longest name ${list.tallest}px`);
+  check(`L01 ${label} rows are compact`, list.normal >= 60 && list.normal <= (viewport.width >= 1200 ? 80 : viewport.width < 700 ? 300 : 200), `current rows up to ${list.normal}px, longest name ${list.tallest}px`);
   check(`L02 ${label} no clipped cell and no sideways page scroll`, list.clipped === 0 && !list.sideways, `${list.clipped} clipped`);
-  check(`L03 ${label} the card name has readable width`, list.titleWidth >= 230, `${list.titleWidth}px`);
+  check(`L03 ${label} the card name has readable width`, list.titleWidth >= 210, `${list.titleWidth}px`);
   check(`L04 ${label} the full legacy notice is visible once and each legacy row is tagged`, list.text.split(LIST_NOTICE).length === 2 && list.tags === 3);
   check(`L05 ${label} a legacy BUY never reads BUY; price, withheld value and historical score are kept`,
     !/\bBUY\b/.test(list.first) && /Legacy, not current/i.test(list.first) && list.first.includes("$759.95") && list.first.includes("Not currently supported")

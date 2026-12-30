@@ -73,12 +73,11 @@
 .ff-legacy-tag {
   display: block;
   width: fit-content;
-  margin-top: 4px;
+  margin-top: 2px;
   color: #f6c35a;
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 
 /* Saved Decisions list: compact rows with details on request. A table when its panel has room for the columns; otherwise
@@ -92,7 +91,8 @@
 #main-content .ff-saved-table :is([data-list-evidence], [data-list-supported]) :is(span, small) { white-space: nowrap; }
 #main-content .ff-saved-table [data-list-supported] > span:only-child { white-space: normal; }
 #main-content .ff-saved-table td:first-child > strong { display: block; font-size: 15px; line-height: 1.3; }
-#main-content .ff-saved-table .ff-saved-meta { display: block; color: rgba(235, 238, 242, .72); }
+#main-content .ff-saved-table td:nth-child(2) { min-width: 106px; }
+#main-content .ff-saved-table .staging-status { padding-block: 2px; line-height: 1.3; }
 #main-content .ff-saved-table td[data-label] { font-variant-numeric: tabular-nums; }
 #main-content .ff-saved-table [data-ff-legacy-buy] { display: block; padding: 0; background: none; border: 0; color: #f6c35a; line-height: 1.3; white-space: normal; text-transform: none; letter-spacing: 0; }
 #main-content .ff-saved-table [data-ff-legacy-buy] + .ff-legacy-tag { display: none; }

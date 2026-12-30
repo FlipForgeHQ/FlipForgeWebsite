@@ -331,9 +331,8 @@
     const display = cardDisplay(item);
     const detailId = `ff-saved-detail-${index}`;
     const isLegacy = Boolean(trust()?.isLegacy?.(item));
-    const decided = item?.governedDecision?.evaluatedAt ? `Decided ${readableDate(item.governedDecision.evaluatedAt)}` : "";
     const cell = (label, value, attribute = "") => `<td role="cell" data-label="${label}"${attribute}>${value}</td>`;
-    return `<tr data-customer-opportunity="${escapeHtml(item.id)}" role="row" tabindex="0"><td role="cell"><strong>${escapeHtml(display.title)}</strong>${display.identity ? `<small>${escapeHtml(display.identity)}</small>` : ""}<span class="ff-saved-meta">${escapeHtml(decided)}</span></td>`
+    return `<tr data-customer-opportunity="${escapeHtml(item.id)}" role="row" tabindex="0"><td role="cell"><strong>${escapeHtml(display.title)}</strong>${display.identity ? `<small>${escapeHtml(display.identity)}</small>` : ""}</td>`
       + `<td role="cell">${trust()?.legacyBuyBadge?.(item) || badge(item.recommendation || "UNKNOWN", String(item.recommendation || "unknown").toLowerCase()) + legacyMarkup(item, { compact: true })}</td>`
       + cell("Ask when evaluated", moneyExact(item.ask))
       + cell("Supported", listSupportedCell(item), " data-list-supported")
@@ -349,6 +348,7 @@
       : isLegacy ? "Not currently supported" : "Not calculated for this decision";
     const facts = [
       [isLegacy ? "Saved recommendation (historical)" : "Saved recommendation", String(item.recommendation || "Unavailable")],
+      ["Decided", governed.evaluatedAt ? readableDate(governed.evaluatedAt) : "Unavailable"],
       ["Max Buy at decision", maxBuy],
       [isLegacy ? "Risk (historical)" : "Risk", scoreText(riskScore(item))],
       ["Exact card", identityBasisLabel(savedIdentityBasis(item))],
