@@ -468,3 +468,11 @@
 .ff-depth-proof .ff-app-proof{margin:0}
 .ff-depth-proof .ff-app-proof-window{max-height:min(470px,70vh)}
 @media(max-width:900px){.ff-depth-proof{grid-template-columns:1fr}.ff-depth-proof .ff-app-proof{width:min(100%,440px);margin:0 auto}}
+
+/* Laptops and desktops: smaller page graphics (founder, Dec 30, 2026). Phones are unchanged. */
+@media(min-width:761px){
+  /* These three carry small print, so they shrink less. */
+  .ff-approved-wide,.ff-approved-receipt,.ff-approved-storyboard{width:min(100%,860px)}
+  .ff-app-proof:not(.ff-app-proof-receipt){width:min(100%,760px)}
+  .ff-app-proof:not(.ff-app-proof-receipt) .ff-app-proof-window{max-height:min(460px,58vh)}
+}
