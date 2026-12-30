@@ -340,7 +340,9 @@ function navigation({$,all,goal}){
     // On short screens, wait until the hero's buttons and beta link are above the toolbar's strip (12px gap + 54px bar + 6px).
     nav.hidden=heroEnd?.getBoundingClientRect().bottom>innerHeight-72||hide?.getBoundingClientRect().top<innerHeight||innerHeight<430||Boolean(document.querySelector('dialog[open],.site-menu[open],.site-menu.open'));
     let index=0;sections.forEach((section,i)=>{if(section.getBoundingClientRect().top<innerHeight*.32)index=i;});
-    $('span',nav).textContent=names[index];
+    // The label names the section on screen. Where a link already has that name, mark the link instead of saying it twice.
+    const label=$('span',nav);label.textContent=names[index];label.hidden=false;
+    all('a',nav).forEach(a=>{const here=a.textContent===names[index];if(here){a.setAttribute('aria-current','location');label.hidden=true;}else a.removeAttribute('aria-current');});
     $('progress',nav).value=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);
   }
   function queue(){if(!queued){queued=true;requestAnimationFrame(update);}}
