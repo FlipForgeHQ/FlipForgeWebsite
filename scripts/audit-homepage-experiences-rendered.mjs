@@ -55,6 +55,8 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
   // Each jump starts from a fresh page, since the first one lays everything out.
   if (name.startsWith('phone')) {
     const jump = await page.context().newPage();
+    // Same as the main page: a test visit must never reach the real conversion-event record.
+    await jump.route('**/api/conversion-event', route => route.fulfill({status: 202, contentType: 'application/json', body: '{}'}));
     for (const id of ['who-its-for', 'inside-the-app', 'deal-lab']) {
       await jump.goto(`${base}/index.html?jump=${id}`, {waitUntil: 'networkidle'});
       await jump.locator(`a[href="#${id}"]`).first().evaluate(a => a.click());
