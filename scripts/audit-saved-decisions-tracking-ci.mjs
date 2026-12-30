@@ -278,7 +278,8 @@ try {
     });
     check(`M1 ${label}: nothing covers a menu link`, covered.length === 0, covered.join(", "));
     await page.locator('tr[data-customer-opportunity="qa-sd-known"] a.ff-ux-open-saved').click({ timeout: 5000 });
-    await page.waitForFunction(() => /Your Card Decision/i.test(document.querySelector("#main-content h1")?.innerText || ""), null, { timeout: 15000 }).catch(() => {});
+    // The loading view already carries the "Your Card Decision" heading, so wait for the card itself.
+    await page.waitForSelector('#main-content [data-ff-card-id="qa-sd-known"]', { timeout: 15000 }).catch(() => {});
     check(`M1 ${label}: "Open saved decision" opens that card`, /#\/opportunities\/qa-sd-known$/.test(page.url())
       && await page.locator('#main-content [data-ff-card-id="qa-sd-known"]').count() > 0, page.url());
     await page.locator('.primary-nav a[data-route="opportunities"]').click({ timeout: 5000 });
