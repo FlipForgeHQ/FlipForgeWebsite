@@ -63,3 +63,9 @@
 .ff10 .ff10-hero-title{font-size:min(5.7vw,84px);line-height:.92}
 @media(max-width:1100px){.ff10 .ff10-hero-title{font-size:min(9vw,90px)}}
 @media(max-width:760px){.ff10 .ff10-hero-title{font-size:min(72px,calc((100vw - 40px) / 8.6))}}
+
+/* "Most" stands out: slanted gold letters with a shadow and soft glow. Plain gold where gradient text is unavailable. */
+.ff10 .ff10-hero-title span:nth-child(2){color:white}
+.ff10-most{display:inline-block;font-style:normal;color:var(--g);transform:skewX(-10deg);margin:0 .02em 0 .05em;padding-right:.05em}
+@supports ((-webkit-background-clip:text) or (background-clip:text)) and (color:color-mix(in srgb,white 50%,black)){.ff10-most{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 38%,white) 8%,var(--g) 50%,color-mix(in srgb,var(--g) 78%,black) 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .05em .03em rgba(0,0,0,.75)) drop-shadow(0 0 .22em rgba(212,175,55,.5))}}
+@media(forced-colors:active){.ff10-most{background:none;color:CanvasText;filter:none}}

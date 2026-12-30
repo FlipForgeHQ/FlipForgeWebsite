@@ -31,7 +31,7 @@ check('P01 hero order: category, next-move headline, benefit, slogan, explanatio
   order.map(t => hero.indexOf(t)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1])));
 check('P02 category reads "Card Decision Intelligence™"', hero.includes('<span>Card Decision Intelligence<sup>™</sup></span>'));
 check('P03 benefit line is exact', hero.includes('<span>Know the evidence.</span> <span>Understand the risk.</span> <span>Decide with purpose.</span>'));
-check('P04 most-you-should-pay headline and locked slogan', hero.includes('<span>Know the most</span> <span>you should pay.</span></h1>')
+check('P04 most-you-should-pay headline and locked slogan', hero.includes('<span>Know the <em class="ff10-most">most</em></span> <span>you should pay.</span></h1>')
   && hero.includes('<p class="ff10-hero-brand"><span>Before</span> <span>you buy.</span> <span>Know Why.</span></p>'));
 check('P05 existing hero art, illustrative panel and disclosure untouched', hero.includes('assets/images/ff10-hero.webp')
   && hero.includes('class="ff10-panel"') && hero.includes('Fictional card and illustrative numbers. Not a live evaluation.')
