@@ -11,7 +11,7 @@
 .ff-v5-decision-page .ff-di-first-frame .ff-dic-heading h1{font-size:clamp(36px,3.6vw,48px);line-height:1.04;max-width:13ch;margin:16px 0 21px;letter-spacing:-.053em;font-weight:920}
 .ff-v5-decision-page .ff-di-first-frame .ff-dic-heading .lead{color:#d3d9df;font-size:clamp(15px,1.4vw,18px);line-height:1.57;max-width:52ch;margin:0}
 .ff-v5-decision-page .ff-di-first-frame .ff-dic-hero-actions{justify-content:flex-start;margin-top:25px;gap:10px}
-.ff-v5-decision-page .ff-di-first-frame .ff-dic-brand-line{color:#e6c87f!important;font-size:12px!important;margin-top:17px!important}
+.ff-v5-decision-page .ff-di-first-frame .ff-dic-brand-line{color:#fff!important;font-size:12px!important;margin-top:17px!important}
 .ff-v5-decision-page .ff-di-first-frame .ff-dic-heading::after{margin:21px 0 0;width:180px;background:linear-gradient(90deg,#cba44b,transparent)}
 .ff-di-check-index{width:min(1080px,100%);margin:24px auto 0;padding:16px;border:1px solid rgba(224,192,116,.54);border-top:2px solid #e6c780;border-radius:14px;background:radial-gradient(ellipse at top right,rgba(206,161,66,.14),transparent 61%),linear-gradient(165deg,#10171d,#080e12 70%);box-shadow:0 22px 64px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.065);min-width:0}
 .ff-di-check-index-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 5px 13px;border-bottom:1px solid rgba(242,224,180,.2)}

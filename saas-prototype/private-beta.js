@@ -291,7 +291,7 @@
             <a class="private-beta-v3-manual ff-ux-returning-action" href="#/opportunities">Open an existing saved decision</a>
             <a class="private-beta-v3-manual ff-ux-returning-action" href="#/forge-heat">Find deals in saved cards · Forge Heat access required</a>
           </div>
-          <p class="private-beta-v3-slogan">Before you buy. Know Why.</p>
+          <p class="private-beta-v3-slogan">Before you buy. <span class="ff-know-why">Know Why.</span></p>
         </div>
         <div class="private-beta-v3-brief" aria-label="What FlipForge helps you understand">
           <div><span>01</span><strong>The exact card</strong><p>Know which version and grade you're evaluating.</p></div>

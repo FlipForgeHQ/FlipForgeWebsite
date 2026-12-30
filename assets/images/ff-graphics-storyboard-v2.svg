@@ -5,7 +5,7 @@
  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#020304"/><stop offset=".5" stop-color="#080d12"/><stop offset="1" stop-color="#020304"/></linearGradient>
  <linearGradient id="gold"><stop stop-color="#F2D878"/><stop offset=".48" stop-color="#D4AF37"/><stop offset="1" stop-color="#976713"/></linearGradient>
  <filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="20" stdDeviation="18" flood-opacity=".6"/></filter>
-</defs>
+<linearGradient id="knowWhy" x1="0" y1="0" x2="0" y2="1"><stop offset=".08" stop-color="#EFE0B3"/><stop offset=".5" stop-color="#D4AF37"/><stop offset=".95" stop-color="#A6892B"/></linearGradient></defs>
 <rect width="1600" height="900" rx="36" fill="url(#bg)"/>
 <text x="92" y="94" fill="#D4AF37" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="900" letter-spacing="5">HOW FLIPFORGE WORKS</text>
 <text x="92" y="145" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="42" font-weight="900">One card. Four governed layers.</text>
@@ -61,6 +61,6 @@
  <path d="M774 458h28"/><path d="m792 448 14 10-14 10" fill="none"/>
  <path d="M1134 458h28"/><path d="m1152 448 14 10-14 10" fill="none"/>
 </g>
-<text x="92" y="820" fill="#5e6973" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" letter-spacing="2">BEFORE YOU BUY. KNOW WHY.</text>
+<g font-family="Arial,Helvetica,sans-serif" font-size="15" letter-spacing="2"><text x="92" y="820" fill="#ffffff" font-weight="700" textLength="168">BEFORE YOU BUY.</text><text transform="translate(270 820) skewX(-10)" fill="url(#knowWhy)" font-weight="800">KNOW WHY.</text></g>
 <text x="1508" y="820" fill="#D4AF37" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="900" letter-spacing="3" text-anchor="end">FLIPFORGE</text>
 </svg>

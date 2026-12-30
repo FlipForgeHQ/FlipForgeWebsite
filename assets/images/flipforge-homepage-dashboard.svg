@@ -21,7 +21,7 @@
       @keyframes res3Loop{0%,74%,100%{opacity:.12}80%,92%{opacity:.95}96%{opacity:.12}}
       @media(prefers-reduced-motion:reduce){.motion{animation:none!important;opacity:.35!important}}
     </style>
-  </defs>
+  <linearGradient id="knowWhy" x1="0" y1="0" x2="0" y2="1"><stop offset=".08" stop-color="#EFE0B3"/><stop offset=".5" stop-color="#D4AF37"/><stop offset=".95" stop-color="#A6892B"/></linearGradient></defs>
 
   <rect width="1280" height="720" rx="28" fill="url(#bg)"/>
   <rect x="24" y="24" width="1232" height="672" rx="24" fill="none" stroke="#d4af37" stroke-opacity=".38"/>
@@ -99,7 +99,7 @@
 
   <g class="font">
     <line x1="58" y1="650" x2="1222" y2="650" stroke="#313741"/>
-    <text x="58" y="686" font-size="20" font-weight="900" letter-spacing="1" class="white">Before you buy. Know Why.</text>
+    <g font-size="20" font-weight="900" letter-spacing="1"><text x="58" y="686" class="white" textLength="164">Before you buy.</text><text transform="translate(232 686) skewX(-10)" fill="url(#knowWhy)">Know Why.</text></g>
     <text x="1222" y="686" text-anchor="end" class="small gold">Claim → Check → VERIFY → Resolve</text>
   </g>
 </svg>
