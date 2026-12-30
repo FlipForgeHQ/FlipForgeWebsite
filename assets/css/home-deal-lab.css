@@ -59,6 +59,9 @@
 @media(min-width:960px){.ff10-hero .ff10-slab img{max-height:65svh;object-fit:contain;object-position:center}}
 @media(max-width:760px){.fli-grid,.fli-bridge{grid-template-columns:1fr}.fli-dock span{display:none}.fli-dock a{font-size:.875rem;padding:8px 7px}.fli-dock{gap:0;padding:4px}.fli-margin{gap:8px}}
 @media(max-width:460px){.fli-inputs{grid-template-columns:1fr}}
-@media(max-width:350px){.fli-dock a{padding-inline:4px;font-size:.82rem}}
+/* Phones: "Decision Intelligence" takes two lines so all four links fit in the bar. */
+@media(max-width:760px){.fli-dock a[href="#decision-demo"]{white-space:normal;overflow-wrap:normal;word-break:normal;width:min-content;line-height:1.1;text-align:center}}
+@media(max-width:389px){.fli-dock a{padding-inline:5px;font-size:.8125rem}}
+@media(max-width:350px){.fli-dock a{padding-inline:4px;font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){.fli-drawer[open],.fli-axis i,.ff10-demo .ff10-read-verdict{animation:none;transition:none}}
 @media print{.fli-dock,.fli-drawer{display:none!important}}
