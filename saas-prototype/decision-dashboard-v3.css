@@ -405,3 +405,6 @@
   .ffv3-root .ffv3-key-unknown { margin-top: 6px !important; padding-block: 6px; }
   .ffv3-command-bar { gap: 8px; margin-bottom: 10px; }
 }
+/* "Legacy, not current" is a phrase, not a one-word verdict: smaller, so it stays together beside the dials. */
+.ffv3-root .ffv3-verdict-word[data-verdict="legacy"] { font-size: 34px; line-height: 38px; }
+@media (max-width: 700px) { .ffv3-root .ffv3-verdict-word[data-verdict="legacy"] { font-size: 24px; line-height: 28px; } }
