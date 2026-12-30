@@ -5,8 +5,10 @@
 
   const MODEL = {resale: 500, fees: 60, shipping: 15, margin: 65};
   const MAX_BUY = MODEL.resale - MODEL.fees - MODEL.shipping - MODEL.margin; // 360
-  const dollars = n => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
-  const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+  // Whole dollars with thousands commas. Written out because the browser's number formatter is slow to start on phones.
+  const whole = n => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, ',');
+  const dollars = n => (n < 0 ? '−' : '') + '$' + whole(n);
+  const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + '$' + whole(n);
   // At break-even there is no profit and no return to show, so say so instead of printing $0 and 0.0%.
   const breakEven = r => Math.round(r.profit) === 0;
   const percent = r => (r.roi < 0 ? '−' : '') + Math.abs(r.roi).toFixed(1) + '%';
