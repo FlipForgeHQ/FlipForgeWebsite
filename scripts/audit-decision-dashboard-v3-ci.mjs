@@ -506,7 +506,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
   const opened = await page.locator(".ff-saved-detail").first().innerText();
   check(`L09 ${label} details open by keyboard with the full legacy disclosure and historical labels`,
     await toggle.getAttribute("aria-expanded") === "true" && await page.evaluate(() => location.hash) === "#/opportunities"
-    && opened.includes(LIST_NOTICE) && /Saved recommendation \(historical\)/.test(opened) && /Risk \(historical\)/.test(opened) && /Not currently supported/.test(opened), opened.replace(/\s+/g, " ").slice(0, 200));
+    && opened.includes(LIST_NOTICE) && /Saved BUY \(historical\)/.test(opened) && /Risk \(historical\)/.test(opened) && /Not currently supported/.test(opened), opened.replace(/\s+/g, " ").slice(0, 200));
   check(`L10 ${label} open details cause no clipping or sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
     && [...document.querySelectorAll(".ff-saved-detail:not([hidden]) td")].every(cell => cell.scrollWidth <= cell.clientWidth + 1)));
   await page.locator("[data-ff-saved-toggle]").nth(3).click();
