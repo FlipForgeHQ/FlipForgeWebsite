@@ -152,13 +152,25 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   const selected = page.locator("[data-ffv3-selected]");
   const count = requests.length;
   check("Decision View is the default", await decision.getAttribute("aria-pressed") === "true");
+  check("Confidence and risk reproduce the saved scores",
+    (await selected.locator(".ffv3-dial strong").allTextContents()).join(",") === "82,35");
+  check("Distribution accounts for every saved decision",
+    await page.locator(".ffv3-ring strong").innerText() === "3"
+    && await page.locator('[data-segment="watch"] dd').innerText() === "1");
   await market.press("Space");
   check("Market View opens by keyboard without fetching data",
     await market.getAttribute("aria-pressed") === "true" && requests.length === count
     && await selected.getAttribute("data-ffv3-selected") === FIXTURE_IDS.capped
     && (await selected.innerText()).includes("$812.50"));
   check("Market View fits the viewport", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: path.join(screenshotDir, `market-${viewport.width}.png`), fullPage: true });
+  const search = page.getByRole("searchbox", { name: "Search saved cards" });
+  await search.fill("caleb");
+  check("Search filters the ledger without changing the selected card",
+    await page.locator("[data-ffv3-select]:visible").count() === 1
+    && await selected.getAttribute("data-ffv3-selected") === FIXTURE_IDS.capped);
+  await search.fill("");
   await page.locator(`[data-ffv3-select="${FIXTURE_IDS.verify}"]`).click();
   check("Market View follows selection and respects missing values",
     (await selected.innerText()).includes("Not established") && !(await selected.innerText()).includes("$812.50")
@@ -180,7 +192,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
     economics ? `economics bottom ${Math.round(economics.y + economics.height)}px` : "missing");
   const ledger = await box(page, '[data-ffv3-section="ledger"]');
   const dossier = await box(page, '[data-ffv3-section="dossier"]');
-  check(`D02 ${label} Command Center left (~34%), dossier right`, ledger && dossier && ledger.x < dossier.x && Math.abs(ledger.width / (ledger.width + dossier.width) - 0.34) < 0.06,
+  check(`D02 ${label} Featured decision left, distribution and ledger right (~34%)`, ledger && dossier && dossier.x < ledger.x && Math.abs(ledger.width / (ledger.width + dossier.width) - 0.34) < 0.06,
     ledger && dossier ? `ledger share ${(ledger.width / (ledger.width + dossier.width)).toFixed(2)}` : "");
   check(`D03 ${label} default selection is items[0].id`, (await page.getAttribute('[data-ffv3-section="dossier"]', "data-ffv3-selected")) === FIXTURE_IDS.capped);
   check(`D04 ${label} capped decision shows WATCH + guardrail tag`, (await textOf(page, '[data-ffv3-section="verdict"] .ffv3-verdict-word')).trim() === "WATCH"

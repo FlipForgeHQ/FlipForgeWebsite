@@ -368,6 +368,52 @@
     return `<div class="ffv3-evidence-preview" data-ffv3-evidence-preview><span>Evidence behind the decision</span><strong>${escapeHtml(accepted)}</strong><small>${escapeHtml(excluded)}</small></div>`;
   }
 
+  // Each tile uses an existing dashboard metric. Icons are decorative.
+  function metricTile(label, value, icon, extra = "") {
+    return `<div class="ffv3-fact"${extra}><dt>${label}</dt><dd>${escapeHtml(integerText(value))}
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icon}"/></svg></dd></div>`;
+  }
+
+  function scoreDial(label, value) {
+    const known = value !== null && value >= 0 && value <= 100;
+    return `<div class="ffv3-dial">
+      <svg aria-hidden="true" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="76 100"/>
+        ${known ? `<circle cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${value * 0.76} 100"/>` : ""}
+      </svg>
+      <span>${label}</span><strong>${known ? Math.round(value) : DASH}</strong>
+    </div>`;
+  }
+
+  function verdictCounts(models) {
+    const counts = Object.fromEntries(VERDICTS.map(verdict => [verdict, 0]));
+    for (const model of models) {
+      const label = VERDICTS.includes(model.verdict) && !legacyBuy(model) ? model.verdict : "Other";
+      counts[label] = (counts[label] || 0) + 1;
+    }
+    return counts;
+  }
+
+  function distributionMarkup(models) {
+    const counts = Object.entries(verdictCounts(models));
+    let offset = 0;
+    const arcs = counts.map(([label, count]) => {
+      const length = count * 100 / models.length;
+      const circle = `<circle data-segment="${label.toLowerCase()}" cx="50" cy="50" r="41" pathLength="100"
+        stroke-dasharray="${length} 100" stroke-dashoffset="-${offset}"/>`;
+      offset += length;
+      return circle;
+    });
+    return `<section class="ffv3-distribution" aria-label="Saved decision distribution">
+      <h2>Decision distribution</h2>
+      <div class="ffv3-ring">
+        <svg aria-hidden="true" viewBox="0 0 100 100">${arcs.join("")}</svg>
+        <strong>${integerText(models.length)}</strong><span>Saved</span>
+      </div>
+      <dl>${counts.map(([label, count]) => `<div data-segment="${label.toLowerCase()}"><dt>${label}</dt><dd>${integerText(count)}</dd></div>`).join("")}</dl>
+    </section>`;
+  }
+
   /* ① Decision Command Center — server order, display only. */
   function commandBarMarkup(view) {
     return `<header class="ffv3-command-bar" data-ffv3-section="command-bar">
@@ -376,10 +422,12 @@
         <button type="button" class="ffv3-btn" data-ffv3-view="decision" aria-pressed="true">Decision View</button>
         <button type="button" class="ffv3-btn" data-ffv3-view="market" aria-pressed="false">Market View</button>
       </div>` : ""}
+      <span class="ffv3-updated">${escapeHtml(view.freshness)}</span>
       <dl class="ffv3-command-stats">
-        ${fact("Tracked decisions", integerText(view.tracked))}
-        ${fact("Needs verification", integerText(view.needsVerification), ' data-ffv3-needs-verification')}
-        ${fact("Freshness", view.freshness)}
+        ${metricTile("Tracked decisions", view.tracked, "M3 5h14v16H3z M7 2h14v15 M7 10h6 M7 14h4")}
+        ${metricTile("Evidence ready", view.evidenceReady, "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12l3 3 6-7")}
+        ${metricTile("Needs verification", view.needsVerification, "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M10 7v4 M10 13v.2", ' data-ffv3-needs-verification')}
+        ${metricTile("Population context", view.populationContextAvailable, "M3 20h18 M6 16v-4 M12 16V4 M18 16V8")}
       </dl>
       <div class="ffv3-command-actions"><button type="button" class="ffv3-btn ffv3-btn-quiet" data-ffv3-refresh>Refresh</button><a class="ffv3-btn ffv3-btn-gold" href="#/evaluate" data-ffv3-evaluate>Evaluate a card</a></div>
     </header>`;
@@ -413,7 +461,10 @@
 
   function ledgerMarkup(models, selectedId) {
     return `<section class="ffv3-ledger" data-ffv3-section="ledger" aria-label="Saved decisions in server order">
-      <header class="ffv3-section-head"><h2>Saved decisions</h2></header>
+      <header class="ffv3-section-head"><h2>Saved decisions</h2><a href="#/opportunities">View all →</a></header>
+      <input type="search" class="ffv3-search" placeholder="Search saved cards" aria-label="Search saved cards" data-ffv3-search>
+      <p class="ffv3-no-results" role="status" data-ffv3-no-results hidden>No matching saved cards</p>
+      <div class="ffv3-columns" aria-hidden="true"><span>Card</span><span>Ask</span><span>Verdict</span></div>
       <ol class="ffv3-rows">${models.map(model => ledgerRowMarkup(model, model.id === selectedId)).join("")}</ol>
     </section>`;
   }
@@ -427,6 +478,9 @@
       : '<span class="ffv3-tag" data-tag="source">Saved evidence unavailable</span>';
     return `<section class="ffv3-dossier-verdict" data-ffv3-section="verdict">
       ${model.governedAvailable && SAFE_ID.test(model.id) ? `<a class="ffv3-receipt" href="${detailHref(model.id)}">Decision Receipt →</a>` : ""}
+      <div class="ffv3-scores" role="group" aria-label="Saved scores out of 100">
+        ${scoreDial("Confidence", model.confidence)}${scoreDial("Risk", model.risk)}
+      </div>
       <p class="ffv3-verdict-word" data-verdict="${escapeHtml(verdictTone(model))}">${escapeHtml(shownVerdict(model))}</p>
       <div class="ffv3-verdict-line">${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail" data-ffv3-guardrail>Profit protection applied</span>' : ""}${sourceTag}${model.earlierRules ? '<span class="ffv3-tag" data-tag="earlier-rules" data-ffv3-earlier-rules>Decided under earlier rules</span>' : ""}</div>
       ${model.earlierRules && model.rulesDisclosure ? `<p class="ffv3-note" data-ffv3-rules-disclosure>${escapeHtml(model.rulesDisclosure)}</p>` : ""}
@@ -446,6 +500,10 @@
     const deltaAmount = delta === null ? DASH : exactMoneyFromCents(Math.abs(delta));
     const deltaState = delta === null ? "" : delta > 0 ? ' data-ffv3-delta="over"' : delta < 0 ? ' data-ffv3-delta="under"' : ' data-ffv3-delta="at"';
     const missing = [model.askCents, model.maxBuyCents].some(value => value === null);
+    const prices = [model.askCents, model.maxBuyCents, null, model.supportedCents];
+    const scale = Math.max(1, ...prices.filter(value => value !== null));
+    const priceBars = prices.map(value => value === null || value < 0 ? "<span></span>" :
+      `<span><i style="width:${100 * value / scale}%"></i></span>`).join("");
     return `<section class="ffv3-economics" data-ffv3-section="economics">
       <header class="ffv3-section-head"><h3>What the numbers say</h3></header>
       <dl class="ffv3-econ-grid">
@@ -454,6 +512,7 @@
         ${fact(deltaLabel, deltaAmount, deltaState)}
         ${fact("Exact-sale value (before costs)", supported)}
       </dl>
+      <div class="ffv3-comparison" aria-hidden="true">${priceBars}</div>
       ${missing ? `<p class="ffv3-legend" data-ffv3-econ-legend>— ${NOT_CALCULATED}</p>` : ""}
       ${evidencePreviewMarkup(model)}
     </section>`;
@@ -724,8 +783,8 @@
   /* ⑨ Secondary analytics: server metrics and plain counts of the verdicts the server returned.
      No ranking, scoring, urgency, trend or "top opportunity". Always below the decision experience. */
   function analyticsMarkup(view) {
-    const counts = Object.fromEntries(VERDICTS.map(verdict => [verdict, view.models.filter(model => model.verdict === verdict && !legacyBuy(model)).length]));
-    const other = view.models.length - VERDICTS.reduce((sum, verdict) => sum + counts[verdict], 0);
+    const counts = verdictCounts(view.models);
+    const other = counts.Other || 0;
     const mix = VERDICTS.map(verdict => `<li data-verdict-count="${verdict.toLowerCase()}">${verdictBadge(verdict)}<b>${escapeHtml(integerText(counts[verdict]))}</b></li>`).join("")
       + (other > 0 ? `<li data-verdict-count="other"><span class="ffv3-verdict">Other</span><b>${escapeHtml(integerText(other))}</b></li>` : "");
     return `<section class="ffv3-analytics" data-ffv3-section="analytics" aria-label="Secondary analytics">
@@ -751,7 +810,7 @@
       ${commandBarMarkup(view)}
       <div class="ffv3-layout">
         <div class="ffv3-dossier-slot" data-ffv3-dossier-slot>${dossierMarkup(selected, view.detailState)}</div>
-        <div class="ffv3-ledger-slot">${ledgerMarkup(view.models, selected.id)}</div>
+        <div class="ffv3-ledger-slot">${distributionMarkup(view.models)}${ledgerMarkup(view.models, selected.id)}</div>
       </div>
       ${focusRequested() ? `<details class="ff-focus-secondary"><summary>Account overview</summary>${analyticsMarkup(view)}</details>` : analyticsMarkup(view)}
     </div>`;
@@ -983,6 +1042,18 @@
 
   function bindRoot() {
     reconcileEvaluateAction();
+    const search = main.querySelector("[data-ffv3-search]");
+    if (search) search.addEventListener("input", () => {
+      const term = search.value.trim().toLowerCase();
+      let matches = 0;
+      main.querySelectorAll(".ffv3-row").forEach(row => {
+        const title = row.querySelector(".ffv3-row-title").textContent;
+        const identity = row.querySelector(".ffv3-row-identity")?.textContent || "";
+        row.hidden = ![title, identity].some(value => value.toLowerCase().includes(term));
+        if (!row.hidden) matches++;
+      });
+      main.querySelector("[data-ffv3-no-results]").hidden = matches > 0;
+    });
     const views = main.querySelectorAll("[data-ffv3-view]");
     views.forEach(button => button.addEventListener("click", () => {
       if (button.getAttribute("aria-pressed") === "true") return;
