@@ -40,7 +40,7 @@
     return {
       root: command,
       anchor: verdict,
-      decision: text(verdict.querySelector(".ff-di-v2-decision")) || "UNKNOWN",
+      decision: verdict.querySelector(".ff-di-v2-decision")?.dataset?.ffSavedVerdict || text(verdict.querySelector(".ff-di-v2-decision")) || "UNKNOWN",
       identity: text(verdict.querySelector(".ff-di-v2-verdict-main h2")) || "Saved opportunity",
       why: text(verdict.querySelector(".ff-di-v2-verdict-main p")) || "FlipForge preserved the server-owned decision.",
       change: text(command.querySelector(".ff-di-v2-change h3")) || "Material new evidence or price/risk changes require a fresh evaluation.",
@@ -77,6 +77,13 @@
   });
   // A legacy result (saved before current evidence rules; its evidence is withheld) keeps its saved verdict visible as
   // historical and never gets current-support wording such as "Evidence supports considering this purchase".
+  // An old BUY is never headlined as BUY; the saved record itself is unchanged.
+  function shownDecision(model) {
+    return model.legacy && model.decision === "BUY"
+      ? (window.FlipForgeTrustDisplay?.LEGACY_BUY_LABEL || "Legacy, not current")
+      : model.decision;
+  }
+
   function legacyImpact(decision) {
     return [
       "Saved before current evidence rules · not currently supported",
@@ -167,7 +174,7 @@
       <section class="ff-dce-impact" aria-labelledby="ff-dce-impact-title">
         <div class="ff-dce-impact-lead">
           <span>WHAT THIS DECISION MEANS FOR THIS CARD</span>
-          <h4 id="ff-dce-impact-title">${escapeHtml(model.decision)} · ${escapeHtml(impact[0])}</h4>
+          <h4 id="ff-dce-impact-title">${escapeHtml(shownDecision(model))} · ${escapeHtml(impact[0])}</h4>
           <p>${escapeHtml(impact[1])}</p>
         </div>
         <details class="ff-dce-more" open>
@@ -206,7 +213,7 @@
           <li data-cdi-layer="evidence" style="--ff-dce-i:1"><span class="ff-dce-number">02</span><div><strong>Evidence Intelligence</strong><p>${escapeHtml(evidence.trusted)} · ${escapeHtml(evidence.excluded)}</p><small>Only eligible exact completed-sale evidence can support value.</small><a href="${escapeHtml(model.evidenceHref)}">Open full evidence trail →</a></div></li>
           <li data-cdi-layer="economics" style="--ff-dce-i:2"><span class="ff-dce-number">03</span><div><strong>Economic Intelligence</strong><p>${escapeHtml(model.ask)} ask · ${/value withheld$/.test(String(model.supportedValue)) ? escapeHtml(model.supportedValue) : `${escapeHtml(model.supportedValue)} supported value`}</p><small>This surface presents server-owned economics and does not infer profit or recompute value.</small></div></li>
           <li data-cdi-layer="risk" style="--ff-dce-i:3"><span class="ff-dce-number">04</span><div><strong>Risk + Uncertainty Intelligence</strong><p>${escapeHtml(model.risk)} · confidence ${escapeHtml(model.confidence)}</p><small>Unresolved evidence remains visible instead of being converted into false certainty.</small></div></li>
-          <li data-cdi-layer="decision" style="--ff-dce-i:4"><span class="ff-dce-number">05</span><div><strong>Decision Intelligence</strong><p>${escapeHtml(model.decision)} — ${escapeHtml(model.why)}</p><small>${escapeHtml(model.change)}</small></div></li>
+          <li data-cdi-layer="decision" style="--ff-dce-i:4"><span class="ff-dce-number">05</span><div><strong>Decision Intelligence</strong><p>${escapeHtml(shownDecision(model))} — ${escapeHtml(model.why)}</p><small>${escapeHtml(model.change)}</small></div></li>
           <li data-cdi-layer="traceback" style="--ff-dce-i:5"><span class="ff-dce-number">06</span><div><strong>Traceback Intelligence</strong><p>${escapeHtml(model.observed)}</p><small>The receipt preserves what the governed system knew and returned.</small>${receiptAction}</div></li>
           <li data-cdi-layer="outcome" style="--ff-dce-i:6"><span class="ff-dce-number">07</span><div><strong>Outcome Intelligence</strong><p>Track what happened after the decision.</p><small>Use the governed Tracking workflow for 7 / 14 / 30 outcome review.</small><a href="${escapeHtml(model.trackingHref)}">Continue to Tracking →</a></div></li>
         </ol>

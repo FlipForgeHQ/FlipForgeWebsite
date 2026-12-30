@@ -388,7 +388,7 @@
     if (!saved) return { group: validOpportunities(state.opportunities) ? "unlinked" : "unavailable", chip: "" };
     const verdict = String(saved.governedDecision?.recommendation || saved.recommendation || "").toUpperCase().replace(/^SAVED\s+/, "");
     const passReason = verdict === "PASS" && window.FlipForgeTrustDisplay?.passReasonText ? window.FlipForgeTrustDisplay.passReasonText(saved) : null;
-    const chip = /^(BUY|WATCH|VERIFY|PASS)$/.test(verdict) ? `<span class="staging-status staging-status-${verdict === "BUY" ? "buy" : verdict === "PASS" ? "danger" : "warn"}"${passReason ? ` title="${escapeHtml(passReason)}" data-pass-reason` : ""}>${escapeHtml(verdict)}</span>${passReason ? `<small data-pass-reason-text>${escapeHtml(passReason)}</small>` : ""}` : "";
+    const chip = window.FlipForgeTrustDisplay?.legacyBuyBadge?.(saved) || (/^(BUY|WATCH|VERIFY|PASS)$/.test(verdict) ? `<span class="staging-status staging-status-${verdict === "BUY" ? "buy" : verdict === "PASS" ? "danger" : "warn"}"${passReason ? ` title="${escapeHtml(passReason)}" data-pass-reason` : ""}>${escapeHtml(verdict)}</span>${passReason ? `<small data-pass-reason-text>${escapeHtml(passReason)}</small>` : ""}` : "");
     if (isLegacy(saved)) return { group: "legacy", chip };
     // Phase 5: the saved decision's values were withheld (one or a few data-provider sales): no buying limit, no figure.
     const trustDisplay = window.FlipForgeTrustDisplay;

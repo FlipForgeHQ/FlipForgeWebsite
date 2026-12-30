@@ -15,8 +15,12 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 const QUERY = "2018 Topps Chrome Shohei Ohtani #150 PSA 9";
 let semanticReplay = false;
 let evalModes = ["success"];
+let discoverOverride = null; // what /discover answers instead of the standard exact result (#1125)
 let entitlementsMode = "beta"; // which allowance the read-only entitlements response reports after a 429
 const evaluationCalls = [];
+
+const CARD_NUMBER_ERROR = { code: "CARD_NUMBER_CONFIRMATION_REQUIRED",
+  message: "FlipForge can't tell which number is the card number. Add # in front of it, for example #150, and try again. No evaluation was used." };
 
 function envelope(correlationId, data) {
   return {
@@ -112,6 +116,8 @@ async function newPage(viewport, { storageWritesFail = false } = {}) {
     const correlationId = request.headers()["x-correlation-id"] || "semantic-audit";
     const json = (status, body) => route.fulfill({ status, contentType: "application/json; charset=utf-8", body: JSON.stringify(body) });
     if (url.pathname === "/api/v1/health") return json(200, envelope(correlationId, { status: "configured" }));
+    if (url.pathname === "/api/v1/discover" && discoverOverride?.error) return json(400, { error: { ...discoverOverride.error, correlationId } });
+    if (url.pathname === "/api/v1/discover" && discoverOverride?.data) return json(200, envelope(correlationId, discoverOverride.data));
     if (url.pathname === "/api/v1/discover") return json(200, envelope(correlationId, discoverData()));
     if (url.pathname === "/api/v1/entitlements") {
       if (entitlementsMode === "stall") await new Promise(r => setTimeout(r, 4000));
@@ -158,6 +164,7 @@ async function newPage(viewport, { storageWritesFail = false } = {}) {
       if (mode === "gateway-timeout") return json(503, { error: { code: "UPSTREAM_TIMEOUT", message: "The authoritative FlipForge service timed out.", correlationId } });
       // A definite rejection by FlipForge: nothing was evaluated or saved.
       if (mode === "rejected") return json(422, { error: { code: "EVALUATION_REQUEST_INVALID", message: "This listing could not be evaluated.", correlationId } });
+      if (mode === "card-number") return json(400, { error: { ...CARD_NUMBER_ERROR, correlationId } });
       if (mode === "timeout") { await new Promise(r => setTimeout(r, 35000)); return route.abort("timedout").catch(() => {}); }
       if (mode === "network") return route.abort("failed");
     }
@@ -189,6 +196,7 @@ const EXPECT = {
   server: { title: /couldn't confirm this evaluation/, unknownOutcome: true, link: "#/opportunities" },
   "gateway-timeout": { title: /No answer from FlipForge yet/, unknownOutcome: true, link: "#/opportunities" },
   rejected: { title: /couldn't be completed/ },
+  "card-number": { title: /Which one is the card number\?.*#150/ },
   // Only EVALUATION_LIMIT_REACHED is the allowance: another 429 must not claim it, disable Evaluate or look it up.
   "rate-limited": { title: /couldn't be completed/, notAllowance: true },
   // 429 while the allowance lookup stalls: the neutral limit alert shows at once, then names the allowance in place.
@@ -275,7 +283,7 @@ async function run(label, viewport, modes, entitlements = "beta") {
         state.inView && state.nearButton && state.focused && state.role === "alert" && expect.title.test(state.text)
           && (expect.unknownOutcome
             ? /couldn't confirm whether this evaluation finished/.test(state.text) && !/nothing was saved|not evaluated/i.test(state.text)
-            : /not evaluated|Nothing was saved|nothing was saved/.test(state.text))
+            : /not evaluated|Nothing was saved|nothing was saved|No evaluation was used/.test(state.text))
           && (!expect.body || expect.body.test(state.text)),
         JSON.stringify({ inView: state.inView, nearButton: state.nearButton, focused: state.focused, text: state.text.slice(0, 120) }));
       check(`${label} attempt ${attempt + 1} (${mode}): offers the next step`, linkOk, state.links.join(","));
@@ -322,6 +330,42 @@ async function run(label, viewport, modes, entitlements = "beta") {
   } catch (error) {
     check(`${label}: completed`, false, String(error.message).split("\n")[0]);
   } finally { await context.close(); }
+}
+
+// What Discover says about sold prices, and an unclear card number, in plain words (#1125).
+async function runDiscoverMessages() {
+  const noSales = soldEvidenceRefresh => {
+    const data = discoverData();
+    data.items[0].evidence = { trustedExactCompletedSaleCount: 0, supported: false, trustedEvidenceValueCents: 0, calibratedConfidence: 0, risk: 0 };
+    data.evidenceSupportedCount = 0;
+    data.evidenceSupportedBestAvailable = false;
+    if (soldEvidenceRefresh) data.soldEvidenceRefresh = soldEvidenceRefresh;
+    return { data };
+  };
+  const cases = [
+    ["no refresh reported", noSales(null), /No sale of this exact card has passed/],
+    ["recent sales checked, none qualified", noSales({ attempted: true, status: "COMPLETED", inProgress: false }), /FlipForge checked recent sales\. No sale of this exact card has passed/],
+    ["check still running", noSales({ attempted: true, status: "IN_PROGRESS", inProgress: true }), /still checking recent sales/],
+    ["check unavailable", noSales({ attempted: true, status: "PROVIDER_UNAVAILABLE", inProgress: false }), /couldn't check recent sales just now/],
+    ["unclear card number", { error: CARD_NUMBER_ERROR }, /Which one is the card number\?.*Add # in front of it/]
+  ];
+  for (const [name, answer, expected] of cases) {
+    const { context, page } = await newPage({ width: 1440, height: 900 });
+    try {
+      discoverOverride = answer;
+      await page.goto(`${baseUrl}/#/discover`, { waitUntil: "load" });
+      const input = page.locator('#main-content [data-customer-discovery-form] input[name="exactCardQuery"]');
+      await input.waitFor({ state: "visible", timeout: 10000 });
+      await input.fill(QUERY);
+      await page.locator("#main-content [data-customer-discovery-form]").evaluate(form => form.requestSubmit());
+      await page.waitForSelector('#main-content [data-sold-evidence-state="none"], #main-content [data-card-number-confirmation]', { state: "attached", timeout: 15000 });
+      const text = (await page.locator('#main-content [data-sold-evidence-state="none"], #main-content [data-card-number-confirmation]').first().innerText()).replace(/\s+/g, " ");
+      check(`discover (${name}): says what happened`, expected.test(text), text.slice(0, 240));
+      check(`discover (${name}): no outdated claim, code or provider name`, !/isn't using outside|CONFIRMATION_REQUIRED|PROVIDER_|CardSight|CompsAPI/i.test(text), text.slice(0, 240));
+    } catch (error) {
+      check(`discover (${name}): completed`, false, String(error.message).split("\n")[0]);
+    } finally { discoverOverride = null; await context.close(); }
+  }
 }
 
 // A late answer must never draw Discover over the route the customer moved to (Codex P2 on cfaa126).
@@ -406,8 +450,10 @@ const cases = [
   ["rate limit that is not the allowance (429 RATE_LIMITED)", ["rate-limited"]],
   ["limit reached, allowance lookup slow (429)", ["limit-stalled"], "stall"], ["limit reached, then allowance restored (429)", ["limit-restored"]],
   ["limit reached with a reservation in progress (429)", ["limit-reserved"], "reserved"],
+  ["unclear card number (400)", ["card-number"], "beta"],
   ["limit reached with a reservation, no admissionUsage field (429)", ["limit-reserved-noadmission"], "reserved-noadmission"]
 ];
+await runDiscoverMessages();
 for (const [name, modes, entitlements] of cases) {
   for (const [vpName, vp] of [["desktop", desktop], ["mobile", mobile]]) await run(`${name} ${vpName}`, vp, modes, entitlements);
 }

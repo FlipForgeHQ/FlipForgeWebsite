@@ -79,24 +79,12 @@
     return string;
   }
 
-  function moneyFromCents(cents, missing) {
-    const number = numberOrNull(cents);
-    if (number === null) return missing;
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(number / 100);
-  }
-
   // The buyer-facing ask/limit comparison must not round $608.79 up to $609.
   function exactMoneyFromCents(cents, missing = DASH) {
     const number = numberOrNull(cents);
     return number === null ? missing : new Intl.NumberFormat("en-US", {
       style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2
     }).format(number / 100);
-  }
-
-  function moneyFromDollars(dollars, missing) {
-    const number = numberOrNull(dollars);
-    if (number === null) return missing;
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(number);
   }
 
   function percentFromBasisPoints(bp, missing) {
@@ -329,6 +317,23 @@
     return unknowns;
   }
 
+  /** A BUY saved before current evidence rules is never headlined as BUY. The saved record is unchanged. */
+  function legacyBuy(model) {
+    return Boolean(model && model.legacy) && model.verdict === "BUY";
+  }
+
+  function shownVerdict(model) {
+    return legacyBuy(model) ? (window.FlipForgeTrustDisplay?.LEGACY_BUY_LABEL || "Legacy, not current") : model.verdict;
+  }
+
+  function verdictTone(model) {
+    return legacyBuy(model) ? "legacy" : model.verdict.toLowerCase();
+  }
+
+  function modelBadge(model) {
+    return `<span class="ffv3-verdict" data-verdict="${escapeHtml(verdictTone(model))}">${escapeHtml(shownVerdict(model))}</span>`;
+  }
+
   function verdictBadge(verdict) {
     return `<span class="ffv3-verdict" data-verdict="${escapeHtml(verdict.toLowerCase())}">${escapeHtml(verdict)}</span>`;
   }
@@ -363,28 +368,85 @@
     return `<div class="ffv3-evidence-preview" data-ffv3-evidence-preview><span>Evidence behind the decision</span><strong>${escapeHtml(accepted)}</strong><small>${escapeHtml(excluded)}</small></div>`;
   }
 
+  // Each tile uses an existing dashboard metric. Icons are decorative.
+  function metricTile(label, value, icon, extra = "") {
+    return `<div class="ffv3-fact"${extra}><dt>${label}</dt><dd>${escapeHtml(integerText(value))}
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icon}"/></svg></dd></div>`;
+  }
+
+  function scoreDial(label, value) {
+    const known = value !== null && value >= 0 && value <= 100;
+    return `<div class="ffv3-dial">
+      <svg aria-hidden="true" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="76 100"/>
+        ${known ? `<circle cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${value * 0.76} 100"/>` : ""}
+      </svg>
+      <span>${label}</span><strong>${known ? Math.round(value) : DASH}</strong>
+    </div>`;
+  }
+
+  function verdictCounts(models) {
+    const counts = Object.fromEntries(VERDICTS.map(verdict => [verdict, 0]));
+    for (const model of models) {
+      const label = VERDICTS.includes(model.verdict) && !legacyBuy(model) ? model.verdict : "Other";
+      counts[label] = (counts[label] || 0) + 1;
+    }
+    return counts;
+  }
+
+  function distributionMarkup(models) {
+    const counts = Object.entries(verdictCounts(models));
+    let offset = 0;
+    const arcs = counts.map(([label, count]) => {
+      const length = count * 100 / models.length;
+      const circle = `<circle data-segment="${label.toLowerCase()}" cx="50" cy="50" r="41" pathLength="100"
+        stroke-dasharray="${length} 100" stroke-dashoffset="-${offset}"/>`;
+      offset += length;
+      return circle;
+    });
+    return `<section class="ffv3-distribution" aria-label="Saved decision distribution">
+      <h2>Decision distribution</h2>
+      <div class="ffv3-ring">
+        <svg aria-hidden="true" viewBox="0 0 100 100">${arcs.join("")}</svg>
+        <strong>${integerText(models.length)}</strong><span>Saved</span>
+      </div>
+      <dl>${counts.map(([label, count]) => `<div data-segment="${label.toLowerCase()}"><dt>${label}</dt><dd>${integerText(count)}</dd></div>`).join("")}</dl>
+    </section>`;
+  }
+
   /* ① Decision Command Center — server order, display only. */
   function commandBarMarkup(view) {
     return `<header class="ffv3-command-bar" data-ffv3-section="command-bar">
       <div class="ffv3-command-title"><span class="ffv3-kicker">Your decisions</span><h1>Dashboard</h1></div>
+      ${view.models.length ? `<div class="ffv3-switch" role="group" aria-label="Dashboard view">
+        <button type="button" class="ffv3-btn" data-ffv3-view="decision" aria-pressed="true">Decision View</button>
+        <button type="button" class="ffv3-btn" data-ffv3-view="market" aria-pressed="false">Market View</button>
+      </div>` : ""}
+      <span class="ffv3-updated">${escapeHtml(view.freshness)}</span>
       <dl class="ffv3-command-stats">
-        ${fact("Tracked decisions", integerText(view.tracked))}
-        ${fact("Needs verification", integerText(view.needsVerification), ' data-ffv3-needs-verification')}
-        ${fact("Freshness", view.freshness)}
+        ${metricTile("Tracked decisions", view.tracked, "M3 5h14v16H3z M7 2h14v15 M7 10h6 M7 14h4")}
+        ${metricTile("Evidence ready", view.evidenceReady, "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M8 12l3 3 6-7")}
+        ${metricTile("Needs verification", view.needsVerification, "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M10 7v4 M10 13v.2", ' data-ffv3-needs-verification')}
+        ${metricTile("Population context", view.populationContextAvailable, "M3 20h18 M6 16v-4 M12 16V4 M18 16V8")}
       </dl>
       <div class="ffv3-command-actions"><button type="button" class="ffv3-btn ffv3-btn-quiet" data-ffv3-refresh>Refresh</button><a class="ffv3-btn ffv3-btn-gold" href="#/evaluate" data-ffv3-evaluate>Evaluate a card</a></div>
     </header>`;
   }
 
+  function supportedValueText(model) {
+    if (model.withheld) return model.withheldLabel;
+    return exactMoneyFromCents(model.supportedCents, NOT_ESTABLISHED);
+  }
+
   function ledgerRowMarkup(model, selected) {
-    const supported = model.withheld ? model.withheldLabel : model.supportedCents === null ? NOT_ESTABLISHED : moneyFromCents(model.supportedCents, NOT_ESTABLISHED);
-    return `<li class="ffv3-row${selected ? " is-selected" : ""}" data-verdict="${escapeHtml(model.verdict.toLowerCase())}">
+    const supported = supportedValueText(model);
+    return `<li class="ffv3-row${selected ? " is-selected" : ""}" data-verdict="${escapeHtml(verdictTone(model))}">
       <button type="button" class="ffv3-row-button" data-ffv3-select="${escapeHtml(model.id)}" aria-pressed="${selected ? "true" : "false"}">
-        <span class="ffv3-row-head">${verdictBadge(model.verdict)}${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail">Profit protection</span>' : ""}<span class="ffv3-row-title">${escapeHtml(model.title)}</span></span>
+        <span class="ffv3-row-head">${modelBadge(model)}${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail">Profit protection</span>' : ""}<span class="ffv3-row-title">${escapeHtml(model.title)}</span></span>
         ${model.identity && model.identity !== model.title ? `<span class="ffv3-row-identity">${escapeHtml(model.identity)}</span>` : ""}
         <span class="ffv3-row-grid">
-          <span><small>Ask</small><b>${escapeHtml(moneyFromCents(model.askCents, DASH))}</b></span>
-          <span><small>Sale value</small><b>${escapeHtml(supported)}</b></span>
+          <span><small>Ask</small><b>${escapeHtml(exactMoneyFromCents(model.askCents, DASH))}</b></span>
+          <span><small>${model.legacy ? "Past value" : "Sale value"}</small><b>${escapeHtml(supported)}</b></span>
           ${model.decisionEvidenceCount !== null
             ? `<span data-ffv3-row-evidence="decision"><small>Exact sales at decision</small><b>${escapeHtml(integerText(model.decisionEvidenceCount))}</b></span>`
             : `<span data-ffv3-row-evidence="current"><small>Current saved sales</small><b>${escapeHtml(integerText(model.currentSavedSales))}</b></span>`}
@@ -399,7 +461,10 @@
 
   function ledgerMarkup(models, selectedId) {
     return `<section class="ffv3-ledger" data-ffv3-section="ledger" aria-label="Saved decisions in server order">
-      <header class="ffv3-section-head"><h2>Saved decisions</h2></header>
+      <header class="ffv3-section-head"><h2>Saved decisions</h2><a href="#/opportunities">View all →</a></header>
+      <input type="search" class="ffv3-search" placeholder="Search saved cards" aria-label="Search saved cards" data-ffv3-search>
+      <p class="ffv3-no-results" role="status" data-ffv3-no-results hidden>No matching saved cards</p>
+      <div class="ffv3-columns" aria-hidden="true"><span>Card</span><span>Ask</span><span>Verdict</span></div>
       <ol class="ffv3-rows">${models.map(model => ledgerRowMarkup(model, model.id === selectedId)).join("")}</ol>
     </section>`;
   }
@@ -412,10 +477,15 @@
       ? '<span class="ffv3-tag" data-tag="source">Saved decision</span>'
       : '<span class="ffv3-tag" data-tag="source">Saved evidence unavailable</span>';
     return `<section class="ffv3-dossier-verdict" data-ffv3-section="verdict">
-      <p class="ffv3-verdict-word" data-verdict="${escapeHtml(model.verdict.toLowerCase())}">${escapeHtml(model.verdict)}</p>
+      ${model.governedAvailable && SAFE_ID.test(model.id) ? `<a class="ffv3-receipt" href="${detailHref(model.id)}">Decision Receipt →</a>` : ""}
+      <div class="ffv3-scores" role="group" aria-label="Saved scores out of 100">
+        ${scoreDial("Confidence", model.confidence)}${scoreDial("Risk", model.risk)}
+      </div>
+      <p class="ffv3-verdict-word" data-verdict="${escapeHtml(verdictTone(model))}">${escapeHtml(shownVerdict(model))}</p>
       <div class="ffv3-verdict-line">${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail" data-ffv3-guardrail>Profit protection applied</span>' : ""}${sourceTag}${model.earlierRules ? '<span class="ffv3-tag" data-tag="earlier-rules" data-ffv3-earlier-rules>Decided under earlier rules</span>' : ""}</div>
       ${model.earlierRules && model.rulesDisclosure ? `<p class="ffv3-note" data-ffv3-rules-disclosure>${escapeHtml(model.rulesDisclosure)}</p>` : ""}
       <h2 class="ffv3-dossier-title">${escapeHtml(model.title)}</h2>
+      ${model.legacy ? `<p class="ffv3-note">${escapeHtml(model.legacyNotice || "Historical result saved under earlier evidence rules.")}</p>` : ""}
       ${priceSummaryMarkup(model)}
       ${model.identity && model.identity === model.title ? "" : `<p class="ffv3-identity">${escapeHtml(model.identity ? `Exact identity: ${model.identity}` : "Exact identity not reported")}</p>`}
       ${nextStep ? `<p class="ffv3-key-unknown" data-ffv3-key-unknown><span>Next step</span> ${escapeHtml(nextStep)}</p>` : keyUnknown ? `<p class="ffv3-key-unknown" data-ffv3-key-unknown><span>What to know</span> ${escapeHtml(keyUnknown.tag)}</p>` : ""}
@@ -424,12 +494,16 @@
 
   /* ③ Decision Economics: buyer-led, display-only arithmetic from the saved ask and Max Buy. */
   function economicsMarkup(model) {
-    const supported = model.withheld ? model.withheldLabel : model.supportedCents === null ? NOT_ESTABLISHED : exactMoneyFromCents(model.supportedCents);
+    const supported = supportedValueText(model);
     const delta = model.askCents !== null && model.maxBuyCents !== null ? model.askCents - model.maxBuyCents : null;
     const deltaLabel = delta === null ? "Price versus Max Buy" : delta === 0 ? "At Max Buy" : delta > 0 ? "Over your Max Buy" : "Under your Max Buy";
     const deltaAmount = delta === null ? DASH : exactMoneyFromCents(Math.abs(delta));
     const deltaState = delta === null ? "" : delta > 0 ? ' data-ffv3-delta="over"' : delta < 0 ? ' data-ffv3-delta="under"' : ' data-ffv3-delta="at"';
     const missing = [model.askCents, model.maxBuyCents].some(value => value === null);
+    const prices = [model.askCents, model.maxBuyCents, null, model.supportedCents];
+    const scale = Math.max(1, ...prices.filter(value => value !== null));
+    const priceBars = prices.map(value => value === null || value < 0 ? "<span></span>" :
+      `<span><i style="width:${100 * value / scale}%"></i></span>`).join("");
     return `<section class="ffv3-economics" data-ffv3-section="economics">
       <header class="ffv3-section-head"><h3>What the numbers say</h3></header>
       <dl class="ffv3-econ-grid">
@@ -438,6 +512,7 @@
         ${fact(deltaLabel, deltaAmount, deltaState)}
         ${fact("Exact-sale value (before costs)", supported)}
       </dl>
+      <div class="ffv3-comparison" aria-hidden="true">${priceBars}</div>
       ${missing ? `<p class="ffv3-legend" data-ffv3-econ-legend>— ${NOT_CALCULATED}</p>` : ""}
       ${evidencePreviewMarkup(model)}
     </section>`;
@@ -457,7 +532,7 @@
     const longReason = reason.length > REASON_CLAMP_CHARACTERS;
     const modeledValues = [model.expectedNetCents, model.conservativeNetCents, model.stressNetCents, model.expectedRoiBp, model.conservativeRoiBp, model.stressRoiBp];
     const modeledAvailable = modeledValues.some(value => value !== null);
-    const modeled = (label, netCents, roiBp) => `<div class="ffv3-modeled-row" data-outcome="${netCents !== null && netCents < 0 ? "negative" : "neutral"}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(moneyFromCents(netCents, DASH))}</strong><em>${escapeHtml(roiBp === null ? DASH : `ROI ${percentFromBasisPoints(roiBp, DASH)}`)}</em></div>`;
+    const modeled = (label, netCents, roiBp) => `<div class="ffv3-modeled-row" data-outcome="${netCents !== null && netCents < 0 ? "negative" : "neutral"}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(exactMoneyFromCents(netCents, DASH))}</strong><em>${escapeHtml(roiBp === null ? DASH : `ROI ${percentFromBasisPoints(roiBp, DASH)}`)}</em></div>`;
     const modeledBody = modeledAvailable
       ? `${modeled("Base case", model.expectedNetCents, model.expectedRoiBp)}${modeled("Cautious case", model.conservativeNetCents, model.conservativeRoiBp)}${modeled("Downside scenario", model.stressNetCents, model.stressRoiBp)}`
       : `<p class="ffv3-note" data-ffv3-modeled-unavailable>${NOT_CALCULATED}.</p>`;
@@ -517,7 +592,7 @@
     const cents = numberOrNull(entry && (entry.allInAskCents ?? entry.askCents ?? entry.priceCents ?? entry.thresholdCents));
     const verdict = verdictOf(entry && (entry.recommendation ?? entry.toRecommendation));
     if (cents === null || verdict === "UNKNOWN") return "";
-    return `<li>At an all-in ask of ${escapeHtml(moneyFromCents(cents, DASH))} → ${verdictBadge(verdict)}</li>`;
+    return `<li>At an all-in ask of ${escapeHtml(exactMoneyFromCents(cents, DASH))} → ${verdictBadge(verdict)}</li>`;
   }
 
   /* ⑥ What would change the decision */
@@ -573,7 +648,7 @@
     const uncertainties = unknownsOf(model);
     const primary = uncertainties.length ? uncertainties[0] : null;
     return `<section class="ff-focus-body" aria-label="Decision summary">
-      <h3>Why ${escapeHtml(model.verdict)}?</h3>
+      <h3>${legacyBuy(model) ? "Why this result was saved" : `Why ${escapeHtml(model.verdict)}?`}</h3>
       <p class="ff-focus-reason">${escapeHtml(reason)}</p>
       ${primary && primary.key !== "capped" ? `<p class="ff-focus-caution"><b>${escapeHtml(primary.tag)}</b> · ${escapeHtml(primary.text)}</p>` : ""}
     </section>`;
@@ -614,7 +689,7 @@
   function breakEvenMarkup(model) {
     const breakEven = breakEvenBuyCents(model);
     const risk = model.risk === null ? NOT_ESTABLISHED : `${integerText(model.risk)}/100`;
-    const supported = model.withheld ? model.withheldLabel : model.supportedCents === null ? NOT_ESTABLISHED : exactMoneyFromCents(model.supportedCents);
+    const supported = supportedValueText(model);
     const explain = breakEven === null ? "" : `<p class="ffv3-legend" data-ffv3-breakeven-explainer>Break-even Buy Price is the most you could pay and make $0 profit if the card sells at the base-case value, after FlipForge's estimated selling fees, shipping and reserves. It is not the price the card has to resell for. Pay more than this and the base case loses money.${model.maxBuyCents !== null ? ` Your Max Buy (${escapeHtml(exactMoneyFromCents(model.maxBuyCents))}) is lower because it also keeps a minimum profit and a cushion for a price drop.` : ""}</p>`;
     return `<dl class="ff-focus-facts" data-ffv3-breakeven>
         ${fact("Exact-sale value (before costs)", supported)}
@@ -667,7 +742,38 @@
     </article>`;
   }
 
-  function dossierMarkup(model, detailState) {
+  // Compare evidence on the selected card without reconstructing a price series.
+  function marketMarkup(model) {
+    return `<article class="ffv3-dossier ffv3-market" data-ffv3-section="dossier" data-ffv3-selected="${escapeHtml(model.id)}" tabindex="-1" aria-label="Market evidence">
+      ${verdictMarkup(model)}
+      <section>
+        <header class="ffv3-section-head"><h3>Saved prices</h3><small>${escapeHtml(dateTimeText(model.evaluatedAt))}</small></header>
+        <dl class="ffv3-market-grid">
+          ${fact(model.legacy ? "Historical value" : "Supported Value", supportedValueText(model))}
+          ${fact(model.askFromSnapshot ? "All-in ask" : "Saved listing ask", exactMoneyFromCents(model.askCents))}
+          ${fact("Exact sales at decision", integerText(model.decisionEvidenceCount))}
+        </dl>
+        ${model.supportedCents !== null ? '<p class="ffv3-note">The saved value is before selling costs. It is not a live quote.</p>' : ""}
+      </section>
+      <section>
+        <header class="ffv3-section-head"><h3>Current saved evidence</h3></header>
+        <dl class="ffv3-market-grid">
+          ${fact("Saved sales", integerText(model.currentSavedSales))}
+          ${fact("Not counted", integerText(model.excludedCount))}
+          ${fact("Card match", labelFor(MAPPING_LABELS, model.mappingState) || DASH)}
+        </dl>
+        <dl class="ffv3-sale-dates">
+          ${fact("Earliest sale", dateText(model.earliestSaleDate))}
+          ${fact("Latest sale", dateText(model.latestSaleDate))}
+        </dl>
+        <p class="ffv3-note">Saved sales can change after a decision. Price history is unavailable in this view.</p>
+        ${EVIDENCE_LINK_ID.test(model.id) ? `<a class="ffv3-btn ffv3-btn-quiet" href="#/evidence/${encodeURIComponent(model.id)}">Review sale evidence →</a>` : ""}
+      </section>
+    </article>`;
+  }
+
+  function dossierMarkup(model, detailState, market = false) {
+    if (market) return marketMarkup(model);
     if (focusRequested()) return focusedDossierMarkup(model, detailState);
     return `<article class="ffv3-dossier" data-ffv3-section="dossier" data-ffv3-selected="${escapeHtml(model.id)}" tabindex="-1" aria-label="Decision dossier">
       ${verdictMarkup(model)}${economicsMarkup(model)}${whyMarkup(model, detailState)}${unknownsMarkup(model)}${changeMarkup(model, detailState)}${nextActionMarkup(model)}${lifecycleMarkup(model)}
@@ -677,8 +783,8 @@
   /* ⑨ Secondary analytics: server metrics and plain counts of the verdicts the server returned.
      No ranking, scoring, urgency, trend or "top opportunity". Always below the decision experience. */
   function analyticsMarkup(view) {
-    const counts = Object.fromEntries(VERDICTS.map(verdict => [verdict, view.models.filter(model => model.verdict === verdict).length]));
-    const other = view.models.length - VERDICTS.reduce((sum, verdict) => sum + counts[verdict], 0);
+    const counts = verdictCounts(view.models);
+    const other = counts.Other || 0;
     const mix = VERDICTS.map(verdict => `<li data-verdict-count="${verdict.toLowerCase()}">${verdictBadge(verdict)}<b>${escapeHtml(integerText(counts[verdict]))}</b></li>`).join("")
       + (other > 0 ? `<li data-verdict-count="other"><span class="ffv3-verdict">Other</span><b>${escapeHtml(integerText(other))}</b></li>` : "");
     return `<section class="ffv3-analytics" data-ffv3-section="analytics" aria-label="Secondary analytics">
@@ -704,7 +810,7 @@
       ${commandBarMarkup(view)}
       <div class="ffv3-layout">
         <div class="ffv3-dossier-slot" data-ffv3-dossier-slot>${dossierMarkup(selected, view.detailState)}</div>
-        <div class="ffv3-ledger-slot">${ledgerMarkup(view.models, selected.id)}</div>
+        <div class="ffv3-ledger-slot">${distributionMarkup(view.models)}${ledgerMarkup(view.models, selected.id)}</div>
       </div>
       ${focusRequested() ? `<details class="ff-focus-secondary"><summary>Account overview</summary>${analyticsMarkup(view)}</details>` : analyticsMarkup(view)}
     </div>`;
@@ -936,6 +1042,24 @@
 
   function bindRoot() {
     reconcileEvaluateAction();
+    const search = main.querySelector("[data-ffv3-search]");
+    if (search) search.addEventListener("input", () => {
+      const term = search.value.trim().toLowerCase();
+      let matches = 0;
+      main.querySelectorAll(".ffv3-row").forEach(row => {
+        const title = row.querySelector(".ffv3-row-title").textContent;
+        const identity = row.querySelector(".ffv3-row-identity")?.textContent || "";
+        row.hidden = ![title, identity].some(value => value.toLowerCase().includes(term));
+        if (!row.hidden) matches++;
+      });
+      main.querySelector("[data-ffv3-no-results]").hidden = matches > 0;
+    });
+    const views = main.querySelectorAll("[data-ffv3-view]");
+    views.forEach(button => button.addEventListener("click", () => {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      views.forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+      renderDossierOnly();
+    }));
     main.querySelectorAll("[data-ffv3-refresh]").forEach(node => node.addEventListener("click", () => load(true)));
     main.querySelectorAll("[data-ffv3-select]").forEach(node => node.addEventListener("click", () => select(node.getAttribute("data-ffv3-select"), true)));
     bindDossier();
@@ -1054,7 +1178,11 @@
     const view = currentView();
     const model = view.models.find(entry => entry.id === view.selectedId);
     if (!model) return;
-    slot.innerHTML = dossierMarkup(model, view.detailState);
+    const market = main.querySelector('[data-ffv3-view="market"][aria-pressed="true"]');
+    // Market evidence comes from the list projection. A late detail response
+    // must not replace a focused link in the already rendered market view.
+    if (market && slot.querySelector(".ffv3-market")?.dataset.ffv3Selected === model.id) return;
+    slot.innerHTML = dossierMarkup(model, view.detailState, Boolean(market));
     bindDossier();
     main.querySelectorAll("[data-ffv3-select]").forEach(node => {
       const selected = node.getAttribute("data-ffv3-select") === view.selectedId;
@@ -1070,6 +1198,9 @@
     if (focusRequested()) focusedTab = "decision";
     renderDossierOnly();
     loadDetail(id);
+    // On desktop the record scrolls in its own pane; a newly chosen card opens at its top.
+    const pane = main.querySelector("[data-ffv3-dossier-slot]");
+    if (userInitiated && pane) pane.scrollTop = 0;
     if (userInitiated && typeof window.matchMedia === "function" && window.matchMedia(MOBILE_QUERY).matches) {
       const dossier = main.querySelector("[data-ffv3-dossier-slot]");
       if (dossier && typeof dossier.scrollIntoView === "function") dossier.scrollIntoView({ block: "start", behavior: "instant" });
