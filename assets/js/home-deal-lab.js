@@ -201,13 +201,14 @@ function toolsForCards(){
     <button type="button" id="fli-reset">Reset example</button> <span id="fli-preset">Editable example</span></div>
     <div class="fli-ink" aria-live="polite" aria-atomic="true" id="fli-summary"></div></div>
     <p class="fli-note">Max Buy = resale less fees, shipping and target profit. Include buyer costs in the ask. This estimate excludes any other costs or taxes and does not verify sales.</p>
-    <hr><p class="fli-tag">02 / Practice search</p><h2>How much does recent evidence matter?</h2>
-    <p>Real card names, invented prices and sale dates. These examples are separate from the published research and the live engine.</p>
-    <div class="fli-grid"><div><label>Search six examples<input id="fli-search" type="search" placeholder="Player, year or card number"></label>
-    <label>Sample card<select id="fli-card"></select></label>
+    <hr><p class="fli-tag">02 / Interactive demo · Six preselected cards</p><h2>Explore FlipForge’s Decision Intelligence</h2>
+    <p>Select one of six guided card examples to see how evidence, pricing and economics shape a FlipForge decision.</p>
+    <p class="fli-note">Real card names, invented prices and sale dates. This demo does not search the card market, and it is separate from the published research and the live engine.</p>
+    <div class="fli-grid"><div><label>Choose one of six cards<select id="fli-card"></select></label>
     <label>Sales window<select id="fli-days"><option value="90">90 days</option><option value="45">45 days</option></select></label></div>
     <div class="fli-ink" id="fli-case" aria-live="polite"></div></div>
-    <details><summary>How these practice calls work</summary><p>Fewer than three sample sales means VERIFY. Otherwise we use the median, 12% fees, $15 shipping and $65 target profit. At or below Max Buy is BUY. Above it through break-even is WATCH. A loss is PASS. These simplified rules apply only to this practice search.</p></details></div>`;
+    <p class="fli-note"><strong>Checking a real card?</strong> That happens in the Private Beta, which searches actual cards using FlipForge’s connected data sources. Evidence and coverage vary by card, and some cards will not have enough to support a value. <a class="fli-link" href="beta-application.html">Request beta access</a></p>
+    <details><summary>How these demo decisions work</summary><p>Fewer than three sample sales means VERIFY. Otherwise we use the median, 12% fees, $15 shipping and $65 target profit. At or below Max Buy is BUY. Above it through break-even is WATCH. A loss is PASS. These simplified rules apply only to this practice search.</p></details></div>`;
   $('[data-ffdemo]').after(lab);
   const fields=all('.fli-inputs input',lab);
   const presets={flipper:[13.25,85],investor:[12,75],collector:[0,25],dealer:[10,80],grading:[13.25,100]};
@@ -241,22 +242,15 @@ function toolsForCards(){
   draw();
   const select=$('#fli-card'),windowSize=$('#fli-days');
   function sample(){
-    const card=select.selectedIndex<0?null:cards[select.value],out=$('#fli-case');
-    if(!card){out.textContent='No sample found. Try a year or player surname.';return;}
+    const card=cards[select.value],out=$('#fli-case');
     const days=Number(windowSize.value),s=sandbox(card,days);
     out.innerHTML=`<span>Illustrative verdict</span><strong data-call="${s.verdict}">${s.verdict}</strong>
       <p>Ask ${usd(card[1]*100)} · ${s.n} sample sales in ${days} days</p>
       <p>${s.n<3?'At least three sales are required. No buying limit is shown.':`Median ${usd(s.median)} · Max Buy ${usd(s.limit)} · Modeled profit ${usd(s.profit)}`}</p>
       <small>${card[2].filter(([age])=>age<=days).map(([age,v])=>`${age}d ago · $${v}`).join(' / ')}</small>`;
   }
-  function search(){
-    const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    const q=normalize($('#fli-search').value.trim());
-    select.replaceChildren();
-    cards.forEach(([name],i)=>{if(normalize(name).includes(q))select.add(new Option(name,String(i)));});
-    select.disabled=!select.length;sample();
-  }
-  $('#fli-search').oninput=search;select.onchange=windowSize.onchange=sample;search();
+  cards.forEach(([name],i)=>select.add(new Option(name,String(i))));
+  select.onchange=windowSize.onchange=sample;sample();
   return {$,all,usd,reduce,lab,goal:()=>goal};
 }
 
