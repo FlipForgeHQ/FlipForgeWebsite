@@ -201,6 +201,24 @@ function runChecks() {
     const order = [...html.matchAll(/data-ffv3-select="([^"]+)"/g)].map(match => match[1]);
     return JSON.stringify(order) === JSON.stringify(items.map(entry => entry.id));
   })());
+  // Exercise the same disclosure helper the customer shell provides.
+  const trust = { window: {} };
+  vm.runInNewContext(read("saas-prototype/customer-trust-display-v1.js"), trust);
+  window.FlipForgeTrustDisplay = trust.window.FlipForgeTrustDisplay;
+  const withheld = api.decisionModel({ ...items[0], valuesWithheld: "SINGLE_PROVIDER_SALE_BASIS" });
+  for (const market of [false, true]) {
+    const record = api.dossierMarkup(withheld, "ready", market);
+    check(`Withheld values stay hidden in ${market ? "Market" : "Decision"} View`,
+      record.includes("value withheld") && !/\$(812\.50|608\.79|55\.20|31\.21)/.test(record));
+  }
+  const historical = api.decisionModel({ ...items[0], recommendation: "BUY", currentlySupported: false });
+  const historicalMarket = api.dossierMarkup(historical, "ready", true);
+  check("Market View labels historical values and suppresses legacy BUY",
+    historicalMarket.includes("Historical value") && historicalMarket.includes('data-verdict="legacy"')
+    && !historicalMarket.includes(">BUY<"));
+  const ungoverned = api.decisionModel({ ...items[0], governedDecision: null });
+  check("No receipt link without a governed decision", !api.dossierMarkup(ungoverned, "ready", true).includes("ffv3-receipt"));
+  delete window.FlipForgeTrustDisplay;
   check("S04 capped BUY renders governed WATCH plus guardrail tag", /data-ffv3-section="verdict"[\s\S]*?data-verdict="watch"[\s\S]*?data-ffv3-guardrail[^>]*>Profit protection applied/.test(html));
   check("S05 capped dossier lists margin-of-safety hold under unknowns", /data-unknown="capped"/.test(html));
   check("S06 'Modeled estimate' label present on modeled economics", html.includes(">Modeled estimate<"));
@@ -340,7 +358,7 @@ function runChecks() {
       && (prodText.match(/438/g) || []).length === 1 && !/near-match/.test(source));
   check("P08 governed WATCH shown; no BUY verdict rendered for this decision", /data-ffv3-section="verdict"[\s\S]*?data-verdict="watch"/.test(prodDossier) && !/data-verdict="buy"/.test(prodDossier));
   check("P09 no fake zero: no $0, no '0 comps', no '0 ROI'", !/\$0(?![\d,])/.test(prodText) && !/\b0 (?:exact )?comps?\b/i.test(prodText) && !/ROI 0(?:\.0)?%/.test(prodText));
-  check("P10 modeled economics labelled 'Modeled estimate' with negative values intact", prodDossier.includes(">Modeled estimate<") && prodText.includes("-$55") && prodText.includes("-$98") && prodText.includes("-$151"));
+  check("P10 modeled economics labelled 'Modeled estimate' with negative values intact", prodDossier.includes(">Modeled estimate<") && prodText.includes("-$55.20") && prodText.includes("-$97.79") && prodText.includes("-$151.16"));
   check("P11 ⑧ lifecycle: latest governed decision, 2 immutable snapshots, versions, observation, price change",
     /data-ffv3-section="lifecycle"/.test(prodDossier) && /data-ffv3-lifecycle-evaluated[\s\S]*?Oct 6, 2026, 11:54 PM UTC/.test(prodDossier)
       && /data-ffv3-lifecycle-count[\s\S]*?2 immutable snapshots/.test(prodDossier)
