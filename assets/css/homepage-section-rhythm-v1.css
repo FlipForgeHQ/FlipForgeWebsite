@@ -9,3 +9,17 @@
 .ff10-aud:has(+ .ff10-final){padding-bottom:calc(var(--pad) / 2)}
 .ff10-aud + .ff10-final{padding-top:calc(var(--pad) / 2)}
 
+/* Phone speed (Dec 30, 2026): the browser skips laying out and painting the sections below the opening screens until
+ * the visitor is near them, so the page is ready to use sooner. Nothing looks different. The sizes are each section's
+ * usual phone height, so the scroll bar stays steady; the browser keeps the real height once seen. Following a link to
+ * a section lays everything out first (section-navigation.js), so the jump lands exactly on it. */
+@media (max-width:760px) and (scripting:enabled){
+  :root:not(.ff-sections-ready) :is(#decision-file-01,#beyond-price,#demo,#deal-lab,#inside-the-app,#who-its-for,.ff10-final){content-visibility:auto}
+  #decision-file-01{contain-intrinsic-block-size:auto 3300px}
+  #beyond-price{contain-intrinsic-block-size:auto 1265px}
+  #demo{contain-intrinsic-block-size:auto 2400px}
+  #deal-lab{contain-intrinsic-block-size:auto 2245px}
+  #inside-the-app{contain-intrinsic-block-size:auto 2515px}
+  #who-its-for{contain-intrinsic-block-size:auto 2700px}
+  .ff10-final{contain-intrinsic-block-size:auto 1100px}
+}
