@@ -107,3 +107,6 @@ button { cursor: pointer; font-weight: 650; }
 
 /* The sticky header must not cover the answer when the page scrolls to it. */
 .sm-result { scroll-margin-top: 84px; }
+
+/* A label is a flex box, so say outright that hidden means hidden. */
+[hidden] { display: none !important; }
