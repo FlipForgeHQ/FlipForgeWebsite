@@ -38,17 +38,15 @@
         <button type="button" role="tab" id="tabText" aria-selected="false" aria-controls="textPanel">Type it</button>
       </div>
       <div id="fieldsPanel" role="tabpanel" aria-labelledby="tabFields" class="sm-grid">
-        <label>Year<input id="year" inputmode="numeric" autocomplete="off" placeholder="2019"></label>
-        <label>Set<input id="set" autocomplete="off" placeholder="Topps Chrome"></label>
+        <label>Year or season<select id="year"><option value="">Select year</option></select></label>
+        <label>Manufacturer<select id="maker"><option value="">Select</option></select></label>
+        <label class="sm-wide" id="otherMaker" hidden>Other manufacturer<input id="other" autocomplete="off" maxlength="70" placeholder="As printed on card"></label>
+        <label class="sm-wide">Set / product<input id="set" autocomplete="off" maxlength="110" placeholder="Chrome, Prizm, Series 1"></label>
         <label class="sm-wide">Player<input id="player" autocomplete="off" placeholder="Pete Alonso"></label>
         <label>Card #<input id="number" autocomplete="off" placeholder="204"></label>
         <label>Parallel<input id="parallel" autocomplete="off" placeholder="Base" value="Base"></label>
-        <label>Grader
-          <select id="grader">
-            <option>PSA</option><option>BGS</option><option>SGC</option><option>CGC</option><option>Raw</option>
-          </select>
-        </label>
-        <label>Grade<input id="grade" inputmode="decimal" autocomplete="off" placeholder="10"></label>
+        <label>Grading company<select id="grader"></select></label>
+        <label>Grade<select id="grade"><option value="">Select grade</option></select></label>
       </div>
       <div id="textPanel" role="tabpanel" aria-labelledby="tabText" hidden>
         <label class="sm-wide">Exact card

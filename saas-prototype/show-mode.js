@@ -39,17 +39,49 @@
     return Math.round(Number(cleaned) * 100);
   }
 
+  // The same choices as Discover's guided search (customer-discovery.js); scripts/validate-show-mode-v1.py keeps them equal.
+  const GUIDED_YEARS = (() => { const top = new Date().getFullYear() + 1, out = []; for (let y = top; y >= 1880; y -= 1) { if (y < top && y >= 1950) out.push(y + "-" + String((y + 1) % 100).padStart(2, "0")); out.push(String(y)); } return out; })();
+  const GUIDED_MAKERS = ["Topps", "Bowman", "Panini", "Upper Deck", "Donruss", "Fleer", "Score", "Leaf", "O-Pee-Chee", "Other"];
+  const GUIDED_GRADERS = ["PSA", "BGS", "SGC", "CGC", "CSG", "TAG", "BCCG"];
+  const GUIDED_GRADES = ["10", "9.5", "9", "8.5", "8", "7.5", "7", "6.5", "6", "5.5", "5", "4.5", "4", "3.5", "3", "2.5", "2", "1.5", "1"];
+  const addOptions = (id, items) => items.forEach(item => $(id).add(new Option(item, item)));
+  addOptions("year", GUIDED_YEARS);
+  addOptions("maker", GUIDED_MAKERS);
+  addOptions("grader", [...GUIDED_GRADERS, "Raw"]);
+  addOptions("grade", GUIDED_GRADES);
+
+  const startsWithMaker = (set, maker) => (set.toLowerCase() + " ").startsWith(maker.toLowerCase() + " ");
+
+  // "Other" shows its own box; a raw card has no grade.
+  function syncChoices() {
+    $("otherMaker").hidden = $("maker").value !== "Other";
+    $("grade").disabled = $("grader").value === "Raw";
+  }
+
+  // What still has to be chosen before a check, or "" when the card is complete enough to ask.
+  function missingChoice() {
+    if (mode === "text") return "";
+    if (!$("year").value) return "Select the year.";
+    const set = $("set").value.trim();
+    if (!$("maker").value && !GUIDED_MAKERS.some(maker => startsWithMaker(set, maker))) return "Select the manufacturer.";
+    if (!set || !$("player").value.trim()) return "Enter the set and the player.";
+    if ($("grader").value !== "Raw" && !$("grade").value) return "Select the grade, or choose Raw for an ungraded card.";
+    return "";
+  }
+
   function identity() {
     if (mode === "text") return $("identityText").value.trim().replace(/\s+/g, " ");
     const parts = [];
-    const year = $("year").value.trim();
+    const year = $("year").value;
+    const maker = ($("maker").value === "Other" ? $("other").value : $("maker").value).trim();
     const set = $("set").value.trim();
     const player = $("player").value.trim();
     const number = $("number").value.trim().replace(/^#/, "");
     const parallel = $("parallel").value.trim();
     const grader = $("grader").value;
-    const grade = $("grade").value.trim();
+    const grade = $("grade").value;
     if (year) parts.push(year);
+    if (maker && !startsWithMaker(set, maker)) parts.push(maker); // "Topps" + "Topps Chrome" is one Topps
     if (set) parts.push(set);
     if (player) parts.push(player);
     if (number) parts.push("#" + number);
@@ -231,6 +263,7 @@
     cancelPending(); // any answer still on its way belongs to older inputs
     const mine = sequence;
     if (card.length < 3) return failCheck("Enter the card first: year, set, player, card number and grade.");
+    if (missingChoice()) return failCheck(missingChoice());
     if (!ask) return failCheck("Enter the asking price as a dollar amount, or leave it empty to see the most to pay.");
     if (tax === null) return failCheck("Enter the sales tax as a dollar amount, or leave it empty.");
     markStale();
@@ -338,7 +371,9 @@
   // ---- Wiring ----
   $("tabFields").addEventListener("click", () => setTab("fields"));
   $("tabText").addEventListener("click", () => setTab("text"));
-  ["year", "set", "player", "number", "parallel", "grader", "grade", "identityText"].forEach(id =>
+  ["maker", "grader"].forEach(id => $(id).addEventListener("change", syncChoices));
+  syncChoices();
+  ["year", "maker", "other", "set", "player", "number", "parallel", "grader", "grade", "identityText"].forEach(id =>
     $(id).addEventListener("input", () => {
       // A different card needs a deliberate new check; the old card's answer must not stay on screen.
       refreshPreview(); cancelPending(); autoRecheck = false; clearResult(); $("waiting").hidden = true;
