@@ -78,7 +78,7 @@ ${panels}
     </div>
     <div class="ff10-aud-close">
       <p class="ff10-aud-closing">${esc(home.closing)}</p>
-      <p class="ff10-aud-sign">Before you buy. Know Why.</p>
+      <p class="ff10-aud-sign">Before you buy. <span class="ff-know-why">Know Why.</span></p>
     </div>
     <p class="ff10-aud-note">${esc(home.disclosure)}</p>
   </div>

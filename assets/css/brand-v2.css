@@ -57,3 +57,9 @@ html,body,button,input,select,textarea{font-family:Geist,"Geist Sans",Arial,sans
 @media(max-width:1320px) and (min-width:701px){
   body.ff-marketing-v3.ff-home-focused main#main .ff-hero-visual{max-width:1060px!important;margin-inline:auto!important}
 }
+
+/* Slogan treatment (founder, Dec 30, 2026): "Know Why." is always slanted gold with a soft shadow and glow. */
+html .ff-know-why{display:inline-block!important;font-style:normal;font-weight:800;color:#D4AF37;transform:skewX(-10deg);margin:0 0 0 .06em!important;padding-right:.05em;white-space:nowrap}
+@supports ((-webkit-background-clip:text) or (background-clip:text)) and (color:color-mix(in srgb,white 50%,black)){html .ff-know-why{background:linear-gradient(180deg,color-mix(in srgb,#D4AF37 38%,white) 8%,#D4AF37 50%,color-mix(in srgb,#D4AF37 78%,black) 95%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 .05em .03em rgba(0,0,0,.75)) drop-shadow(0 0 .22em rgba(212,175,55,.5))}
+html .ff-know-why--on-light{background-image:linear-gradient(180deg,#8a6a14,#6b4f0e);filter:none}}
+@media(forced-colors:active){html .ff-know-why{background:none;color:CanvasText!important;filter:none}}
