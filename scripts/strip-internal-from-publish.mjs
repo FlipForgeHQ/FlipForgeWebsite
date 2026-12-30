@@ -46,6 +46,7 @@ const showPublicFiles = [
   "assets/css/card-show-survey-v1.css", "assets/js/card-show-survey-v1.js",
   "assets/brand/flipforge-logo-horizontal.svg", "assets/brand/flipforge-app-icon-dark.svg",
   "assets/fonts/geist-latin-wght-normal.woff2", "assets/images/ff10-hero.webp",
+  "assets/images/ff10-hero-520.webp",
   "assets/images/ff10-hero@1.5x.webp"
 ];
 for (const rel of showPublicFiles) {

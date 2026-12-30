@@ -22,6 +22,10 @@
     const target = targetForHash(hash);
     if (!target) return false;
 
+    // On phones the lower sections are not laid out until they are near (homepage-section-rhythm-v1.css). Lay them all
+    // out before measuring, so the jump lands on the section and not where its estimated position was.
+    document.documentElement.classList.add('ff-sections-ready');
+
     const top = Math.max(
       0,
       target.getBoundingClientRect().top + window.scrollY - headerOffset(),
