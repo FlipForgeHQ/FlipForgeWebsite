@@ -74,7 +74,7 @@ check('C04 dealers: no automated buying or dealer-specific workflow promised',
 check('C05 grading: no grade prediction or grading-profit promise',
   text.includes('FlipForge does not predict the grade a raw card will receive or guarantee a grading profit.'));
 check('C06 locked slogan, exact, once, as the closing sign-off', (text.match(/Know Why/g) || []).length === 1
-  && block.includes('<p class="ff10-aud-sign">Before you buy. Know Why.</p>'));
+  && block.includes('<p class="ff10-aud-sign">Before you buy. <span class="ff-know-why">Know Why.</span></p>'));
 
 // Brand and runtime boundaries.
 const hexes = [...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(m => m[0].toUpperCase());

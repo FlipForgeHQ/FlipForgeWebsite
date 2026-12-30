@@ -1,11 +1,14 @@
 {
-  "brandVersion": "2.1",
-  "updated": "2026-09-04",
+  "brandVersion": "2.2",
+  "updated": "2026-12-30",
   "status": "APPROVED_LOCKED",
   "identity": {
     "descriptor": "Card Decision Intelligence",
     "officialTaglineLockup": "Before you buy. Know Why.",
     "normalProse": "Before you buy. Know Why.",
+    "sloganStyle": "Know Why. in slanted gold (10 degrees, extra bold, light-to-deep #D4AF37, soft shadow and glow); Before you buy. upright white",
+    "campaignHeadline": "Know the most you should pay.",
+    "campaignHeadlineEmphasis": "most",
     "typeface": "Geist Sans",
     "fontFilesBundled": true,
     "websiteHeader": {

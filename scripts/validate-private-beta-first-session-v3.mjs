@@ -16,7 +16,7 @@ check('intro explains exact identity, evidence, costs and uncertainty without a 
   ['exact identity','examines the evidence','costs and uncertainty','what the decision means'].every(x=>page.includes(x)));
 check('single obvious first action routes to Discover',page.includes('href="#/discover" data-private-beta-start>Evaluate my first card'));
 check('manual entry remains accessible',page.includes('href="#/evaluate">Enter a listing manually'));
-check('locked slogan is unchanged',page.includes('Before you buy. Know Why.'));
+check('locked slogan is unchanged',page.includes('Before you buy. <span class="ff-know-why">Know Why.</span>'));
 check('the five-step walkthrough is expanded by default for first-time users', page.includes('<details class="private-beta-v2-details private-beta-v3-expander private-beta-v3-guide"') &&
   page.includes('data-private-beta-first-card open') &&
   ['FIND','EVALUATE','UNDERSTAND','TRACK','MANAGE'].every(step => page.includes('<span>' + step + '</span>')));

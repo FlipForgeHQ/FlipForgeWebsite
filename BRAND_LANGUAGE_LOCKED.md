@@ -8,7 +8,13 @@ These phrases are approved for consistent use across the FlipForge website, adve
 
 **Before you buy. Know Why.**
 
-Use in the approved primary website logo lockup, the main homepage campaign headline, advertisements, promotional videos, business materials, and formal brand graphics.
+Use in the approved primary website logo lockup, the homepage opening, advertisements, promotional videos, business materials, and formal brand graphics.
+
+**Style:** "Know Why." is always slanted gold. See `BRAND_VISUAL_LOCKED.md`.
+
+## Homepage campaign headline
+
+**Know the most you should pay.** ("most" in slanted gold; founder decision, 2026-12-30)
 
 ## Primary supporting statement
 
