@@ -51,6 +51,19 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
   await page.waitForTimeout(1200);
   const chalTop = await page.locator('#demo').evaluate(e => Math.round(e.getBoundingClientRect().top));
   check(`${name}: "Try the Decision Challenge" lands on the challenge below the header`, chalTop >= 0 && chalTop < 160);
+  // Phones skip laying out far-off sections (homepage-section-rhythm-v1.css); a section link must still land exactly.
+  // Each jump starts from a fresh page, since the first one lays everything out.
+  if (name.startsWith('phone')) {
+    const jump = await page.context().newPage();
+    for (const id of ['who-its-for', 'inside-the-app', 'deal-lab']) {
+      await jump.goto(`${base}/index.html?jump=${id}`, {waitUntil: 'networkidle'});
+      await jump.locator(`a[href="#${id}"]`).first().evaluate(a => a.click());
+      await jump.waitForTimeout(2000);
+      const top = await jump.locator(`#${id}`).evaluate(e => Math.round(e.getBoundingClientRect().top));
+      check(`${name}: a link to #${id} lands on that section below the header`, top >= 0 && top < 160);
+    }
+    await jump.close();
+  }
   await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 0); });
   await page.locator('[data-ff-hero-jump="app"]').click();
   await page.waitForTimeout(1200);
