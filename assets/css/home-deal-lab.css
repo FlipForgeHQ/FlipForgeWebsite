@@ -21,6 +21,13 @@
 .fli-ink>strong{color:var(--gold);display:block;font-size:clamp(1.7rem,3.5vw,3.3rem);letter-spacing:-.035em;line-height:1.25;margin:8px 0}
 .fli-ink>strong[data-call=BUY]{color:#8af0c5}.fli-ink>strong[data-call=PASS]{color:#ffaba0}.fli-ink>strong[data-call=VERIFY]{color:#cedce9}
 .fli-ink small{color:#dce9f3}
+.fli-windows{width:100%;border-collapse:collapse;margin:14px 0}
+.fli-windows caption{text-align:left;color:#dce9f3;font-size:.925rem;padding-bottom:6px}
+.fli-windows :is(th,td){text-align:left;padding:11px 8px 11px 0;border-bottom:1px solid #ffffff2e;font-weight:600;color:white;background:none}
+.fli-windows thead th{font-size:.85rem;color:#cedce9}
+.fli-windows :is(th,td):last-child{text-align:right;padding-right:0}
+.fli-windows strong{font-size:1.15rem;color:var(--gold)}
+.fli-windows strong[data-call=BUY]{color:#8af0c5}.fli-windows strong[data-call=PASS]{color:#ffaba0}.fli-windows strong[data-call=VERIFY]{color:#cedce9}
 .fli hr{margin:42px 0;border:none;border-top:1px solid #bdcbd6}
 .fli details{border-top:1px solid #8495a666;padding:10px 0;margin-top:14px}
 .fli summary{font-weight:750;cursor:pointer;padding:6px 0}
