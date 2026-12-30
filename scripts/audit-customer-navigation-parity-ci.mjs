@@ -23,7 +23,7 @@ const fullTopLevel = [
   "market-view"
 ];
 const fullAdvanced = ["compare", "psa-advisor", "export"];
-const betaTopLevel = ["dashboard", "discover", "evaluate", "opportunities", "tracking", "alerts", "portfolio", "forge-heat"];
+const betaTopLevel = ["dashboard", "discover", "evaluate", "card-show", "opportunities", "tracking", "alerts", "portfolio", "forge-heat"];
 const fullOnlyNav = [
   "decision-intelligence", "why-this-decision", "evidence", "market-view"
 ];

@@ -15,6 +15,29 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
   const events = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/api/conversion-event', route => { events.push(JSON.parse(route.request().postData() || '{}')); route.fulfill({status: 202, body: '{}'}); });
+  // Page shortcuts toolbar: there on first load without scrolling, out of the way of the menu and the last section.
+  const bar = await context.newPage();
+  await bar.route('**/api/conversion-event', route => route.fulfill({status: 202, body: '{}'}));
+  await bar.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
+  const dock = bar.locator('.fli-dock');
+  check(`${name}: the shortcuts toolbar is visible on load without scrolling`, await bar.evaluate(() => scrollY) === 0 && await dock.isVisible());
+  check(`${name}: the toolbar is fully on screen and clear of the hero buttons on load`, await bar.evaluate(() => {
+    const d = document.querySelector('.fli-dock').getBoundingClientRect();
+    const clear = [...document.querySelectorAll('[data-ff-hero-jump]')].every(e => { const b = e.getBoundingClientRect(); return b.bottom <= d.top || b.top >= d.bottom || b.right <= d.left || b.left >= d.right; });
+    return clear && d.left >= 0 && d.right <= innerWidth && d.bottom <= innerHeight; }));
+  check(`${name}: the toolbar links are unchanged`, (await dock.locator('a').evaluateAll(l => l.map(a => a.textContent + '>' + a.getAttribute('href')))).join('|')
+    === 'Challenge>#demo|Calculator>#deal-lab|Request beta>beta-application.html');
+  await bar.locator('.site-header .menu-toggle').click();
+  await bar.waitForTimeout(300);
+  check(`${name}: opening the site menu hides the toolbar without a scroll`, await dock.isHidden());
+  await bar.keyboard.press('Escape');
+  await bar.waitForTimeout(300);
+  check(`${name}: closing the site menu brings the toolbar back`, await dock.isVisible());
+  await bar.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.ff10-final').scrollIntoView(); });
+  await bar.waitForTimeout(300);
+  check(`${name}: the toolbar stays hidden over the final section`, await dock.isHidden());
+  await bar.close();
+
   await page.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
 
   // Hero: the category, the benefit and the two shortcuts sit in the first screen and reach their sections.
@@ -159,6 +182,26 @@ await beta.goto(`${base}/beta-application.html`, {waitUntil: 'networkidle'});
 check('beta: without a goal nothing is pre-selected', await beta.inputValue('#collector-type') === '' && await beta.locator('.ff-beta-goal-note').count() === 0
   && await beta.locator('form[action="/api/beta/applications"]').count() === 1);
 await beta.close();
+// Short screens: the toolbar waits for a small scroll and never covers the hero's buttons or beta link.
+for (const [width, height] of [[1366, 650], [1280, 720], [1536, 730], [393, 660], [360, 640], [320, 568]]) {
+  const page = await browser.newPage({viewport: {width, height}});
+  await page.route('**/api/conversion-event', route => route.fulfill({status: 202, body: '{}'}));
+  await page.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+  let covered = 0, shownAt = -1;
+  for (let y = 0; y <= height; y += 20) {
+    const now = await page.evaluate(async top => { scrollTo(0, top); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const dock = document.querySelector('.fli-dock'); if (dock.hidden) return {shown: false, hit: false};
+      const d = dock.getBoundingClientRect();
+      return {shown: true, hit: [...document.querySelectorAll('[data-ff-hero-jump],[data-ff-hero-apply]')].some(e => { const b = e.getBoundingClientRect(); return b.bottom > d.top && b.top < d.bottom && b.right > d.left && b.left < d.right; })}; }, y);
+    if (now.hit) covered++;
+    if (now.shown && shownAt < 0) shownAt = y;
+  }
+  check(`${width}x${height}: the toolbar never covers a hero button or the beta link`, covered === 0);
+  check(`${width}x${height}: the toolbar appears within 65% of one screen of scrolling`, shownAt >= 0 && shownAt <= height * 0.65);
+  await page.close();
+}
+
 await browser.close();
 
 if (failures.length) {

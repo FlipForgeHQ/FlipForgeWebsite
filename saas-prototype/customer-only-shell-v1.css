@@ -50,6 +50,11 @@ body[data-ff-surface="customer"] .primary-nav > a[data-ff-customer-core] {
     padding: 6px 12px;
     row-gap: 0;
   }
+  /* Nine links must end above the Guide me button on a 900px-high screen. */
+  html:not(.ff-full-customer-app) body[data-ff-surface="customer"] .primary-nav { gap: 2px; }
+  html:not(.ff-full-customer-app) body[data-ff-surface="customer"] .primary-nav > a[data-route="forge-heat"] {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+  }
 }
 
 /* Mobile account shortcut is owned by the shell, not a second route manifest. */
