@@ -181,7 +181,7 @@
     return `<div class="ff-legacy-result ff-legacy-list-notice" id="${LEGACY_LIST_NOTICE_ID}" role="note">`
       + `<strong class="ff-legacy-badge">${escapeHtml(LEGACY_BADGE)}</strong>`
       + notices.map(notice => `<span class="ff-legacy-notice">${escapeHtml(notice)}</span>`).join("")
-      + `<span class="ff-legacy-notice">Applies to the ${legacy.length === 1 ? "card" : `${legacy.length} cards`} marked “Legacy · not current”.</span></div>`;
+      + `<span class="ff-legacy-notice">Applies to the ${legacy.length === 1 ? "card" : `${legacy.length} cards`} marked “Legacy”.</span></div>`;
   }
 
   // Admission reasons and provider states in customer wording (codes are never shown raw).
