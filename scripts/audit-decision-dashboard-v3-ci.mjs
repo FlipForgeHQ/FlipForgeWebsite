@@ -143,6 +143,32 @@ function requestsAllowed(requests) {
   });
 }
 
+/* Switching views is local and keeps the active decision and its receipt. */
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  const { context, page, requests } = await open(viewport);
+  await readyV3(page);
+  const decision = page.getByRole("button", { name: "Decision View", exact: true });
+  const market = page.getByRole("button", { name: "Market View", exact: true });
+  const selected = page.locator("[data-ffv3-selected]");
+  const count = requests.length;
+  check("Decision View is the default", await decision.getAttribute("aria-pressed") === "true");
+  await market.press("Space");
+  check("Market View opens by keyboard without fetching data",
+    await market.getAttribute("aria-pressed") === "true" && requests.length === count
+    && await selected.getAttribute("data-ffv3-selected") === FIXTURE_IDS.capped
+    && (await selected.innerText()).includes("$812.50"));
+  check("Market View fits the viewport", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: path.join(screenshotDir, `market-${viewport.width}.png`), fullPage: true });
+  await page.locator(`[data-ffv3-select="${FIXTURE_IDS.verify}"]`).click();
+  check("Market View follows selection and respects missing values",
+    (await selected.innerText()).includes("Not established") && !(await selected.innerText()).includes("$812.50")
+    && await selected.locator(".ffv3-receipt").getAttribute("href") === `#/opportunities/${FIXTURE_IDS.verify}`);
+  await decision.press("Enter");
+  check("Decision View returns to the same card",
+    await selected.getAttribute("data-ffv3-selected") === FIXTURE_IDS.verify && await selected.locator(".ffv3-economics").isVisible());
+  await context.close();
+}
+
 /* Desktop above-the-fold + content contract */
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800 }]) {
   const label = `${viewport.width}x${viewport.height}`;

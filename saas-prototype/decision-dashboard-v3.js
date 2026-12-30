@@ -79,24 +79,12 @@
     return string;
   }
 
-  function moneyFromCents(cents, missing) {
-    const number = numberOrNull(cents);
-    if (number === null) return missing;
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(number / 100);
-  }
-
   // The buyer-facing ask/limit comparison must not round $608.79 up to $609.
   function exactMoneyFromCents(cents, missing = DASH) {
     const number = numberOrNull(cents);
     return number === null ? missing : new Intl.NumberFormat("en-US", {
       style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2
     }).format(number / 100);
-  }
-
-  function moneyFromDollars(dollars, missing) {
-    const number = numberOrNull(dollars);
-    if (number === null) return missing;
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(number);
   }
 
   function percentFromBasisPoints(bp, missing) {
@@ -384,6 +372,10 @@
   function commandBarMarkup(view) {
     return `<header class="ffv3-command-bar" data-ffv3-section="command-bar">
       <div class="ffv3-command-title"><span class="ffv3-kicker">Your decisions</span><h1>Dashboard</h1></div>
+      ${view.models.length ? `<div class="ffv3-switch" role="group" aria-label="Dashboard view">
+        <button type="button" class="ffv3-btn" data-ffv3-view="decision" aria-pressed="true">Decision View</button>
+        <button type="button" class="ffv3-btn" data-ffv3-view="market" aria-pressed="false">Market View</button>
+      </div>` : ""}
       <dl class="ffv3-command-stats">
         ${fact("Tracked decisions", integerText(view.tracked))}
         ${fact("Needs verification", integerText(view.needsVerification), ' data-ffv3-needs-verification')}
@@ -393,15 +385,20 @@
     </header>`;
   }
 
+  function supportedValueText(model) {
+    if (model.withheld) return model.withheldLabel;
+    return exactMoneyFromCents(model.supportedCents, NOT_ESTABLISHED);
+  }
+
   function ledgerRowMarkup(model, selected) {
-    const supported = model.withheld ? model.withheldLabel : model.supportedCents === null ? NOT_ESTABLISHED : moneyFromCents(model.supportedCents, NOT_ESTABLISHED);
+    const supported = supportedValueText(model);
     return `<li class="ffv3-row${selected ? " is-selected" : ""}" data-verdict="${escapeHtml(verdictTone(model))}">
       <button type="button" class="ffv3-row-button" data-ffv3-select="${escapeHtml(model.id)}" aria-pressed="${selected ? "true" : "false"}">
         <span class="ffv3-row-head">${modelBadge(model)}${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail">Profit protection</span>' : ""}<span class="ffv3-row-title">${escapeHtml(model.title)}</span></span>
         ${model.identity && model.identity !== model.title ? `<span class="ffv3-row-identity">${escapeHtml(model.identity)}</span>` : ""}
         <span class="ffv3-row-grid">
-          <span><small>Ask</small><b>${escapeHtml(moneyFromCents(model.askCents, DASH))}</b></span>
-          <span><small>Sale value</small><b>${escapeHtml(supported)}</b></span>
+          <span><small>Ask</small><b>${escapeHtml(exactMoneyFromCents(model.askCents, DASH))}</b></span>
+          <span><small>${model.legacy ? "Past value" : "Sale value"}</small><b>${escapeHtml(supported)}</b></span>
           ${model.decisionEvidenceCount !== null
             ? `<span data-ffv3-row-evidence="decision"><small>Exact sales at decision</small><b>${escapeHtml(integerText(model.decisionEvidenceCount))}</b></span>`
             : `<span data-ffv3-row-evidence="current"><small>Current saved sales</small><b>${escapeHtml(integerText(model.currentSavedSales))}</b></span>`}
@@ -429,10 +426,12 @@
       ? '<span class="ffv3-tag" data-tag="source">Saved decision</span>'
       : '<span class="ffv3-tag" data-tag="source">Saved evidence unavailable</span>';
     return `<section class="ffv3-dossier-verdict" data-ffv3-section="verdict">
+      ${model.governedAvailable && SAFE_ID.test(model.id) ? `<a class="ffv3-receipt" href="${detailHref(model.id)}">Decision Receipt →</a>` : ""}
       <p class="ffv3-verdict-word" data-verdict="${escapeHtml(verdictTone(model))}">${escapeHtml(shownVerdict(model))}</p>
       <div class="ffv3-verdict-line">${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail" data-ffv3-guardrail>Profit protection applied</span>' : ""}${sourceTag}${model.earlierRules ? '<span class="ffv3-tag" data-tag="earlier-rules" data-ffv3-earlier-rules>Decided under earlier rules</span>' : ""}</div>
       ${model.earlierRules && model.rulesDisclosure ? `<p class="ffv3-note" data-ffv3-rules-disclosure>${escapeHtml(model.rulesDisclosure)}</p>` : ""}
       <h2 class="ffv3-dossier-title">${escapeHtml(model.title)}</h2>
+      ${model.legacy ? `<p class="ffv3-note">${escapeHtml(model.legacyNotice || "Historical result saved under earlier evidence rules.")}</p>` : ""}
       ${priceSummaryMarkup(model)}
       ${model.identity && model.identity === model.title ? "" : `<p class="ffv3-identity">${escapeHtml(model.identity ? `Exact identity: ${model.identity}` : "Exact identity not reported")}</p>`}
       ${nextStep ? `<p class="ffv3-key-unknown" data-ffv3-key-unknown><span>Next step</span> ${escapeHtml(nextStep)}</p>` : keyUnknown ? `<p class="ffv3-key-unknown" data-ffv3-key-unknown><span>What to know</span> ${escapeHtml(keyUnknown.tag)}</p>` : ""}
@@ -441,7 +440,7 @@
 
   /* ③ Decision Economics: buyer-led, display-only arithmetic from the saved ask and Max Buy. */
   function economicsMarkup(model) {
-    const supported = model.withheld ? model.withheldLabel : model.supportedCents === null ? NOT_ESTABLISHED : exactMoneyFromCents(model.supportedCents);
+    const supported = supportedValueText(model);
     const delta = model.askCents !== null && model.maxBuyCents !== null ? model.askCents - model.maxBuyCents : null;
     const deltaLabel = delta === null ? "Price versus Max Buy" : delta === 0 ? "At Max Buy" : delta > 0 ? "Over your Max Buy" : "Under your Max Buy";
     const deltaAmount = delta === null ? DASH : exactMoneyFromCents(Math.abs(delta));
@@ -474,7 +473,7 @@
     const longReason = reason.length > REASON_CLAMP_CHARACTERS;
     const modeledValues = [model.expectedNetCents, model.conservativeNetCents, model.stressNetCents, model.expectedRoiBp, model.conservativeRoiBp, model.stressRoiBp];
     const modeledAvailable = modeledValues.some(value => value !== null);
-    const modeled = (label, netCents, roiBp) => `<div class="ffv3-modeled-row" data-outcome="${netCents !== null && netCents < 0 ? "negative" : "neutral"}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(moneyFromCents(netCents, DASH))}</strong><em>${escapeHtml(roiBp === null ? DASH : `ROI ${percentFromBasisPoints(roiBp, DASH)}`)}</em></div>`;
+    const modeled = (label, netCents, roiBp) => `<div class="ffv3-modeled-row" data-outcome="${netCents !== null && netCents < 0 ? "negative" : "neutral"}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(exactMoneyFromCents(netCents, DASH))}</strong><em>${escapeHtml(roiBp === null ? DASH : `ROI ${percentFromBasisPoints(roiBp, DASH)}`)}</em></div>`;
     const modeledBody = modeledAvailable
       ? `${modeled("Base case", model.expectedNetCents, model.expectedRoiBp)}${modeled("Cautious case", model.conservativeNetCents, model.conservativeRoiBp)}${modeled("Downside scenario", model.stressNetCents, model.stressRoiBp)}`
       : `<p class="ffv3-note" data-ffv3-modeled-unavailable>${NOT_CALCULATED}.</p>`;
@@ -534,7 +533,7 @@
     const cents = numberOrNull(entry && (entry.allInAskCents ?? entry.askCents ?? entry.priceCents ?? entry.thresholdCents));
     const verdict = verdictOf(entry && (entry.recommendation ?? entry.toRecommendation));
     if (cents === null || verdict === "UNKNOWN") return "";
-    return `<li>At an all-in ask of ${escapeHtml(moneyFromCents(cents, DASH))} → ${verdictBadge(verdict)}</li>`;
+    return `<li>At an all-in ask of ${escapeHtml(exactMoneyFromCents(cents, DASH))} → ${verdictBadge(verdict)}</li>`;
   }
 
   /* ⑥ What would change the decision */
@@ -631,7 +630,7 @@
   function breakEvenMarkup(model) {
     const breakEven = breakEvenBuyCents(model);
     const risk = model.risk === null ? NOT_ESTABLISHED : `${integerText(model.risk)}/100`;
-    const supported = model.withheld ? model.withheldLabel : model.supportedCents === null ? NOT_ESTABLISHED : exactMoneyFromCents(model.supportedCents);
+    const supported = supportedValueText(model);
     const explain = breakEven === null ? "" : `<p class="ffv3-legend" data-ffv3-breakeven-explainer>Break-even Buy Price is the most you could pay and make $0 profit if the card sells at the base-case value, after FlipForge's estimated selling fees, shipping and reserves. It is not the price the card has to resell for. Pay more than this and the base case loses money.${model.maxBuyCents !== null ? ` Your Max Buy (${escapeHtml(exactMoneyFromCents(model.maxBuyCents))}) is lower because it also keeps a minimum profit and a cushion for a price drop.` : ""}</p>`;
     return `<dl class="ff-focus-facts" data-ffv3-breakeven>
         ${fact("Exact-sale value (before costs)", supported)}
@@ -684,7 +683,38 @@
     </article>`;
   }
 
-  function dossierMarkup(model, detailState) {
+  // Compare evidence on the selected card without reconstructing a price series.
+  function marketMarkup(model) {
+    return `<article class="ffv3-dossier ffv3-market" data-ffv3-section="dossier" data-ffv3-selected="${escapeHtml(model.id)}" tabindex="-1" aria-label="Market evidence">
+      ${verdictMarkup(model)}
+      <section>
+        <header class="ffv3-section-head"><h3>Saved prices</h3><small>${escapeHtml(dateTimeText(model.evaluatedAt))}</small></header>
+        <dl class="ffv3-market-grid">
+          ${fact(model.legacy ? "Historical value" : "Supported Value", supportedValueText(model))}
+          ${fact(model.askFromSnapshot ? "All-in ask" : "Saved listing ask", exactMoneyFromCents(model.askCents))}
+          ${fact("Exact sales at decision", integerText(model.decisionEvidenceCount))}
+        </dl>
+        ${model.supportedCents !== null ? '<p class="ffv3-note">The saved value is before selling costs. It is not a live quote.</p>' : ""}
+      </section>
+      <section>
+        <header class="ffv3-section-head"><h3>Current saved evidence</h3></header>
+        <dl class="ffv3-market-grid">
+          ${fact("Saved sales", integerText(model.currentSavedSales))}
+          ${fact("Not counted", integerText(model.excludedCount))}
+          ${fact("Card match", labelFor(MAPPING_LABELS, model.mappingState) || DASH)}
+        </dl>
+        <dl class="ffv3-sale-dates">
+          ${fact("Earliest sale", dateText(model.earliestSaleDate))}
+          ${fact("Latest sale", dateText(model.latestSaleDate))}
+        </dl>
+        <p class="ffv3-note">Saved sales can change after a decision. Price history is unavailable in this view.</p>
+        ${EVIDENCE_LINK_ID.test(model.id) ? `<a class="ffv3-btn ffv3-btn-quiet" href="#/evidence/${encodeURIComponent(model.id)}">Review sale evidence →</a>` : ""}
+      </section>
+    </article>`;
+  }
+
+  function dossierMarkup(model, detailState, market = false) {
+    if (market) return marketMarkup(model);
     if (focusRequested()) return focusedDossierMarkup(model, detailState);
     return `<article class="ffv3-dossier" data-ffv3-section="dossier" data-ffv3-selected="${escapeHtml(model.id)}" tabindex="-1" aria-label="Decision dossier">
       ${verdictMarkup(model)}${economicsMarkup(model)}${whyMarkup(model, detailState)}${unknownsMarkup(model)}${changeMarkup(model, detailState)}${nextActionMarkup(model)}${lifecycleMarkup(model)}
@@ -953,6 +983,12 @@
 
   function bindRoot() {
     reconcileEvaluateAction();
+    const views = main.querySelectorAll("[data-ffv3-view]");
+    views.forEach(button => button.addEventListener("click", () => {
+      if (button.getAttribute("aria-pressed") === "true") return;
+      views.forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+      renderDossierOnly();
+    }));
     main.querySelectorAll("[data-ffv3-refresh]").forEach(node => node.addEventListener("click", () => load(true)));
     main.querySelectorAll("[data-ffv3-select]").forEach(node => node.addEventListener("click", () => select(node.getAttribute("data-ffv3-select"), true)));
     bindDossier();
@@ -1071,7 +1107,11 @@
     const view = currentView();
     const model = view.models.find(entry => entry.id === view.selectedId);
     if (!model) return;
-    slot.innerHTML = dossierMarkup(model, view.detailState);
+    const market = main.querySelector('[data-ffv3-view="market"][aria-pressed="true"]');
+    // Market evidence comes from the list projection. A late detail response
+    // must not replace a focused link in the already rendered market view.
+    if (market && slot.querySelector(".ffv3-market")?.dataset.ffv3Selected === model.id) return;
+    slot.innerHTML = dossierMarkup(model, view.detailState, Boolean(market));
     bindDossier();
     main.querySelectorAll("[data-ffv3-select]").forEach(node => {
       const selected = node.getAttribute("data-ffv3-select") === view.selectedId;

@@ -261,3 +261,34 @@
   .ffv3-lifecycle-grid, .ffv3-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .ffv3-root * { scroll-behavior: auto !important; } }
+
+/* The view switch stays outside the dossier so selection and focus survive updates. */
+.ffv3-switch { display: inline-flex; padding: 3px; border: 1px solid var(--ffv3-line); border-radius: 10px; background: var(--ffv3-black); }
+.ffv3-root .ffv3-switch .ffv3-btn { flex: 1 0 auto; padding: 0 12px; min-height: 40px; border: 0; background: transparent; color: #c4c8ce; }
+.ffv3-root .ffv3-switch .ffv3-btn[aria-pressed="true"] { color: var(--ffv3-black); background: #e5c988; }
+.ffv3-switch .ffv3-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ffv3-root .ffv3-receipt { float: right; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: #e5c988; text-underline-offset: 4px; }
+.ffv3-receipt:focus-visible { outline: 2px solid var(--ffv3-gold); }
+.ffv3-market-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ffv3-sale-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--ffv3-line); }
+.ffv3-market-grid .ffv3-fact { padding: 14px; background: var(--ffv3-hero); border: 1px solid var(--ffv3-line); border-radius: 6px; }
+.ffv3-market-grid .ffv3-fact dd { margin-top: 6px; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ffv3-market section:nth-child(2) dd { color: #e5c988; }
+.ffv3-market .ffv3-note { margin: 12px 0; }
+.ffv3-root .ffv3-econ-grid .ffv3-fact dd { white-space: normal; }
+@media (max-width: 560px) {
+  .ffv3-switch { width: 100%; order: 1; }
+  .ffv3-market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ffv3-market-grid .ffv3-fact:last-child { grid-column: span 2; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ffv3-market-grid .ffv3-fact { padding: 10px; }
+  .ffv3-market-grid .ffv3-fact dd { font-size: 16px; }
+}
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .ffv3-command-bar { gap: 10px; padding-block: 4px 8px; margin-bottom: 10px; }
+  .ffv3-command-stats { gap: 10px; }
+  .ffv3-root .ffv3-switch .ffv3-btn { padding-inline: 8px !important; }
+  .ffv3-dossier > section { padding: 10px 14px; }
+  .ffv3-dossier-title { line-height: 1.15; }
+  .ffv3-econ-grid .ffv3-fact dd { font-size: 22px; }
+  .ffv3-evidence-preview { padding: 7px 10px; margin-top: 8px; }
+}
