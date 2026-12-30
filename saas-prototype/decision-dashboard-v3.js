@@ -133,10 +133,11 @@
   }
 
   /* Display copy for known server enums. Labels only: the underlying server fact is unchanged. */
-  const MAPPING_LABELS = Object.freeze({
-    CONFIRMED: "Exact identity confirmed",
-    NOT_CONFIRMED: "Identity still needs confirmation",
-    UNCONFIRMED: "Identity still needs confirmation"
+  // Exact-card check as the saved decision recorded it. Same words as the Decision Receipt (customer-opportunities.js).
+  const IDENTITY_LABELS = Object.freeze({
+    CONFIRMED: "Confirmed when saved",
+    NOT_CONFIRMED: "Not confirmed when saved",
+    NOT_RECORDED: "Not recorded (earlier rules)"
   });
   const SUPPORTED_REASON_LABELS = Object.freeze({
     NO_EXACT_EVIDENCE: "No accepted exact sales",
@@ -174,9 +175,28 @@
     return raw ? (map[raw] || humanize(raw)) : "";
   }
 
+  /** Saved exact-card check. The provider catalog link (mappingState) is a separate thing and is never used in its place. */
+  function savedIdentityBasis(governed) {
+    const basis = text(governed.exactIdentityBasis).toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(IDENTITY_LABELS, basis)) return basis;
+    if (governed.exactIdentityConfirmed === true) return "CONFIRMED";
+    if (governed.exactIdentityConfirmed === false) return "NOT_CONFIRMED";
+    return "";
+  }
+
+  function identityLabel(model) {
+    return IDENTITY_LABELS[model.identityBasis] || "Unavailable";
+  }
+
   function isG1Contract(payload) {
     const version = payload && payload.data && payload.data.governedDecisionReadModelVersion;
     return typeof version === "string" && version.startsWith(G1_PREFIX);
+  }
+
+  /** Display only (card-brand-display.js): known product words in their usual capitals; the record is unchanged. */
+  function cardName(value) {
+    const display = window.FlipForgeCardBrandDisplay?.displayCardTitle;
+    return typeof display === "function" ? display(text(value)) : text(value);
   }
 
   /** Server-owned view of one saved decision. Reads only; never derives a verdict. */
@@ -204,8 +224,8 @@
 
     return {
       id: text(source.id),
-      title: text(source.title) || text(source.cardIdentity) || "Saved FlipForge decision",
-      identity: text(source.cardIdentity),
+      title: cardName(source.title) || cardName(source.cardIdentity) || "Saved FlipForge decision",
+      identity: cardName(source.cardIdentity),
       verdict: verdictOf(source.recommendation),
       baseVerdict: verdictOf(source.baseRecommendation || governed.baseRecommendation),
       recommendationSource: text(source.recommendationSource),
@@ -248,7 +268,7 @@
       earliestSaleDate: text(evidence.earliestSaleDate),
       latestSaleDate: text(evidence.latestSaleDate),
       evidenceFreshnessStatus: text(evidence.freshnessStatus).toUpperCase(),
-      mappingState: text(source.mappingState).toUpperCase(),
+      identityBasis: savedIdentityBasis(governed),
       // Governed confidence/risk lead; item-level values are used only when the governed value is unavailable.
       confidence: governedAvailable && numberOrNull(governed.confidence) !== null ? numberOrNull(governed.confidence) : numberOrNull(source.confidence),
       risk: governedAvailable && numberOrNull(governed.risk) !== null ? numberOrNull(governed.risk) : numberOrNull(source.risk),
@@ -300,8 +320,12 @@
     if (evidenceCount === 0) {
       unknowns.push({ key: "sales", tag: "No accepted exact sales", text: "No completed sale was accepted as exact evidence for this card." });
     }
-    if (model.mappingState && model.mappingState !== "CONFIRMED") {
-      unknowns.push({ key: "mapping", tag: "Card match not confirmed", text: `${labelFor(MAPPING_LABELS, model.mappingState)}.` });
+    if (model.identityBasis === "NOT_CONFIRMED") {
+      unknowns.push({ key: "identity", tag: "Card match not confirmed", text: "The exact card was not confirmed when this decision was saved." });
+    } else if (model.identityBasis === "NOT_RECORDED") {
+      unknowns.push({ key: "identity", tag: "Card match not recorded", text: "This decision was saved before FlipForge recorded its exact-card check." });
+    } else if (!model.identityBasis) {
+      unknowns.push({ key: "identity", tag: "Card match unavailable", text: "The saved exact-card check can't be shown right now." });
     }
     if (model.excludedCount !== null && model.excludedCount > 0) {
       unknowns.push({ key: "excluded", tag: "Some sales not counted now", text: `${integerText(model.excludedCount)} saved sale${model.excludedCount === 1 ? " is" : "s are"} not counted now (excluded, held for review or not used). The evidence page shows each one.` });
@@ -429,7 +453,7 @@
         ${metricTile("Needs verification", view.needsVerification, "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M10 7v4 M10 13v.2", ' data-ffv3-needs-verification')}
         ${metricTile("Population context", view.populationContextAvailable, "M3 20h18 M6 16v-4 M12 16V4 M18 16V8")}
       </dl>
-      <div class="ffv3-command-actions"><button type="button" class="ffv3-btn ffv3-btn-quiet" data-ffv3-refresh>Refresh</button><a class="ffv3-btn ffv3-btn-gold" href="#/evaluate" data-ffv3-evaluate>Evaluate a card</a></div>
+      <div class="ffv3-command-actions"><button type="button" class="ffv3-btn ffv3-btn-quiet" data-guide-open data-ffv3-guide>Guide me</button><button type="button" class="ffv3-btn ffv3-btn-quiet" data-ffv3-refresh>Refresh</button><a class="ffv3-btn ffv3-btn-gold" href="#/evaluate" data-ffv3-evaluate>Evaluate a card</a></div>
     </header>`;
   }
 
@@ -568,7 +592,7 @@
         ${fact("Current saved sales", integerText(model.currentSavedSales), " data-ffv3-current-sales")}
         ${fact("Saved sale dates", model.earliestSaleDate || model.latestSaleDate ? `${dateText(model.earliestSaleDate)} – ${dateText(model.latestSaleDate)}` : DASH)}
         ${fact("Exact identity", model.identity || DASH)}
-        ${fact("Card match", labelFor(MAPPING_LABELS, model.mappingState) || DASH)}
+        ${fact("Card match", identityLabel(model))}
         ${excluded}
       </dl>
       ${model.decisionEvidenceCount !== null && model.currentSavedSales !== null && model.decisionEvidenceCount !== model.currentSavedSales
@@ -660,7 +684,7 @@
     const range = model.earliestSaleDate || model.latestSaleDate
       ? `${dateText(model.earliestSaleDate)} – ${dateText(model.latestSaleDate)}`
       : "Not reported";
-    const mapping = labelFor(MAPPING_LABELS, model.mappingState) || "Not reported";
+    const mapping = identityLabel(model);
     return `<section class="ff-focus-body" aria-label="Evidence at decision">
       <h3>Evidence behind this decision</h3>
       <dl class="ff-focus-facts">
@@ -760,7 +784,7 @@
         <dl class="ffv3-market-grid">
           ${fact("Saved sales", integerText(model.currentSavedSales))}
           ${fact("Not counted", integerText(model.excludedCount))}
-          ${fact("Card match", labelFor(MAPPING_LABELS, model.mappingState) || DASH)}
+          ${fact("Card match", identityLabel(model))}
         </dl>
         <dl class="ffv3-sale-dates">
           ${fact("Earliest sale", dateText(model.earliestSaleDate))}

@@ -245,7 +245,7 @@
   .ffv3-dossier > [data-ffv3-section="verdict"] { padding-top: 16px; }
   .ffv3-key-unknown { font-size: 14px; }
   .ffv3-command-actions { width: 100%; }
-  .ffv3-command-actions .ffv3-btn { flex: 1 1 0; }
+  .ffv3-root .ffv3-command-actions .ffv3-btn { flex: 1 1 auto; padding-inline: 8px !important; white-space: nowrap; }
   .ffv3-econ-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ffv3-why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ffv3-unknowns li { grid-template-columns: minmax(0, 1fr); }
@@ -405,3 +405,6 @@
   .ffv3-root .ffv3-key-unknown { margin-top: 6px !important; padding-block: 6px; }
   .ffv3-command-bar { gap: 8px; margin-bottom: 10px; }
 }
+/* "Legacy, not current" is a phrase, not a one-word verdict: smaller, so it stays together beside the dials. */
+.ffv3-root .ffv3-verdict-word[data-verdict="legacy"] { font-size: 34px; line-height: 38px; }
+@media (max-width: 700px) { .ffv3-root .ffv3-verdict-word[data-verdict="legacy"] { font-size: 24px; line-height: 28px; } }
