@@ -40,3 +40,9 @@
   .ff-rx-diff-grid:has(.ff-gfx-poster) > div:first-child{display:contents}
   .ff-rx-diff-grid:has(.ff-gfx-poster) .ff-gfx-poster{order:1;margin-top:clamp(8px,2vw,20px)}
 }
+
+/* Laptops and desktops: smaller framework and process graphics (founder, Dec 30, 2026). Phones are unchanged. */
+@media(min-width:761px){
+  .ff-gfx-framework,.ff-gfx-process{max-width:940px;margin-inline:auto}
+  .ff10-app .ff-gfx-framework{margin-inline:auto}
+}
