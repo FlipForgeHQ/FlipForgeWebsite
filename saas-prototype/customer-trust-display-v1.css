@@ -32,23 +32,9 @@
   color: rgba(235, 238, 242, .82);
 }
 
-.ff-legacy-result-compact {
-  display: flex;
-  margin: 6px 0 0;
-  padding: 3px 8px;
-}
-
-.ff-legacy-result-compact .ff-legacy-badge {
-  font-size: 14px;
-}
-
 .ff-evidence-withheld-note {
   margin: 0 0 8px;
   color: rgba(235, 238, 242, .72);
-  font-size: 14px;
-}
-
-.ff-legacy-result-compact .ff-legacy-notice {
   font-size: 14px;
 }
 
@@ -80,4 +66,43 @@
 .ff-provider-evidence-reasons {
   margin: 0;
   padding-left: 18px;
+}
+
+.ff-legacy-list-notice { margin: 0 0 14px; }
+
+.ff-legacy-tag {
+  display: inline-block;
+  margin: 6px 10px 0 0;
+  padding: 1px 8px;
+  border: 1px solid rgba(246, 169, 22, .38);
+  border-radius: 6px;
+  color: #f6c35a;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Saved Decisions list. A table when its panel has room for seven columns; otherwise each card is a compact block with
+   labeled values, so no column is clipped or squeezed. Sized by the panel, not the window (the menu takes its own width). */
+.ff-saved-list { container: ff-saved-list / inline-size; }
+#main-content .ff-saved-list .ff-saved-table td { vertical-align: top; }
+#main-content .ff-saved-list .ff-saved-table td:first-child { min-width: 250px; }
+#main-content .ff-saved-list .ff-saved-table td:first-child > strong { display: block; }
+#main-content .ff-saved-list .ff-saved-table [data-ff-legacy-buy] { padding-inline: 0; }
+#main-content .ff-saved-list .ff-ux-open-saved { margin-top: 8px; padding: 4px 10px; }
+@container ff-saved-list (max-width: 1040px) {
+  #main-content .ff-saved-list .ff-saved-table,
+  #main-content .ff-saved-list .ff-saved-table tbody { display: block; width: 100% !important; min-width: 0 !important; }
+  #main-content .ff-saved-list .ff-saved-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #main-content .ff-saved-list .ff-saved-table tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 14px; padding: 14px 12px; border-bottom: 1px solid rgba(235, 238, 242, .14); }
+  #main-content .ff-saved-list .ff-saved-table td { display: block; min-width: 0 !important; padding: 0 !important; border: 0 !important; }
+  #main-content .ff-saved-list .ff-saved-table td:nth-child(1) { grid-column: 1 / 5; }
+  #main-content .ff-saved-list .ff-saved-table td:nth-child(2) { grid-column: 5; justify-self: end; text-align: right; }
+  #main-content .ff-saved-list .ff-saved-table td[data-label]::before { content: attr(data-label); display: block; color: rgba(235, 238, 242, .72); font-size: 14px; }
+}
+@container ff-saved-list (max-width: 620px) {
+  #main-content .ff-saved-list .ff-saved-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #main-content .ff-saved-list .ff-saved-table td:nth-child(1) { grid-column: 1 / -1; }
+  #main-content .ff-saved-list .ff-saved-table td:nth-child(2) { grid-column: 1 / -1; justify-self: start; text-align: left; }
+  #main-content .ff-saved-list .ff-saved-table td:nth-child(7) { grid-column: 1 / -1; }
 }

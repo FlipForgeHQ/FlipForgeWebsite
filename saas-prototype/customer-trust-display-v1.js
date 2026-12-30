@@ -163,13 +163,25 @@
 
   function legacyMarkup(record, options = {}) {
     if (!isLegacy(record)) return "";
+    // compact: a short tag in a table row. The list shows the full badge and notice once, above the rows (legacyListNotice).
+    if (options.compact === true) return `<span class="ff-legacy-tag" data-ff-legacy-result aria-describedby="${LEGACY_LIST_NOTICE_ID}">Legacy · not current</span>`;
     const notice = legacyNotice(record);
-    const compact = options.compact === true;
-    const tag = compact ? "span" : "div"; // compact: inline in a table cell; both show the badge and the notice
-    return `<${tag} class="ff-legacy-result${compact ? " ff-legacy-result-compact" : ""}" data-ff-legacy-result role="note">`
+    return `<div class="ff-legacy-result" data-ff-legacy-result role="note">`
       + `<strong class="ff-legacy-badge">${escapeHtml(LEGACY_BADGE)}</strong>`
       + (notice ? `<span class="ff-legacy-notice">${escapeHtml(notice)}</span>` : "")
-      + `</${tag}>`;
+      + `</div>`;
+  }
+
+  // The badge and every different server notice among the listed records, once and always visible.
+  const LEGACY_LIST_NOTICE_ID = "ff-legacy-list-notice";
+  function legacyListNotice(records) {
+    const legacy = (Array.isArray(records) ? records : []).filter(isLegacy);
+    if (!legacy.length) return "";
+    const notices = [...new Set(legacy.map(legacyNotice).filter(Boolean))];
+    return `<div class="ff-legacy-result ff-legacy-list-notice" id="${LEGACY_LIST_NOTICE_ID}" role="note">`
+      + `<strong class="ff-legacy-badge">${escapeHtml(LEGACY_BADGE)}</strong>`
+      + notices.map(notice => `<span class="ff-legacy-notice">${escapeHtml(notice)}</span>`).join("")
+      + `<span class="ff-legacy-notice">Applies to the ${legacy.length === 1 ? "card" : `${legacy.length} cards`} marked “Legacy · not current”.</span></div>`;
   }
 
   // Admission reasons and provider states in customer wording (codes are never shown raw).
@@ -610,6 +622,7 @@
     isLegacy,
     legacyNotice,
     legacyMarkup,
+    legacyListNotice,
     customerText,
     sourceLabel,
     sourceCell,

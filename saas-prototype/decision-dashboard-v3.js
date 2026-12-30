@@ -193,6 +193,12 @@
     return typeof version === "string" && version.startsWith(G1_PREFIX);
   }
 
+  /** Display only (card-brand-display.js): known product words in their usual capitals; the record is unchanged. */
+  function cardName(value) {
+    const display = window.FlipForgeCardBrandDisplay?.displayCardTitle;
+    return typeof display === "function" ? display(text(value)) : text(value);
+  }
+
   /** Server-owned view of one saved decision. Reads only; never derives a verdict. */
   function decisionModel(item, detail) {
     const source = item || {};
@@ -218,8 +224,8 @@
 
     return {
       id: text(source.id),
-      title: text(source.title) || text(source.cardIdentity) || "Saved FlipForge decision",
-      identity: text(source.cardIdentity),
+      title: cardName(source.title) || cardName(source.cardIdentity) || "Saved FlipForge decision",
+      identity: cardName(source.cardIdentity),
       verdict: verdictOf(source.recommendation),
       baseVerdict: verdictOf(source.baseRecommendation || governed.baseRecommendation),
       recommendationSource: text(source.recommendationSource),
@@ -447,7 +453,7 @@
         ${metricTile("Needs verification", view.needsVerification, "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6 M10 7v4 M10 13v.2", ' data-ffv3-needs-verification')}
         ${metricTile("Population context", view.populationContextAvailable, "M3 20h18 M6 16v-4 M12 16V4 M18 16V8")}
       </dl>
-      <div class="ffv3-command-actions"><button type="button" class="ffv3-btn ffv3-btn-quiet" data-ffv3-refresh>Refresh</button><a class="ffv3-btn ffv3-btn-gold" href="#/evaluate" data-ffv3-evaluate>Evaluate a card</a></div>
+      <div class="ffv3-command-actions"><button type="button" class="ffv3-btn ffv3-btn-quiet" data-guide-open data-ffv3-guide>Guide me</button><button type="button" class="ffv3-btn ffv3-btn-quiet" data-ffv3-refresh>Refresh</button><a class="ffv3-btn ffv3-btn-gold" href="#/evaluate" data-ffv3-evaluate>Evaluate a card</a></div>
     </header>`;
   }
 
