@@ -63,6 +63,7 @@
     if (mode === "text") return "";
     if (!$("year").value) return "Select the year.";
     const set = $("set").value.trim();
+    if ($("maker").value === "Other" && !$("other").value.trim()) return "Enter the manufacturer's name.";
     if (!$("maker").value && !GUIDED_MAKERS.some(maker => startsWithMaker(set, maker))) return "Select the manufacturer.";
     if (!set || !$("player").value.trim()) return "Enter the set and the player.";
     if ($("grader").value !== "Raw" && !$("grade").value) return "Select the grade, or choose Raw for an ungraded card.";

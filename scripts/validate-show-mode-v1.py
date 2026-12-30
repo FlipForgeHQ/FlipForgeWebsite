@@ -176,7 +176,7 @@ with sync_playwright() as p:
     pg2.fill('#set','Topps Chrome'); ok('a manufacturer typed in the set is not repeated', pg2.text_content('#identityPreview')=='Checking: 2018 Topps Chrome Shohei Ohtani #150 PSA 10')
     pg2.select_option('#year','2015-16'); pg2.select_option('#maker','Upper Deck'); pg2.fill('#set','Young Guns'); pg2.fill('#player','Connor McDavid'); pg2.fill('#number','201')
     ok('seasons work', pg2.text_content('#identityPreview')=='Checking: 2015-16 Upper Deck Young Guns Connor McDavid #201 PSA 10')
-    pg2.select_option('#maker','Other'); ok('Other opens its own box', pg2.is_visible('#other')); pg2.fill('#other','Goudey')
+    pg2.select_option('#maker','Other'); ok('Other opens its own box', pg2.is_visible('#other')); n=len(sent); pg2.fill('#other','   '); pg2.click('#check'); pg2.wait_for_timeout(200); ok('Other with no name asks for the manufacturer and sends nothing', 'manufacturer' in pg2.text_content('#error') and len(sent)==n); pg2.fill('#other','Goudey')
     pg2.select_option('#grader','Raw'); ok('a raw card needs no grade', pg2.is_disabled('#grade') and pg2.text_content('#identityPreview').endswith('Goudey Young Guns Connor McDavid #201 Raw'))
     ok('no sideways scrolling and no page errors with the dropdowns', pg2.evaluate("document.documentElement.scrollWidth<=innerWidth") and not errs2)
     pg2.select_option('#maker','Topps'); pg2.select_option('#grader','PSA'); pg2.screenshot(path='/tmp/show-mode-dropdowns.png'); pg2.close()
