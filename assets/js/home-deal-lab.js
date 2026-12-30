@@ -339,10 +339,12 @@ function navigation({$,all,goal}){
   const sections=all('.ff10-hero,#research,#decision-file-01,#beyond-price,#demo,#deal-lab,#inside-the-app,#who-its-for,.ff10-final');
   const names=['Introduction','Research','Decision File 01','Beyond price','Challenge','Calculator','Inside the app','Strategy','Get access'];
   const hide=document.querySelector('.ff10-final');
+  const heroEnd=document.querySelector('.ff10-hero-note');
   let queued=false;
   function update(){
     queued=false;
-    nav.hidden=hide?.getBoundingClientRect().top<innerHeight||innerHeight<430||Boolean(document.querySelector('dialog[open],.site-menu[open],.site-menu.open'));
+    // On short screens, wait until the hero's buttons and beta link are above the toolbar's strip (12px gap + 54px bar + 6px).
+    nav.hidden=heroEnd?.getBoundingClientRect().bottom>innerHeight-72||hide?.getBoundingClientRect().top<innerHeight||innerHeight<430||Boolean(document.querySelector('dialog[open],.site-menu[open],.site-menu.open'));
     let index=0;sections.forEach((section,i)=>{if(section.getBoundingClientRect().top<innerHeight*.32)index=i;});
     $('span',nav).textContent=names[index];
     $('progress',nav).value=100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);
