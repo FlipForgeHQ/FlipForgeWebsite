@@ -294,7 +294,7 @@ function difference(cx) {
           <div class="ff-rx-flow-end">Card Decision Intelligence™</div>
         </div>
       </div>
-      <p class="ff-rx-flow-tagline">Before you buy. <strong>Know Why.</strong></p>
+      <p class="ff-rx-flow-tagline">Before you buy. <strong class="ff-know-why">Know Why.</strong></p>
     </div>
     <div class="ff-rx-flow-footer">
       <p class="ff-rx-note">${esc(d.note)}</p>

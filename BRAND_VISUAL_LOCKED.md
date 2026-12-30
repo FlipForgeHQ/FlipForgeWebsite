@@ -1,8 +1,8 @@
 # FlipForge Visual Identity — LOCKED
 
-**Brand version:** 2.1  
+**Brand version:** 2.2  
 **Status:** APPROVED / LOCKED  
-**Effective:** 2026-09-04
+**Effective:** 2026-12-30
 
 This document is the repository-level visual lock for FlipForge website and authenticated SaaS product identity.
 
@@ -63,6 +63,14 @@ Official display lockup:
 Normal prose:
 
 `Before you buy. Know Why.`
+
+### Slogan and headline style (founder decision, 2026-12-30)
+
+- "Know Why." is always set in slanted gold: 10° slant, extra bold, light-to-deep gold built from `#D4AF37`, with a soft shadow and glow. "Before you buy." stays upright and white.
+- The homepage campaign headline is `Know the most you should pay.` The word "most" uses the same slanted gold.
+- On light backgrounds use solid deep gold with no glow, so it stays readable.
+- In email and plain text, where gradients are not supported, use plain gold italic or ordinary text.
+- On the website, use the `ff-know-why` class rather than restyling it by hand.
 
 ## Do not
 

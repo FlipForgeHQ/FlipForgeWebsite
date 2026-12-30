@@ -84,7 +84,7 @@
           '<div class="ff-phase3-product-receipt-tabs" role="tablist" aria-label="Decision Receipt layers">'+layers.map((layer,i)=>'<button type="button" role="tab" id="ff-p3-receipt-tab-'+i+'" aria-controls="ff-p3-receipt-panel" aria-selected="'+(i===0?'true':'false')+'" data-ff-p3-receipt-layer="'+layer[0]+'"><b>'+layer[1]+'</b><span>'+layer[2]+'</span></button>').join('')+'</div>'+
           '<div class="ff-phase3-product-receipt-reveal" id="ff-p3-receipt-panel" role="tabpanel" aria-live="polite" aria-labelledby="ff-p3-receipt-tab-0" data-ff-p3-receipt-panel>'+
             '<span data-ff-p3-receipt-number></span><small data-ff-p3-receipt-label></small><h3 data-ff-p3-receipt-title></h3><p data-ff-p3-receipt-copy></p>'+
-            '<div class="ff-phase3-product-receipt-stamp"><span>CARD DECISION INTELLIGENCE™</span><strong>Before you buy. Know Why.</strong></div>'+
+            '<div class="ff-phase3-product-receipt-stamp"><span>CARD DECISION INTELLIGENCE™</span><strong>Before you buy. <span class="ff-know-why">Know Why.</span></strong></div>'+
           '</div>'+
         '</div>'+
         '<div class="ff-phase3-product-receipt-support"><article><span>WHAT IT PRESERVES</span><p>Identity, governed evidence, economics, uncertainty, decision state, provenance, and the observation context stay together.</p></article><article><span>WHAT IT DOES NOT DO</span><p>It does not authorize a purchase, guarantee an outcome, invent evidence, or rewrite the original call after later events.</p></article></div>'+
