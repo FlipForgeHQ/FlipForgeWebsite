@@ -49,6 +49,8 @@
     },
     // The last search that returned results: "Refresh results" runs it again.
     lastSearch: null,
+    // Local results filter; distinct from the submitted search budget and never sent to the server.
+    resultsPriceLimit: "",
     // Bumped by every search start and by "New card": a search answer applies only if it is still the latest.
     discoverSerial: 0,
     // Private Beta guided card builder and serial-number details (see the card-entry helpers below).
@@ -718,7 +720,8 @@
     renderCurrent();
   }
 
-  async function runDiscover(draft) {
+  async function runDiscover(draft, { preserveResultsPriceLimit = false } = {}) {
+    if (!preserveResultsPriceLimit) state.resultsPriceLimit = String(draft.targetMaxBuy || "");
     state.error = null;
     state.notice = "";
     state.data = null;
@@ -811,7 +814,11 @@
     }
   }
 
+  // Consume the refresh intent at entry, before any validation or asynchronous work.
+  const refreshSearchForms = new WeakSet();
+
   async function search(form) {
+    const preserveResultsPriceLimit = refreshSearchForms.delete(form);
     const entry = prepareBetaSearch(form, false);
     if (!entry.proceed) return;
     if (entry.identityCheck) {
@@ -840,7 +847,7 @@
       await suggestIdentity(draft);
       return;
     }
-    await runDiscover(draft);
+    await runDiscover(draft, { preserveResultsPriceLimit });
   }
 
   async function findExactCard(form) {
@@ -1459,7 +1466,7 @@
 
   function priceLimitPanel() {
     return `<section class="panel" aria-label="Filter exact listings"><div class="panel-body">
-      <label>Filter these results by all-in price (USD) <input type="text" inputmode="decimal" autocomplete="off" data-price-limit value="${escapeHtml(state.lastSearch?.targetMaxBuy || "")}" placeholder="e.g. 360.00"></label>
+      <label>Filter these results by all-in price (USD) <input type="text" inputmode="decimal" autocomplete="off" data-price-limit value="${escapeHtml(state.resultsPriceLimit)}" placeholder="e.g. 360.00"></label>
       <button class="button button-secondary" type="button" data-price-clear>Clear limit</button>
       <p>Adjust your budget or the saved Max Buy for this exact card without searching again. Evaluate each match for a decision.</p>
       <strong role="status" data-price-count></strong>
@@ -1474,6 +1481,8 @@
     const cards = results.querySelectorAll("[data-price-index]");
     const items = state.data.items;
     const update = () => {
+      if (state.main?.querySelector?.("[data-price-limit]") !== input) return;
+      state.resultsPriceLimit = input.value;
       const limit = priceLimitCents(input.value);
       const invalid = input.value.trim() !== "" && limit === null;
       input.setAttribute("aria-invalid", String(invalid));
@@ -1557,6 +1566,7 @@
     const set = (name, value) => { const control = form.elements?.namedItem?.(name); if (control) control.value = value; };
     set("exactCardQuery", previous.exactCardQuery);
     set("targetMaxBuy", previous.targetMaxBuy);
+    refreshSearchForms.add(form);
     set("limit", previous.limit);
     search(form);
   }
@@ -1618,6 +1628,7 @@
     state.notice = "";
     state.evaluationError = null;
     state.lastSearch = null;
+    state.resultsPriceLimit = "";
     state.draft = { exactCardQuery: "", targetMaxBuy: "", limit: state.draft.limit || "25" };
     state.guided.message = "";
     resetSerialEntry();
