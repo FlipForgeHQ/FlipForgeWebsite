@@ -26,7 +26,9 @@ function retiredSloganVariant(content) {
 
 function validateLockedSlogan(relativePath) {
   const content = fs.readFileSync(path.join(root, relativePath), 'utf8');
-  if (!content.includes(OFFICIAL_SLOGAN) || retiredSloganVariant(content)) {
+  // The gold styling wraps "Know Why." in one approved span; the words themselves must still match exactly.
+  const words = content.replaceAll('<span class="ff-know-why">Know Why.</span>', 'Know Why.');
+  if (!words.includes(OFFICIAL_SLOGAN) || retiredSloganVariant(words)) {
     throw new Error(`${relativePath} must use the locked slogan exactly: ${OFFICIAL_SLOGAN}`);
   }
 }
