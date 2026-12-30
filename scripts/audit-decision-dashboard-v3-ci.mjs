@@ -233,6 +233,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
   const scrolled = await page.evaluate(() => window.scrollY);
   check(`D09 ${label} dossier stays in view while the ledger scrolls`, scrolled > 300 && before && after && after.y >= 0 && after.y <= 40,
     after ? `scrollY ${scrolled}, dossier top ${Math.round(after.y)}px` : "missing");
+  // The pinned record scrolls inside its own pane: its last section can be reached without leaving the ledger.
+  const reach = await page.evaluate(() => {
+    const pane = document.querySelector("[data-ffv3-dossier-slot]");
+    pane.scrollTop = pane.scrollHeight;
+    const last = [...pane.querySelectorAll('[data-ffv3-section="dossier"] > section')].pop();
+    const rect = last ? last.getBoundingClientRect() : null;
+    return { fits: pane.getBoundingClientRect().bottom <= innerHeight + 1, lastVisible: Boolean(rect) && rect.bottom <= innerHeight + 1 && rect.bottom > 0 };
+  });
+  check(`D09b ${label} the whole record is reachable inside the pinned pane`, reach.fits && reach.lastVisible, JSON.stringify(reach));
+  await page.locator("[data-ffv3-select]").nth(4).click();
+  check(`D09c ${label} a newly selected card opens at the top of the pane`,
+    await page.evaluate(() => document.querySelector("[data-ffv3-dossier-slot]").scrollTop) === 0);
   await context.close();
 }
 
@@ -304,8 +316,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 820, height: 1180
   check(`R04 ${label} no fake zero, no structured exclusion count`, !/\$0(?![\d,])/.test(dossierText) && (await page.locator("[data-ffv3-excluded]").count()) === 0);
   // Measure all three in one layout pass after lazy per-record calls settle (avoids a measure-while-loading race).
   await page.waitForLoadState("networkidle").catch(() => {});
+  // The dossier is measured by its visible pane: on desktop a long record scrolls inside the pinned slot.
   const { analytics, dossier, ledger } = await page.evaluate(() => Object.fromEntries(["analytics", "dossier", "ledger"].map(key => {
-    const node = document.querySelector(`[data-ffv3-section="${key}"]`);
+    const node = document.querySelector(key === "dossier" ? "[data-ffv3-dossier-slot]" : `[data-ffv3-section="${key}"]`);
     if (!node) return [key, null];
     const r = node.getBoundingClientRect();
     return [key, { y: r.top, height: r.height }];

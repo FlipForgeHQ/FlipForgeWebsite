@@ -1198,6 +1198,9 @@
     if (focusRequested()) focusedTab = "decision";
     renderDossierOnly();
     loadDetail(id);
+    // On desktop the record scrolls in its own pane; a newly chosen card opens at its top.
+    const pane = main.querySelector("[data-ffv3-dossier-slot]");
+    if (userInitiated && pane) pane.scrollTop = 0;
     if (userInitiated && typeof window.matchMedia === "function" && window.matchMedia(MOBILE_QUERY).matches) {
       const dossier = main.querySelector("[data-ffv3-dossier-slot]");
       if (dossier && typeof dossier.scrollIntoView === "function") dossier.scrollIntoView({ block: "start", behavior: "instant" });

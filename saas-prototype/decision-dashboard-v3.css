@@ -72,7 +72,8 @@
 
 @media (min-width: 1200px) {
   .ffv3-layout { grid-template-columns: minmax(0, 1fr) minmax(304px, 34%); grid-template-areas: "dossier ledger"; }
-  .ffv3-dossier-slot { position: sticky; top: 12px; }
+  /* A long saved record scrolls inside its own pane, so it stays beside the ledger however far the list scrolls. */
+  .ffv3-dossier-slot { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #444b55 transparent; border-radius: 8px; }
 }
 
 .ffv3-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -371,9 +372,9 @@
 @media (max-width: 700px) {
   .ffv3-comparison { display: none; }
   .ffv3-root .ffv3-scores { gap: 5px; margin-top: 3px; margin-left: 6px; }
-  .ffv3-dial { width: 72px; }
+  .ffv3-dial { width: 84px; }
   .ffv3-dial strong { font-size: 19px; }
-  .ffv3-dial span { bottom: -6px; font-size: 12px; }
+  .ffv3-dial span { bottom: -8px; font-size: 14px; white-space: nowrap; } /* 14px customer typography floor */
   .ffv3-dossier .ffv3-dossier-title { clear: both; padding-top: 8px; }
   .ffv3-command-bar .ffv3-command-stats { display: none; }
   .ffv3-command-bar .ffv3-switch { width: 100%; }
