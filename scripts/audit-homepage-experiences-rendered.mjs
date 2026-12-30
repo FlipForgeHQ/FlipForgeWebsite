@@ -182,6 +182,26 @@ await beta.goto(`${base}/beta-application.html`, {waitUntil: 'networkidle'});
 check('beta: without a goal nothing is pre-selected', await beta.inputValue('#collector-type') === '' && await beta.locator('.ff-beta-goal-note').count() === 0
   && await beta.locator('form[action="/api/beta/applications"]').count() === 1);
 await beta.close();
+// Short screens: the toolbar waits for a small scroll and never covers the hero's buttons or beta link.
+for (const [width, height] of [[1366, 650], [1280, 720], [1536, 730], [393, 660], [360, 640], [320, 568]]) {
+  const page = await browser.newPage({viewport: {width, height}});
+  await page.route('**/api/conversion-event', route => route.fulfill({status: 202, body: '{}'}));
+  await page.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+  let covered = 0, shownAt = -1;
+  for (let y = 0; y <= height; y += 20) {
+    const now = await page.evaluate(async top => { scrollTo(0, top); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const dock = document.querySelector('.fli-dock'); if (dock.hidden) return {shown: false, hit: false};
+      const d = dock.getBoundingClientRect();
+      return {shown: true, hit: [...document.querySelectorAll('[data-ff-hero-jump],[data-ff-hero-apply]')].some(e => { const b = e.getBoundingClientRect(); return b.bottom > d.top && b.top < d.bottom && b.right > d.left && b.left < d.right; })}; }, y);
+    if (now.hit) covered++;
+    if (now.shown && shownAt < 0) shownAt = y;
+  }
+  check(`${width}x${height}: the toolbar never covers a hero button or the beta link`, covered === 0);
+  check(`${width}x${height}: the toolbar appears within 65% of one screen of scrolling`, shownAt >= 0 && shownAt <= height * 0.65);
+  await page.close();
+}
+
 await browser.close();
 
 if (failures.length) {
