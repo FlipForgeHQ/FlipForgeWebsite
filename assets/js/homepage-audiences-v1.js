@@ -19,6 +19,9 @@
     });
     if (focus) tabs[index].focus();
     // On narrow screens the selector scrolls sideways: keep the chosen audience in view without moving the page.
+    // Opening on the first audience needs no scrolling, so skip the measuring: it is slow while the page is loading.
+    if (index === 0 && !root.classList.contains('ff10-aud-started')) { root.classList.add('ff10-aud-started'); return; }
+    root.classList.add('ff10-aud-started');
     const strip = tabs[index].parentElement;
     if (strip.scrollWidth > strip.clientWidth) {
       const left = tabs[index].offsetLeft - strip.offsetLeft;

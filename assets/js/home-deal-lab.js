@@ -186,7 +186,8 @@ function sandbox(card,days){
 function toolsForCards(){
   const $=(s,root=document)=>root.querySelector(s);
   const all=(s,root=document)=>Array.from(root.querySelectorAll(s));
-  const usd=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(c/100);
+  // Cents to $1,234.56. Written out because the browser's currency formatter is slow to start on phones.
+  const usd=c=>{const [d,p]=(Math.abs(c)/100).toFixed(2).split('.');return (c<0?'-':'')+'$'+d.replace(/\B(?=(\d{3})+$)/g,',')+'.'+p;};
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const lab=document.createElement('section');
   lab.id='deal-lab';
@@ -396,6 +397,8 @@ function navigation({$,all,goal}){
   window.addEventListener('pagehide',()=>{if(dialog.open)dialog.close();email.value='';card.value='';});
 }
 const ui=toolsForCards();
-interactions(ui);
-navigation(ui);
+// Build the page extras and the toolbar as separate short steps, so a slow phone can respond in between. A visit that
+// arrives on a section link needs the final page height straight away, so it gets everything at once.
+if(location.hash){interactions(ui);navigation(ui);}
+else setTimeout(()=>{interactions(ui);setTimeout(()=>navigation(ui));});
 })();
