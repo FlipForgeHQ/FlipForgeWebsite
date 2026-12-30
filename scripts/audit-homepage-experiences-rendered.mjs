@@ -15,6 +15,29 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
   const events = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/api/conversion-event', route => { events.push(JSON.parse(route.request().postData() || '{}')); route.fulfill({status: 202, body: '{}'}); });
+  // Page shortcuts toolbar: there on first load without scrolling, out of the way of the menu and the last section.
+  const bar = await context.newPage();
+  await bar.route('**/api/conversion-event', route => route.fulfill({status: 202, body: '{}'}));
+  await bar.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
+  const dock = bar.locator('.fli-dock');
+  check(`${name}: the shortcuts toolbar is visible on load without scrolling`, await bar.evaluate(() => scrollY) === 0 && await dock.isVisible());
+  check(`${name}: the toolbar is fully on screen and clear of the hero buttons on load`, await bar.evaluate(() => {
+    const d = document.querySelector('.fli-dock').getBoundingClientRect();
+    const clear = [...document.querySelectorAll('[data-ff-hero-jump]')].every(e => { const b = e.getBoundingClientRect(); return b.bottom <= d.top || b.top >= d.bottom || b.right <= d.left || b.left >= d.right; });
+    return clear && d.left >= 0 && d.right <= innerWidth && d.bottom <= innerHeight; }));
+  check(`${name}: the toolbar links are unchanged`, (await dock.locator('a').evaluateAll(l => l.map(a => a.textContent + '>' + a.getAttribute('href')))).join('|')
+    === 'Challenge>#demo|Calculator>#deal-lab|Request beta>beta-application.html');
+  await bar.locator('.site-header .menu-toggle').click();
+  await bar.waitForTimeout(300);
+  check(`${name}: opening the site menu hides the toolbar without a scroll`, await dock.isHidden());
+  await bar.keyboard.press('Escape');
+  await bar.waitForTimeout(300);
+  check(`${name}: closing the site menu brings the toolbar back`, await dock.isVisible());
+  await bar.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.ff10-final').scrollIntoView(); });
+  await bar.waitForTimeout(300);
+  check(`${name}: the toolbar stays hidden over the final section`, await dock.isHidden());
+  await bar.close();
+
   await page.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
 
   // Hero: the category, the benefit and the two shortcuts sit in the first screen and reach their sections.
