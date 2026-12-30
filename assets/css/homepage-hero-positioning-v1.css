@@ -57,3 +57,9 @@
 }
 .ff10-hero-note{max-width:34em;text-wrap:pretty}
 .ff10-app-links{display:flex;flex-wrap:wrap;gap:10px 22px}
+
+/* "Know the most / you should pay." (founder, Dec 30, 2026) is longer than the earlier headline, so it is set smaller:
+ * the second line still fits beside the decision panel on desktop and the full width of a phone. */
+.ff10 .ff10-hero-title{font-size:min(5.7vw,84px);line-height:.92}
+@media(max-width:1100px){.ff10 .ff10-hero-title{font-size:min(9vw,90px)}}
+@media(max-width:760px){.ff10 .ff10-hero-title{font-size:min(72px,calc((100vw - 40px) / 8.6))}}
