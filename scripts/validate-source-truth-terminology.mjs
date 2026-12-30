@@ -144,7 +144,7 @@ check("public data-use page defines the three concepts",
 const providerDisclosure = [
   /These may include third-party data providers, marketplace information, independent auction records, and user-entered evidence\./,
   /A reported completed sale is not automatically proof that payment settled\./,
-  /Provider-backed completed-sale evidence is currently suspended in the Private Beta\./,
+  /Provider-backed completed-sale evidence is available in the Private Beta with limits, and not for every card\./,
   /communicate that limitation rather than manufacture confidence/
 ];
 for (const rel of ["faq.html", "data-use.html"]) {
