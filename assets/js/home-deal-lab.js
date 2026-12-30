@@ -206,10 +206,10 @@ function toolsForCards(){
     <p>Select one of six guided card examples to see how evidence, pricing and economics shape a FlipForge decision.</p>
     <p class="fli-note">Real card names, invented prices and sale dates. This demo does not search the card market, and it is separate from the published research and the live engine.</p>
     <div class="fli-grid"><div><label>Choose one of six cards<select id="fli-card"></select></label>
-    <label>Sales window<select id="fli-days"><option value="90">90 days</option><option value="45">45 days</option></select></label></div>
+    <p>See the decision for the last 30, 45, 60 and 90 days of sample sales, side by side.</p></div>
     <div class="fli-ink" id="fli-case" aria-live="polite"></div></div>
     <p class="fli-note"><strong>Checking a real card?</strong> That happens in the Private Beta, which searches actual cards using FlipForge’s connected data sources. Evidence and coverage vary by card, and some cards will not have enough to support a value. <a class="fli-link" href="beta-application.html">Request beta access</a></p>
-    <details><summary>How these demo decisions work</summary><p>Fewer than three sample sales means VERIFY. Otherwise we use the median, 12% fees, $15 shipping and $65 target profit. At or below Max Buy is BUY. Above it through break-even is WATCH. A loss is PASS. These simplified rules apply only to this practice search.</p></details></div>`;
+    <details><summary>How these demo decisions work</summary><p>Each row uses only the sample sales inside that many days. Fewer than three means VERIFY, and no Max Buy is shown. Otherwise we use the median, 12% fees, $15 shipping and $65 target profit. At or below Max Buy is BUY. Above it through break-even is WATCH. A loss is PASS. These simplified rules apply only to this practice search.</p></details></div>`;
   $('[data-ffdemo]').after(lab);
   const fields=all('.fli-inputs input',lab);
   const presets={flipper:[13.25,85],investor:[12,75],collector:[0,25],dealer:[10,80],grading:[13.25,100]};
@@ -241,17 +241,19 @@ function toolsForCards(){
   });
   all('[data-aud-panel]').forEach(panel=>$('.ff10-aud-actions',panel)?.insertAdjacentHTML('beforeend','<a class="fli-link" href="#deal-lab">Try this strategy in the calculator</a>'));
   draw();
-  const select=$('#fli-card'),windowSize=$('#fli-days');
+  const select=$('#fli-card');
   function sample(){
-    const card=cards[select.value],out=$('#fli-case');
-    const days=Number(windowSize.value),s=sandbox(card,days);
-    out.innerHTML=`<span>Illustrative verdict</span><strong data-call="${s.verdict}">${s.verdict}</strong>
-      <p>Ask ${usd(card[1]*100)} · ${s.n} sample sales in ${days} days</p>
-      <p>${s.n<3?'At least three sales are required. No buying limit is shown.':`Median ${usd(s.median)} · Max Buy ${usd(s.limit)} · Modeled profit ${usd(s.profit)}`}</p>
-      <small>${card[2].filter(([age])=>age<=days).map(([age,v])=>`${age}d ago · $${v}`).join(' / ')}</small>`;
+    const card=cards[select.value],rows=[30,45,60,90].map(days=>({days,...sandbox(card,days)}));
+    const calls=new Set(rows.filter(s=>s.n>2).map(s=>s.verdict));
+    $('#fli-case').innerHTML=`<p>Asking price <b>${usd(card[1]*100)}</b></p>
+      <table class="fli-windows"><caption>Illustrative verdict by sales window</caption>
+      <thead><tr><th scope="col">Last</th><th scope="col">Sales</th><th scope="col">Max Buy</th><th scope="col">Verdict</th></tr></thead>
+      <tbody>${rows.map(s=>`<tr><th scope="row">${s.days} days</th><td>${s.n}</td><td>${s.n<3?'Too few sales':usd(s.limit)}</td><td><strong data-call="${s.verdict}">${s.verdict}</strong></td></tr>`).join('')}</tbody></table>
+      <p>${calls.size>1?'Same card, same price. The answer changes with how far back you look.':'With enough sales, the answer holds. With too few, it stays VERIFY.'}</p>
+      <small>Sample sales: ${card[2].map(([age,v])=>`${age}d ago · $${v}`).join(' / ')}</small>`;
   }
   cards.forEach(([name],i)=>select.add(new Option(name,String(i))));
-  select.onchange=windowSize.onchange=sample;sample();
+  select.onchange=sample;sample();
   return {$,all,usd,reduce,lab,goal:()=>goal};
 }
 
