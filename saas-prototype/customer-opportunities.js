@@ -347,7 +347,7 @@
     const maxBuy = maxBuyCents > 0 ? (trust()?.centsText ? trust().centsText(maxBuyCents) : moneyFromCents(maxBuyCents))
       : isLegacy ? "Not currently supported" : "Not calculated for this decision";
     const facts = [
-      [isLegacy ? "Saved recommendation (historical)" : "Saved recommendation", String(item.recommendation || "Unavailable")],
+      ["Saved recommendation", item.recommendation ? (isLegacy ? `Saved ${item.recommendation} (historical)` : String(item.recommendation)) : "Unavailable"],
       ["Decided", governed.evaluatedAt ? readableDate(governed.evaluatedAt) : "Unavailable"],
       ["Max Buy at decision", maxBuy],
       [isLegacy ? "Risk (historical)" : "Risk", scoreText(riskScore(item))],
