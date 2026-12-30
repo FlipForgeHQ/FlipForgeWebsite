@@ -2,16 +2,16 @@
  * inside the existing v10 hero. The hero layout, art, panel, palette and "Before you buy. Know Why." are unchanged:
  * this file only adds two rows to the existing grid and styles the new lines with the v10 tokens. */
 
-/* Desktop grid: category, title, benefit, brand line, lede (two parts), actions, note, then the decision key (fills the rest). */
+/* Desktop grid: category, title, benefit, brand line, lede, actions, note, second sentence, then the decision key (fills the rest). */
 .ff10-hero-grid{grid-template-rows:auto auto auto auto auto auto auto auto 1fr}
 .ff10-hero-category{grid-column:1;grid-row:1}
 .ff10-hero-title{grid-row:2}
 .ff10-hero-benefit{grid-column:1;grid-row:3}
 .ff10-hero-brand{grid-row:4}
 .ff10-hero .ff10-lede{grid-row:5}
-.ff10-hero .ff10-lede-more{grid-row:6}
-.ff10-hero .ff10-actions{grid-row:7}
-.ff10-hero-note{grid-row:8}
+.ff10-hero .ff10-actions{grid-row:6}
+.ff10-hero-note{grid-row:7}
+.ff10-hero .ff10-lede-more{grid-row:8}
 .ff10-verdict-key{grid-row:9;margin-top:32px}
 
 /* The category: the name of what FlipForge is, set as the hero's opening line. */
@@ -49,11 +49,11 @@
 
 /* Plain first sentence, and the sample report beside "How proof works" (Dec 30, 2026) */
 .ff10-lede-plain{color:var(--w);font-weight:650}
-.ff10 .ff10-lede-more{margin-top:.45em!important}
-/* Phones: the second sentence follows the beta note, so the buttons stay clear of the shortcuts toolbar on load. */
+/* The second sentence follows the beta note, so the buttons stay clear of the shortcuts toolbar on load. */
+.ff10 .ff10-lede-more{margin-top:22px!important}
 @media(max-width:760px){
   .ff10-hero-copy{display:flex;flex-direction:column}
-  .ff10 .ff10-lede-more{order:1;margin-top:22px!important}
+  .ff10 .ff10-lede-more{order:1}
 }
 .ff10-hero-note{max-width:34em;text-wrap:pretty}
 .ff10-app-links{display:flex;flex-wrap:wrap;gap:10px 22px}

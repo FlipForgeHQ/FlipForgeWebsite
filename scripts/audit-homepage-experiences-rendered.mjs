@@ -21,19 +21,28 @@ for (const [name, viewport] of [['phone-390', {width: 390, height: 844}], ['tabl
   await bar.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
   const dock = bar.locator('.fli-dock');
   check(`${name}: the shortcuts toolbar is visible on load without scrolling`, await bar.evaluate(() => scrollY) === 0 && await dock.isVisible());
+  if (name.startsWith('desktop')) {
+    // Common laptop size: longer hero text must not push the buttons into the toolbar's strip.
+    const laptop = await context.newPage();
+    await laptop.setViewportSize({width: 1440, height: 900});
+    await laptop.route('**/api/conversion-event', route => route.fulfill({status: 202, body: '{}'}));
+    await laptop.goto(`${base}/index.html`, {waitUntil: 'networkidle'});
+    check(`${name}: the toolbar also shows on load at 1440x900`, await laptop.locator('.fli-dock').isVisible());
+    await laptop.close();
+  }
   check(`${name}: the toolbar is fully on screen and clear of the hero buttons on load`, await bar.evaluate(() => {
     const d = document.querySelector('.fli-dock').getBoundingClientRect();
     const clear = [...document.querySelectorAll('[data-ff-hero-jump]')].every(e => { const b = e.getBoundingClientRect(); return b.bottom <= d.top || b.top >= d.bottom || b.right <= d.left || b.left >= d.right; });
     return clear && d.left >= 0 && d.right <= innerWidth && d.bottom <= innerHeight; }));
-  check(`${name}: the toolbar links are unchanged`, (await dock.locator('a').evaluateAll(l => l.map(a => a.textContent + '>' + a.getAttribute('href')))).join('|')
-    === 'Challenge>#demo|Calculator>#deal-lab|Request beta>beta-application.html');
+  check(`${name}: the toolbar has its four links`, (await dock.locator('a').evaluateAll(l => l.map(a => a.textContent + '>' + a.getAttribute('href')))).join('|')
+    === 'Challenge>#demo|Calculator>#deal-lab|Decision Intelligence>#decision-demo|Request beta>beta-application.html');
   await bar.locator('.site-header .menu-toggle').click();
   await bar.waitForTimeout(300);
   check(`${name}: opening the site menu hides the toolbar without a scroll`, await dock.isHidden());
   await bar.keyboard.press('Escape');
   await bar.waitForTimeout(300);
   check(`${name}: closing the site menu brings the toolbar back`, await dock.isVisible());
-  for (const [id, link] of [['demo', 'Challenge'], ['deal-lab', 'Calculator']]) {
+  for (const [id, link] of [['demo', 'Challenge'], ['deal-lab', 'Calculator'], ['decision-demo', 'Decision Intelligence']]) {
     await bar.evaluate(id => { document.documentElement.style.scrollBehavior = 'auto'; document.documentElement.classList.add('ff-sections-ready'); document.getElementById(id).scrollIntoView(); }, id);
     await bar.waitForTimeout(300);
     const seen = await dock.evaluate(d => ({words: [...d.children].filter(e => e.offsetWidth && e.tagName !== 'PROGRESS').map(e => e.textContent), current: d.querySelector('a[aria-current]')?.textContent}));
