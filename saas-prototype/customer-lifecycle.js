@@ -269,6 +269,8 @@
 
   function badge(label, tone = "neutral", record = null) {
     const decision = String(label || "").trim().toUpperCase();
+    const legacyBadge = decision === "BUY" && record ? window.FlipForgeTrustDisplay?.legacyBuyBadge?.(record) : "";
+    if (legacyBadge) return legacyBadge;
     const reason = decision === "PASS" && record && window.FlipForgeTrustDisplay?.passReasonText ? window.FlipForgeTrustDisplay.passReasonText(record) : null;
     const meaning = Object.prototype.hasOwnProperty.call(DECISION_COPY, decision) && String(label).trim() === decision ? (reason || DECISION_COPY[decision]) : "";
     const decisionAttributes = meaning ? ` data-ff-decision="${decision}" title="${escapeHtml(meaning)}" aria-label="${escapeHtml(`${decision}. ${meaning}`)}"` : "";

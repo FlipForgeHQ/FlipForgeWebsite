@@ -143,6 +143,44 @@ function requestsAllowed(requests) {
   });
 }
 
+/* Switching views is local and keeps the active decision and its receipt. */
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  const { context, page, requests } = await open(viewport);
+  await readyV3(page);
+  const decision = page.getByRole("button", { name: "Decision View", exact: true });
+  const market = page.getByRole("button", { name: "Market View", exact: true });
+  const selected = page.locator("[data-ffv3-selected]");
+  const count = requests.length;
+  check("Decision View is the default", await decision.getAttribute("aria-pressed") === "true");
+  check("Confidence and risk reproduce the saved scores",
+    (await selected.locator(".ffv3-dial strong").allTextContents()).join(",") === "82,35");
+  check("Distribution accounts for every saved decision",
+    await page.locator(".ffv3-ring strong").innerText() === "3"
+    && await page.locator('[data-segment="watch"] dd').innerText() === "1");
+  await market.press("Space");
+  check("Market View opens by keyboard without fetching data",
+    await market.getAttribute("aria-pressed") === "true" && requests.length === count
+    && await selected.getAttribute("data-ffv3-selected") === FIXTURE_IDS.capped
+    && (await selected.innerText()).includes("$812.50"));
+  check("Market View fits the viewport", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.screenshot({ path: path.join(screenshotDir, `market-${viewport.width}.png`), fullPage: true });
+  const search = page.getByRole("searchbox", { name: "Search saved cards" });
+  await search.fill("caleb");
+  check("Search filters the ledger without changing the selected card",
+    await page.locator("[data-ffv3-select]:visible").count() === 1
+    && await selected.getAttribute("data-ffv3-selected") === FIXTURE_IDS.capped);
+  await search.fill("");
+  await page.locator(`[data-ffv3-select="${FIXTURE_IDS.verify}"]`).click();
+  check("Market View follows selection and respects missing values",
+    (await selected.innerText()).includes("Not established") && !(await selected.innerText()).includes("$812.50")
+    && await selected.locator(".ffv3-receipt").getAttribute("href") === `#/opportunities/${FIXTURE_IDS.verify}`);
+  await decision.press("Enter");
+  check("Decision View returns to the same card",
+    await selected.getAttribute("data-ffv3-selected") === FIXTURE_IDS.verify && await selected.locator(".ffv3-economics").isVisible());
+  await context.close();
+}
+
 /* Desktop above-the-fold + content contract */
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800 }]) {
   const label = `${viewport.width}x${viewport.height}`;
@@ -154,7 +192,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
     economics ? `economics bottom ${Math.round(economics.y + economics.height)}px` : "missing");
   const ledger = await box(page, '[data-ffv3-section="ledger"]');
   const dossier = await box(page, '[data-ffv3-section="dossier"]');
-  check(`D02 ${label} Command Center left (~34%), dossier right`, ledger && dossier && ledger.x < dossier.x && Math.abs(ledger.width / (ledger.width + dossier.width) - 0.34) < 0.06,
+  check(`D02 ${label} Featured decision left, distribution and ledger right (~34%)`, ledger && dossier && dossier.x < ledger.x && Math.abs(ledger.width / (ledger.width + dossier.width) - 0.34) < 0.06,
     ledger && dossier ? `ledger share ${(ledger.width / (ledger.width + dossier.width)).toFixed(2)}` : "");
   check(`D03 ${label} default selection is items[0].id`, (await page.getAttribute('[data-ffv3-section="dossier"]', "data-ffv3-selected")) === FIXTURE_IDS.capped);
   check(`D04 ${label} capped decision shows WATCH + guardrail tag`, (await textOf(page, '[data-ffv3-section="verdict"] .ffv3-verdict-word')).trim() === "WATCH"
@@ -195,6 +233,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
   const scrolled = await page.evaluate(() => window.scrollY);
   check(`D09 ${label} dossier stays in view while the ledger scrolls`, scrolled > 300 && before && after && after.y >= 0 && after.y <= 40,
     after ? `scrollY ${scrolled}, dossier top ${Math.round(after.y)}px` : "missing");
+  // The pinned record scrolls inside its own pane: its last section can be reached without leaving the ledger.
+  const reach = await page.evaluate(() => {
+    const pane = document.querySelector("[data-ffv3-dossier-slot]");
+    pane.scrollTop = pane.scrollHeight;
+    const last = [...pane.querySelectorAll('[data-ffv3-section="dossier"] > section')].pop();
+    const rect = last ? last.getBoundingClientRect() : null;
+    return { fits: pane.getBoundingClientRect().bottom <= innerHeight + 1, lastVisible: Boolean(rect) && rect.bottom <= innerHeight + 1 && rect.bottom > 0 };
+  });
+  check(`D09b ${label} the whole record is reachable inside the pinned pane`, reach.fits && reach.lastVisible, JSON.stringify(reach));
+  await page.locator("[data-ffv3-select]").nth(4).click();
+  check(`D09c ${label} a newly selected card opens at the top of the pane`,
+    await page.evaluate(() => document.querySelector("[data-ffv3-dossier-slot]").scrollTop) === 0);
   await context.close();
 }
 
@@ -266,8 +316,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 820, height: 1180
   check(`R04 ${label} no fake zero, no structured exclusion count`, !/\$0(?![\d,])/.test(dossierText) && (await page.locator("[data-ffv3-excluded]").count()) === 0);
   // Measure all three in one layout pass after lazy per-record calls settle (avoids a measure-while-loading race).
   await page.waitForLoadState("networkidle").catch(() => {});
+  // The dossier is measured by its visible pane: on desktop a long record scrolls inside the pinned slot.
   const { analytics, dossier, ledger } = await page.evaluate(() => Object.fromEntries(["analytics", "dossier", "ledger"].map(key => {
-    const node = document.querySelector(`[data-ffv3-section="${key}"]`);
+    const node = document.querySelector(key === "dossier" ? "[data-ffv3-dossier-slot]" : `[data-ffv3-section="${key}"]`);
     if (!node) return [key, null];
     const r = node.getBoundingClientRect();
     return [key, { y: r.top, height: r.height }];

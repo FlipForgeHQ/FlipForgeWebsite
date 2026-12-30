@@ -551,6 +551,9 @@
     const signIn = customerSurface() && error.status === 401
       ? `<div class="customer-intelligence-actions"><a class="button button-primary" href="${PRODUCTION_HOST.test(String(window.location.hostname || "")) ? "/production-auth.html?return=%2Fapp%2F%23%2Fevaluate" : "/staging-auth.html?returnTo=%2Fsaas-prototype%2F%23%2Fevaluate"}">Sign in securely</a></div>`
       : "";
+    if (error.code === "CARD_NUMBER_CONFIRMATION_REQUIRED") {
+      return `<section class="panel staging-error" role="alert" data-card-number-confirmation><div class="panel-body"><strong>Which one is the card number?</strong><p>${escapeHtml(error.message)}</p></div></section>`;
+    }
     return `<section class="panel staging-error" role="alert"><div class="panel-body"><strong>${escapeHtml(error.code || "EVALUATION_UNAVAILABLE")}</strong><p>${escapeHtml(error.message)}</p><small>${escapeHtml(guidance)}</small>${signIn}</div></section>`;
   }
 

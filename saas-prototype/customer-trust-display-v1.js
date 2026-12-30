@@ -15,6 +15,10 @@
   const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
   const LEGACY_BADGE = "Legacy result — saved before current evidence rules";
   const LEGACY_HISTORICAL = "Shown as the recommendation saved at the time. It is not presented as currently supported.";
+  // #1125: an old BUY whose support is no longer current is never headlined as BUY. Display only: the saved record,
+  // its history and its Decision Receipt keep the original recommendation.
+  const LEGACY_BUY_LABEL = "Legacy, not current";
+  const LEGACY_BUY_MEANING = "FlipForge saved this result before its current evidence rules, so it is not a current recommendation. The original record is unchanged.";
   const PROVIDER_NAME = /card[\s_-]?sight/ig;
   const records = new Map();
 
@@ -109,6 +113,22 @@
     const value = [record.recommendation, record.decision, record.governedDecision?.recommendation, record.decisionTime?.recommendation]
       .find(candidate => typeof candidate === "string" && candidate.trim());
     return value ? value.trim().toUpperCase() : "";
+  }
+
+  function legacyBuy(record) {
+    return isLegacy(record) && savedVerdict(record).replace(/^SAVED\s+/, "") === "BUY";
+  }
+
+  // The word a surface shows for this record: "Legacy, not current" for a legacy BUY, otherwise the saved verdict.
+  function verdictLabel(record, fallback = "UNKNOWN") {
+    return legacyBuy(record) ? LEGACY_BUY_LABEL : savedVerdict(record) || fallback;
+  }
+
+  // The badge for a legacy BUY, or "" when the surface should show its own verdict badge.
+  function legacyBuyBadge(record, className = "staging-status staging-status-neutral") {
+    return legacyBuy(record)
+      ? `<span class="${escapeHtml(className)}" data-ff-legacy-buy title="${escapeHtml(LEGACY_BUY_MEANING)}">${escapeHtml(LEGACY_BUY_LABEL)}</span>`
+      : "";
   }
 
   // A VERIFY decision sets no buying limit, so a Max Buy recorded with an old VERIFY is not shown, not even as
@@ -568,6 +588,11 @@
     passReasonText,
     LEGACY_BADGE,
     LEGACY_HISTORICAL,
+    LEGACY_BUY_LABEL,
+    LEGACY_BUY_MEANING,
+    legacyBuy,
+    legacyBuyBadge,
+    verdictLabel,
     LEGACY_SUPPORT_STATUS,
     PROVIDER_UNAVAILABLE,
     legacySavedValues,
