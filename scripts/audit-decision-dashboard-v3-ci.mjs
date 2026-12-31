@@ -23,7 +23,8 @@ const failures = [];
 const check = (name, condition, detail = "") => (condition ? passes : failures).push(detail ? `${name} [${detail}]` : name);
 const ALLOWED = [/^\/api\/v1\/health$/, /^\/api\/v1\/dashboard$/, /^\/api\/v1\/opportunities$/, /^\/api\/v1\/opportunities\/[A-Za-z0-9._:%-]+$/];
 const V3_URL = `${baseUrl}/?dashboard=v3#/dashboard`;
-const V2_URL = `${baseUrl}/#/dashboard`;
+const DEFAULT_URL = `${baseUrl}/#/dashboard`;
+const V2_URL = `${baseUrl}/?dashboard=v2#/dashboard`;
 
 const browser = await chromium.launch({ headless: true, executablePath });
 
@@ -427,15 +428,21 @@ async function readyV2WithExpandedDetails(page) {
 
 /* Activation flag */
 {
-  const { context, page } = await open({ width: 1200, height: 800 }, {}, { url: V2_URL });
-  await readyV2WithExpandedDetails(page);
-  check("F01 without the flag V2 stays the default renderer", (await page.locator("[data-decision-dashboard-v3]").count()) === 0);
+  const { context, page } = await open({ width: 1200, height: 800 }, {}, { url: DEFAULT_URL });
+  await readyV3(page);
+  check("F01 V3 is the default renderer and V2 does not render beside it", (await page.locator("[data-commercial-dashboard-v2]").count()) === 0);
   await context.close();
 }
 {
-  const { context, page } = await open({ width: 1200, height: 800 }, {}, { url: V2_URL, init: () => { try { localStorage.setItem("flipforge.dashboard.renderer", "v3"); } catch (_) {} } });
-  await readyV3(page);
-  check("F02 localStorage renderer=v3 activates V3", (await page.locator("[data-decision-dashboard-v3]").count()) === 1);
+  const { context, page } = await open({ width: 1200, height: 800 }, {}, { url: V2_URL });
+  await readyV2WithExpandedDetails(page);
+  check("F01b ?dashboard=v2 still opens the V2 fallback", (await page.locator("[data-decision-dashboard-v3]").count()) === 0);
+  await context.close();
+}
+{
+  const { context, page } = await open({ width: 1200, height: 800 }, {}, { url: DEFAULT_URL, init: () => { try { localStorage.setItem("flipforge.dashboard.renderer", "v2"); } catch (_) {} } });
+  await readyV2WithExpandedDetails(page);
+  check("F02 localStorage renderer=v2 keeps V2", (await page.locator("[data-decision-dashboard-v3]").count()) === 0);
   await context.close();
 }
 {
@@ -555,7 +562,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   {
     const { context, page } = await open(viewport, {}, { url: V2_URL });
     await readyV2WithExpandedDetails(page);
-    check(`G04 ${label} V2 default: Guide me launcher unchanged (present)`, await launcherVisible(page));
+    check(`G04 ${label} V2 fallback: Guide me launcher unchanged (present)`, await launcherVisible(page));
     await context.close();
   }
   {

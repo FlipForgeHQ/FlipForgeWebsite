@@ -311,7 +311,7 @@ async function run(sourceRoot, label) {
   //    Tracking, Alerts, Portfolio, Forge Heat from the side navigation.
   saved.value = false;
   {
-    const { context, page } = await open(`${app}#/dashboard`);
+    const { context, page } = await open(`${app}?dashboard=v2#/dashboard`); // the V2 fallback Home
     ui.firstUseHome = await seen(page, '#main-content [data-commercial-dashboard-v2][data-flipforge-phase3-enhanced="dashboard:first-use"] [data-ffguided-home] .ffguided-home-cta');
     await settle();
     await page.click('#main-content .ffguided-home-cta').catch(() => {});
@@ -346,7 +346,7 @@ async function run(sourceRoot, label) {
   // 3. Returning use, a new browser tab with one saved decision: Home -> "Saved Decisions" (Start here panel) -> back ->
   //    "Show full dashboard" -> Outcome Intelligence, Forge Heat and Portfolio shortcuts (Home is re-opened each time).
   {
-    const { context, page } = await open(`${app}#/dashboard`);
+    const { context, page } = await open(`${app}?dashboard=v2#/dashboard`); // the V2 fallback Home
     const homeReady = () => seen(page, '#main-content [data-commercial-dashboard-v2][data-flipforge-phase3-enhanced="dashboard:returning"] [data-ffguided-home]', 15000);
     const backHome = async () => { await page.click('a[data-route="dashboard"]').catch(() => {}); await settle(); return homeReady(); };
     ui.returningHome = await homeReady();
@@ -365,11 +365,11 @@ async function run(sourceRoot, label) {
     }
     await context.close();
   }
-  // 3b. Dashboard V3 (flag-only in production: ?dashboard=v3), new tab: V3 claims Home, so no Home event is sent;
+  // 3b. Dashboard V3 (the default Home), new tab: V3 claims Home, so no Home event is sent;
   //     the side navigation to Portfolio is still counted.
   {
     const v3Start = sent.length;
-    const { context, page } = await open(`${app}?dashboard=v3#/dashboard`);
+    const { context, page } = await open(`${app}#/dashboard`);
     ui.dashboardV3 = await seen(page, '#main-content [data-decision-dashboard-v3][data-ffv3-state="ready"], #main-content [data-decision-dashboard-v3]:not([data-ffv3-state="loading"])', 15000);
     await settle();
     ui.dashboardV3Kept = await page.evaluate(() => Boolean(document.querySelector('#main-content [data-decision-dashboard-v3]')) && !document.querySelector('#main-content [data-commercial-dashboard-v2]'));
