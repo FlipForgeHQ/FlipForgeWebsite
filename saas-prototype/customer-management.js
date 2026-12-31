@@ -248,7 +248,7 @@
   function evidenceTimeline(data) {
     const items = safeArray(data?.timeline);
     if (!items.length) return `<div class="staging-empty">No evidence-ledger timeline events were returned.</div>`;
-    return `<div class="customer-management-timeline">${items.map(item => `<article><span class="customer-management-timeline-mark" aria-hidden="true"></span><div><span>${escapeHtml(item.recordedAt || "Time unavailable")}</span><strong>${escapeHtml(item.eventType || "Evidence event")}</strong><p>${escapeHtml(item.reason || `${item.previousState || "Unknown"} → ${item.currentState || "Unknown"}`)}</p></div></article>`).join("")}</div>`;
+    return `<div class="customer-management-timeline">${items.map(item => `<article><span class="customer-management-timeline-mark" aria-hidden="true"></span><div><span>${escapeHtml(item.recordedAt || "Time unavailable")}</span><strong>${escapeHtml(window.FlipForgeTrustDisplay?.codeText ? window.FlipForgeTrustDisplay.codeText(item.eventType, "Evidence event") : item.eventType || "Evidence event")}</strong><p>${escapeHtml(item.reason || `${item.previousState || "Unknown"} → ${item.currentState || "Unknown"}`)}</p></div></article>`).join("")}</div>`;
   }
 
   function manualCandidates(data) {

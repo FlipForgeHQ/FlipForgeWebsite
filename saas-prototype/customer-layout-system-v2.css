@@ -78,3 +78,7 @@
   #main-content th,#main-content td{padding:8px!important}
   .ff-di-grid>*{grid-column:1/-1!important}
 }
+/* The header actions sit on the right on every screen, not only Home. */
+@media (min-width: 821px) { .app-shell .topbar .topbar-actions { margin-left: auto; } }
+/* Side-by-side panels start level: the stacked-panel gap (.panel + .panel) does not apply inside a grid that has its own. */
+#main-content :is(.customer-portfolio-grid, .customer-entitlement-summary, .customer-entitlement-plans) > .panel { margin-top: 0; }

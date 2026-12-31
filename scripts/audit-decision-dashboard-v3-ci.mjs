@@ -75,7 +75,9 @@ async function open(viewport, scenario = {}, { url = V3_URL, init } = {}) {
       if (scenario.detailFails) return json(500, { error: { code: "QA_DETAIL_FAILED", message: "QA", correlationId } });
       const id = decodeURIComponent(url.pathname.slice("/api/v1/opportunities/".length));
       const source = items.find(entry => entry.id === id);
-      return source ? json(200, envelope(correlationId, detailData(source))) : json(404, { error: { code: "NOT_FOUND", correlationId } });
+      const data = source ? detailData(source) : null;
+      if (data) Object.assign(data.opportunity, scenario.detailExtra || {});
+      return source ? json(200, envelope(correlationId, data)) : json(404, { error: { code: "NOT_FOUND", correlationId } });
     }
     return json(404, { error: { code: "QA_NOT_MOCKED", message: url.pathname, correlationId } });
   });
@@ -469,8 +471,17 @@ function listItems() {
 }
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800 }, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
   const label = `${viewport.width}x${viewport.height}`;
-  const { context, page, requests } = await open(viewport, { items: listItems() });
+  const { context, page, requests } = await open(viewport, { items: listItems(), detailExtra: { sourceUrl: "https://www.ebay.com/itm/123456789012?hash=item1" } });
   await readyV3(page);
+  check(`I04 ${label} the dashboard names the listing's item number`, await page.waitForFunction(() => document.querySelector("[data-ffv3-listing] .ff-listing-number")?.textContent === "123456789012", null, { timeout: 5000 }).then(() => true, () => false));
+  const overlaps = await page.evaluate(() => {
+    const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const lines = node => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()].filter(r => r.width > 1); };
+    const labels = [...document.querySelectorAll(".ffv3-dial span")].filter(n => n.getClientRects().length).flatMap(lines);
+    const texts = [...document.querySelectorAll('[data-ffv3-section="verdict"] :is(.ffv3-note, .ffv3-dossier-title, .ffv3-tag, .ffv3-verdict-word)')].flatMap(n => lines(n).map(r => [n.className, r]));
+    return texts.filter(([, r]) => labels.some(l => hit(l, r))).map(([name, r]) => `${name} ${Math.round(r.left)}-${Math.round(r.right)}x${Math.round(r.top)}-${Math.round(r.bottom)} labels ${labels.map(l => `${Math.round(l.left)}-${Math.round(l.right)}x${Math.round(l.top)}-${Math.round(l.bottom)}`)}`);
+  });
+  check(`I05 ${label} the Confidence and Risk labels never run through the text beside them`, overlaps.length === 0, overlaps.join(", "));
   check(`N01 ${label} odd product capitals are corrected for display`, (await textOf(page, ".ffv3-dossier-title")) === "2018 Topps Chrome Shohei Ohtani #150 PSA 10");
   const guide = page.locator("[data-ffv3-guide]");
   check(`G06 ${label} Guide me is reachable in the V3 header`, await guide.count() === 1 && await guide.isVisible());
@@ -508,8 +519,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1200, height: 800
   check(`L07 ${label} only allowlisted GET requests`, requestsAllowed(requests), requests.join(", "));
   await page.locator(".ff-saved-list").screenshot({ path: path.join(screenshotDir, `saved-decisions-${viewport.width}.png`) });
   const toggle = page.locator("[data-ff-saved-toggle]").first();
+  const readsBefore = requests.length;
+  check(`I01 ${label} the header actions sit on the right of the list screen, as on Home`, viewport.width < 1200 || await page.evaluate(() => {
+    const bar = document.querySelector(".topbar").getBoundingClientRect(), actions = document.querySelector(".topbar-actions").getBoundingClientRect();
+    return bar.right - actions.right < 60;
+  }));
   await toggle.focus();
   await page.keyboard.press("Enter");
+  const listed = await page.waitForFunction(() => document.querySelector(".ff-saved-detail [data-ff-listing-slot]")?.dataset.state === "ready", null, { timeout: 5000 }).then(() => true, () => false);
+  const listing = await page.evaluate(() => { const link = document.querySelector(".ff-saved-detail .ff-listing-link"); return { number: document.querySelector(".ff-saved-detail .ff-listing-number")?.textContent, href: link?.href, rel: link?.rel, target: link?.target }; });
+  check(`I02 ${label} Details shows the saved listing's eBay item number and address`, listed && listing.number === "123456789012"
+    && listing.href === "https://www.ebay.com/itm/123456789012" && /noopener/.test(listing.rel) && listing.target === "_blank", JSON.stringify(listing));
+  check(`I03 ${label} it is one read of that saved record, made only when Details opens`, requests.length === readsBefore + 1 && requests.at(-1) === "GET /api/v1/opportunities/EBAY-QA-LEG-1", requests.slice(readsBefore).join(", "));
   const opened = await page.locator(".ff-saved-detail").first().innerText();
   check(`L09 ${label} details open by keyboard with the full legacy disclosure and historical labels`,
     await toggle.getAttribute("aria-expanded") === "true" && await page.evaluate(() => location.hash) === "#/opportunities"

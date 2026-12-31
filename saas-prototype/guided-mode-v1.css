@@ -10,6 +10,7 @@
 }
 
 .ff-guide-launcher{
+  font-family:Geist,"Geist Sans",system-ui,sans-serif;
   position:fixed;
   right:18px;
   bottom:18px;
@@ -54,7 +55,7 @@
     linear-gradient(180deg,#091522,#04070d);
   color:#f5f6f7;
   box-shadow:0 24px 80px rgba(0,0,0,.58);
-  font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:Geist,"Geist Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 .ff-guide-head{
   display:flex;
@@ -211,7 +212,7 @@
     linear-gradient(145deg,#0a1625,#03070d 72%);
   color:#f6f7f8;
   box-shadow:0 36px 120px rgba(0,0,0,.72);
-  font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:Geist,"Geist Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 .ff-guide-modal-main{padding:30px 30px 24px}
 .ff-guide-modal .ff-guide-kicker{font-size:14px}

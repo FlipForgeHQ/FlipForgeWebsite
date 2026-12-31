@@ -125,3 +125,9 @@
   #main-content .ff-saved-list .ff-saved-table td:nth-child(1),
   #main-content .ff-saved-list .ff-saved-table td:nth-child(2) { grid-column: 1 / -1; }
 }
+#main-content .customer-saved-decisions-page .staging-metrics { margin-bottom: 14px; }
+@container ff-saved-list (min-width: 1000px) { #main-content .ff-saved-table td:nth-child(2) .ff-legacy-tag { white-space: nowrap; } }
+/* Marketplace item number of the saved listing: one tap selects it for copying. */
+.ff-listing-number { font-variant-numeric: tabular-nums; user-select: all; }
+.ff-listing-link { white-space: nowrap; color: #e5c487; }
+#main-content .ff-listing-line { margin: 4px 0 8px; font-size: 14px; }
