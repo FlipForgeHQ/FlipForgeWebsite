@@ -31,6 +31,10 @@ for (const name of fs.readdirSync(root)) {
   if (/\.md$/i.test(name)) remove(name);
   else if (/^(deploy|force|trigger)[-\w.]*\.txt$/i.test(name)) remove(name);
 }
+// Design previews and the finished Day-0 operator guide (it lists internal server commands). Kept in the repository for
+// their validators; no served page links to them.
+for (const name of ["font-options", "website-preview", "customer-journey-preview", "customer-evaluate-ux-preview",
+  "landing-decision-preview", "cdi-signal-stack-preview", "phase7-day0-run"]) remove(`${name}.html`);
 for (const dir of ["brand", "marketing"]) {
   for (const name of ["README.md"]) remove(path.join(dir, name));
 }
