@@ -5,7 +5,7 @@
 .fli :is(button,input,select,a,summary):focus-visible,.fli-link:focus-visible{outline:3px solid #008eaa;outline-offset:4px}
 #deal-lab{background:#f4f6f8;padding:clamp(36px,6vw,88px) 0;scroll-margin-top:92px}
 .fli-wrap{width:min(1100px,90%);margin:auto}
-.fli h2,.fli h3{color:var(--ink);font-size:clamp(1.7rem,3.4vw,3rem);line-height:1.09;letter-spacing:-.035em;margin:10px 0 16px}
+.fli h2,.fli h3{color:var(--ink);font-size:clamp(1.7rem,3.4vw,3rem);line-height:1.09;letter-spacing:-.022em;font-weight:700;margin:10px 0 16px}
 .fli p{margin:12px 0 20px;max-width:68ch;color:inherit;font-size:1rem;line-height:1.55}
 .fli .fli-tag{color:var(--teal);font-size:.88rem;letter-spacing:.09em;text-transform:uppercase;font-weight:800;margin:0 0 10px}
 .fli-grid,.fli-bridge{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:center}
@@ -18,7 +18,7 @@
 .fli #fli-preset,.fli .fli-note,.fli small{font-size:.925rem}
 .fli #fli-preset{display:inline-block;padding:8px}
 .fli-ink{background:linear-gradient(125deg,#10263e,#12383e);color:white;border-radius:18px;padding:clamp(22px,3vw,40px);font-variant-numeric:tabular-nums;min-width:0}
-.fli-ink>strong{color:var(--gold);display:block;font-size:clamp(1.7rem,3.5vw,3.3rem);letter-spacing:-.035em;line-height:1.25;margin:8px 0}
+.fli-ink>strong{color:var(--gold);display:block;font-size:clamp(1.7rem,3.5vw,3.3rem);letter-spacing:-.022em;line-height:1.25;margin:8px 0}
 .fli-ink>strong[data-call=BUY]{color:#8af0c5}.fli-ink>strong[data-call=PASS]{color:#ffaba0}.fli-ink>strong[data-call=VERIFY]{color:#cedce9}
 .fli-ink small{color:#dce9f3}
 .fli-windows{width:100%;border-collapse:collapse;margin:14px 0}

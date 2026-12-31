@@ -8,7 +8,7 @@ const check=(label,ok)=>out.push({label,ok});
 const has=(s,t)=>s.includes(t);
 const at=t=>html.indexOf(t);
 check('one homepage headline',(html.match(/<h1\b/g)||[]).length===1);
-check('official logo and descriptor',has(html,'assets/brand/flipforge-logo-horizontal.svg')&&has(html,'CARD DECISION INTELLIGENCE'));
+check('official logo and descriptor',has(html,'assets/brand/flipforge-logo-horizontal.svg')&&has(html,'alt="FlipForge — Card Decision Intelligence — Before you buy. Know Why."'));
 // Founder update 2026-11-25: lead with Card Decision Intelligence™, the next move and buying/selling decisions.
 // The approved slogan remains unchanged; the hero artwork and page structure stay in place.
 check('category, positioning headline, benefit, then the locked slogan',/<p class="ff10-hero-category"><span>Card Decision Intelligence<sup>™<\/sup><\/span><\/p>\s*<h1 id="ff10-hero-title"[^>]*><span>Know the <em class="ff10-most">most<\/em><\/span> <span>you should pay\.<\/span><\/h1>\s*<p class="ff10-hero-benefit"><span>Know the evidence\.<\/span> <span>Understand the risk\.<\/span> <span>Decide with purpose\.<\/span><\/p>\s*<p class="ff10-hero-brand"><span>Before<\/span> <span>you buy\.<\/span> <span>Know Why\.<\/span><\/p>/.test(html)&&has(html,'Before you buy. Know Why.'));
@@ -63,7 +63,7 @@ check('responsive CSS',has(css,'@media(max-width:760px)')&&has(css,'@media(min-w
 check('reduced motion CSS',has(css,'@media(prefers-reduced-motion:reduce)')&&has(js,"matchMedia('(prefers-reduced-motion: reduce)')"));
 check('keyboard/focus states',has(html,'aria-describedby="ff10-range-help"')&&has(html,'aria-pressed="false"')&&has(css,':focus-visible'));
 check('navigation mobile Escape key',has(site,"e.key==='Escape'"));
-check('new service worker cache',has(sw,"const CACHE='flipforge-shell-v28'")&&has(sw,"'/assets/js/homepage-v10.js'"));
+check('new service worker cache',has(sw,"const CACHE='flipforge-shell-v29'")&&has(sw,"'/assets/js/homepage-v10.js'"));
 check('no old duplicate interaction loaded',!has(html,'homepage-decision-forge-v1.js')&&!has(html,'homepage-v5.js')&&!has(html,'homepage-interactive-decision-v7.js'));
 check('no public sales provider exposure',!has(html,'CardSight'));
 check('official transactions boundary',has(html,'FlipForge does not guarantee profit or authorize transactions.'));

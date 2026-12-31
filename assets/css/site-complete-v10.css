@@ -6,7 +6,6 @@
 .ff10-design a:focus-visible,.ff10-design button:focus-visible,.ff10-design input:focus-visible,.ff10-design textarea:focus-visible,.ff10-design select:focus-visible{outline:2px solid #f5d890;outline-offset:3px}
 
 .ff10-design .footer{background:linear-gradient(160deg,#10171b,#020406);border-top:1px solid rgba(220,183,101,.28)}
-.ff10-design .footer .brand-lockup{filter:drop-shadow(0 0 11px rgba(204,161,68,.09))}
 .ff10-design .footer-links a:hover{color:var(--ff10-gold)}
 /* Sitewide hero — maintain shared heading metrics for all existing typography contracts. */
 /* Intro panel frame and decoration: public-shell-contract-v1.css (one finish on every public page). */

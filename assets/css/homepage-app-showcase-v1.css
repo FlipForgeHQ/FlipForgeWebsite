@@ -40,7 +40,7 @@
 @keyframes ff10-app-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
 .ff10-app-eyebrow{font-size:12px!important;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--g)}
-.ff10-app-headline{margin:18px 0 0;font-size:clamp(32px,3.3vw,52px);font-weight:800;letter-spacing:-.04em;line-height:1.04;color:var(--w);text-wrap:balance}
+.ff10-app-headline{margin:18px 0 0;font-size:clamp(32px,3.3vw,52px);font-weight:600;letter-spacing:-.022em;line-height:1.04;color:var(--w);text-wrap:balance}
 .ff10-app-copy{margin-top:20px!important;font-size:17px;line-height:1.6;color:rgba(255,255,255,.76);max-width:30em}
 .ff10-app-points{list-style:none;margin:28px 0 0;padding:0;border-top:1px solid var(--line-d)}
 .ff10-app-points li{position:relative;padding:16px 0 16px 26px;border-bottom:1px solid var(--line-d);font-size:15.5px;line-height:1.5;color:var(--s)}
