@@ -612,7 +612,7 @@
       const id = String(item.opportunityId);
       const saved = opportunities.get(id) || {};
       const name = saved.title || saved.cardIdentity || id;
-      return `<li data-portfolio-attention-card="${escapeHtml(id)}"><div><span>${escapeHtml(name)}</span><strong>${escapeHtml(attentionTitle(item))}</strong>${item.customerExplanation ? `<small>${escapeHtml(item.customerExplanation)}</small>` : ""}</div><div class="customer-portfolio-attention-actions"><a class="button button-secondary" href="#/opportunities/${encodeURIComponent(id)}">Open decision</a><a class="button button-secondary" href="#/alerts">Review in Alerts</a></div></li>`;
+      return `<li data-portfolio-attention-card="${escapeHtml(id)}"><div><span>${escapeHtml(name)}</span><strong>${escapeHtml(attentionTitle(item))}</strong>${item.customerExplanation ? `<small>${escapeHtml(window.FlipForgeTrustDisplay?.plainCodes ? window.FlipForgeTrustDisplay.plainCodes(item.customerExplanation) : item.customerExplanation)}</small>` : ""}</div><div class="customer-portfolio-attention-actions"><a class="button button-secondary" href="#/opportunities/${encodeURIComponent(id)}">Open decision</a><a class="button button-secondary" href="#/alerts">Review in Alerts</a></div></li>`;
     }).join("")}</ul></div></section>`;
   }
 

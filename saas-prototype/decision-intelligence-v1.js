@@ -195,13 +195,19 @@
     return payload;
   }
 
+  // Display only: the shared title clean-up (card-brand-display.js); the saved record is unchanged.
+  function cardTitle(value) {
+    const display = window.FlipForgeCardBrandDisplay?.displayCardTitle;
+    return typeof display === "function" ? display(String(value)) : String(value);
+  }
+
   function normalizeServerRow(item, freshness = "UNKNOWN") {
     const acceptedSales = Math.max(0, safeNumber(item?.evidence?.acceptedSales));
     const supportedValue = safeNumber(item?.supportedValue);
     const supportedAvailable = acceptedSales > 0 && supportedValue > 0;
     return {
       id: String(item?.id || ""),
-      shortCard: String(item?.title || item?.cardIdentity || item?.id || "Saved card"),
+      shortCard: cardTitle(item?.title || item?.cardIdentity || item?.id || "Saved card"),
       cardIdentity: String(item?.cardIdentity || ""),
       recommendation: String(item?.recommendation || "UNKNOWN"),
       recommendationLabel: window.FlipForgeTrustDisplay?.verdictLabel?.(item) || String(item?.recommendation || "UNKNOWN"),
@@ -319,7 +325,7 @@
       },
       {
         label: "Evidence freshness",
-        status: row.freshness || "Unknown",
+        status: window.FlipForgeTrustDisplay?.codeText ? window.FlipForgeTrustDisplay.codeText(row.freshness, "Unknown") : row.freshness || "Unknown",
         detail: fresh.includes("CURRENT") ? "The authority envelope reports current evidence context." : "Freshness remains visible rather than being silently converted into confidence.",
         state: fresh.includes("CURRENT") ? "good" : "context"
       },

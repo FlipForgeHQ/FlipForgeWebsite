@@ -1,3 +1,11 @@
+/* The app shell's font file (final-brand-lock.css); this page does not load that stylesheet. */
+@font-face {
+  font-family: Geist;
+  src: url("/assets/fonts/geist-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 /* FlipForge Show Mode v1: mobile-first, dealer-table use. Brand tokens come from brand.css. */
 body.show-mode *, body.show-mode *::before, body.show-mode *::after { box-sizing: border-box; }
 body.show-mode {
@@ -20,7 +28,7 @@ body.show-mode {
 .sm-descriptor { font-size: 9px; letter-spacing: 2.2px; color: var(--muted); }
 .sm-back {
   margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 650;
-  color: var(--gold-strong); text-decoration: none; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px;
+  color: var(--gold-strong); text-decoration: none; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; white-space: nowrap;
 }
 .sm-back:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .sm-main { max-width: 560px; margin: 0 auto; padding: 14px 12px 40px; }

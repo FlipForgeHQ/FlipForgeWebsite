@@ -341,6 +341,24 @@
       + `<td role="cell"><span class="ff-saved-actions"><button type="button" class="ff-saved-toggle" data-ff-saved-toggle aria-expanded="false" aria-controls="${detailId}" aria-label="Details for ${escapeHtml(display.title)}">Details</button><a class="ff-ux-open-saved" href="#/opportunities/${encodeURIComponent(item.id)}" aria-label="Open saved decision for ${escapeHtml(display.title)}">Open <span aria-hidden="true">→</span></a></span></td></tr>`
       + `<tr class="ff-saved-detail" id="${detailId}" role="row" hidden><td role="cell" colspan="7">${savedRowDetail(item, isLegacy)}</td></tr>`;
   }
+  // The list response has no listing address, so the item number is read from the card's own saved record when its
+  // details are first opened. A read of a saved record: no evaluation runs and nothing is saved.
+  const listingRequests = new Map();
+  function showListingReference(detail) {
+    const slot = detail.querySelector("[data-ff-listing-slot]");
+    const id = slot?.dataset.ffListingSlot || "";
+    if (!slot || !SAFE_ID.test(id) || slot.dataset.state === "ready" || !trust()?.listingMarkup) return;
+    if (!listingRequests.has(id)) listingRequests.set(id, request(`/api/v1/opportunities/${encodeURIComponent(id)}`));
+    listingRequests.get(id).then(payload => {
+      const saved = payload?.data?.opportunity;
+      if (String(saved?.id || "") !== id) throw new Error("The saved record did not match the selected card.");
+      slot.innerHTML = trust().listingMarkup(saved);
+      slot.dataset.state = "ready";
+    }).catch(() => {
+      listingRequests.delete(id); // the next time Details is opened, it is requested again
+      slot.textContent = "Couldn't load right now";
+    });
+  }
   function savedRowDetail(item, isLegacy) {
     const governed = item?.governedDecision || {};
     const maxBuyCents = savedMaxBuyCents(item);
@@ -357,7 +375,7 @@
     const words = value => customerWords(trust()?.customerText ? trust().customerText(value) : String(value ?? ""));
     const why = !isLegacy && governed.reason ? `<p><b>Why:</b> ${escapeHtml(words(governed.reason))}</p>` : "";
     const next = governed.nextAction ? `<p><b>Next step:</b> ${escapeHtml(words(governed.nextAction))}</p>` : "";
-    return `<dl class="ff-saved-facts">${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>${why}${next}${isLegacy ? legacyMarkup(item) + (trust()?.legacySavedValuesMarkup?.(item) || "") : ""}`;
+    return `<dl class="ff-saved-facts">${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}<div><dt>Listing number</dt><dd data-ff-listing-slot="${escapeHtml(item.id)}" role="status">Loading…</dd></div></dl>${why}${next}${isLegacy ? legacyMarkup(item) + (trust()?.legacySavedValuesMarkup?.(item) || "") : ""}`;
   }
   // Private Beta three-step workflow strip, under the page heading (formerly inserted by beta-customer-flow-v2.js).
   // Completed steps come from guided mode's saved progress; nothing here changes a decision.
@@ -596,7 +614,7 @@
     const priceNote = savedPriceNote(decision, isLegacy, valuesWithheld, item.ask, maxBuyCents);
     if (priceNote) copy.next = priceNote;
     const id = encodeURIComponent(item.id);
-    const heroSection = `<section class="panel customer-intelligence-hero" data-ff-card-id="${escapeHtml(String(item.id || ""))}"><div class="panel-body"><div class="customer-hero-copy"><span class="eyebrow">${escapeHtml(item.platform || "Saved marketplace record")}</span><div class="customer-hero-title">${heroDecisionBadge(item, reconciliation)}<h2>${escapeHtml(title)}</h2></div><p class="ff-decision-meaning">${escapeHtml(meaning)}</p><div class="ff-risk-summary"><span>Decision risk</span><strong>${escapeHtml(risk.label)}</strong>${risk.score ? `<small>${escapeHtml(risk.score)} saved decision risk</small>` : ""}</div>${display.identity ? `<p>${escapeHtml(display.identity)}</p>` : ""}${legacy}<div class="customer-tracked-state"><span class="check-mark ok">✓</span><span><strong>Decision saved</strong><small>${escapeHtml(savedText)}</small></span></div></div><div class="customer-value-summary"><span>Ask when evaluated</span><strong>${askText}</strong><span>Supported value</span>${supportedMarkup}${maxBuyMarkup}${trust() ? trust().legacySavedValuesMarkup(item) : ""}<div class="customer-supported-value-note" data-supported-value-note="true"><strong>How to read supported value</strong><span>This is the value supported by accepted evidence in the saved evaluation. It is not a guaranteed sale price or an instruction to buy.</span></div></div></div></section>`;
+    const heroSection = `<section class="panel customer-intelligence-hero" data-ff-card-id="${escapeHtml(String(item.id || ""))}"><div class="panel-body"><div class="customer-hero-copy"><span class="eyebrow">${escapeHtml(item.platform || "Saved marketplace record")}</span><div class="customer-hero-title">${heroDecisionBadge(item, reconciliation)}<h2>${escapeHtml(title)}</h2></div>${trust()?.listingMarkup ? `<p class="ff-listing-line"><span>${escapeHtml(trust().listingReference(item)?.label || "Listing number")}:</span> ${trust().listingMarkup(item)}</p>` : ""}<p class="ff-decision-meaning">${escapeHtml(meaning)}</p><div class="ff-risk-summary"><span>Decision risk</span><strong>${escapeHtml(risk.label)}</strong>${risk.score ? `<small>${escapeHtml(risk.score)} saved decision risk</small>` : ""}</div>${display.identity ? `<p>${escapeHtml(display.identity)}</p>` : ""}${legacy}<div class="customer-tracked-state"><span class="check-mark ok">✓</span><span><strong>Decision saved</strong><small>${escapeHtml(savedText)}</small></span></div></div><div class="customer-value-summary"><span>Ask when evaluated</span><strong>${askText}</strong><span>Supported value</span>${supportedMarkup}${maxBuyMarkup}${trust() ? trust().legacySavedValuesMarkup(item) : ""}<div class="customer-supported-value-note" data-supported-value-note="true"><strong>How to read supported value</strong><span>This is the value supported by accepted evidence in the saved evaluation. It is not a guaranteed sale price or an instruction to buy.</span></div></div></div></section>`;
     // A BUY whose exact-card check is not on record as confirmed carries its disclosure directly under the result.
     const hero = heroSection + identityBasisNotice(item, identityBasis);
     // The four checks behind the verdict (customer-cdi-signal-stack-v1.js markup). This page has no identity-check
@@ -656,6 +674,7 @@
         <p>These fields come from the saved server decision. They are not recalculated, and missing historical information is not reconstructed.</p>
         <dl class="ff-ux-receipt-grid">
           <div><dt>Card</dt><dd>${escapeHtml(title)}</dd></div>
+          ${trust()?.listingMarkup ? `<div><dt>${escapeHtml(trust().listingReference(item)?.label || "Listing number")}</dt><dd>${trust().listingMarkup(item)}</dd></div>` : ""}
           <div><dt>Saved decision</dt><dd>${escapeHtml(String(governedReceipt.recommendation || decision))}</dd></div>
           <div><dt>Saved date</dt><dd>${escapeHtml(savedAt || "Not recorded")}</dd></div>
           <div><dt>Ask at decision</dt><dd>${escapeHtml(askText)}</dd></div>
@@ -694,6 +713,7 @@
       const detail = document.getElementById(button.getAttribute("aria-controls"));
       if (!detail) return;
       detail.hidden = !detail.hidden;
+      if (!detail.hidden) showListingReference(detail);
       button.setAttribute("aria-expanded", String(!detail.hidden));
     }));
     state.main.querySelectorAll?.("[data-customer-opportunities-refresh]").forEach(button => button.addEventListener("click", () => { window.FlipForgeOutcomeTimeline?.invalidate?.(); load(); }));
@@ -777,6 +797,7 @@
   async function load() {
     const serial = ++loadSerial;
     const route = routeKey();
+    listingRequests.clear();
     state.loading = true;
     state.health = null;
     state.dashboard = null;

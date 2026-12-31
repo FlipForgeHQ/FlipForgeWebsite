@@ -330,7 +330,7 @@
       + `<div class="customer-outcome-baseline ff-otl-evidence" data-ff-acct-facts>${facts.map(([k, val]) => `<span><small>${escapeHtml(k)}</small><strong>${escapeHtml(val)}</strong></span>`).join("")}</div>`
       + `<h4 class="ff-otl-subhead">Evidence looked at but not counted</h4>${exclusions}`
       + `<h4 class="ff-otl-subhead">Uncertainty</h4><p class="ff-otl-note" data-ff-acct-uncertainty>Confidence ${escapeHtml(score(unc.confidence))} · Risk ${escapeHtml(score(unc.risk))}. ${escapeHtml(text(unc.confidenceMeaning))}</p>`
-      + (text(unc.missingRequirement) ? `<p class="ff-otl-note" data-ff-acct-missing>What would change it: ${escapeHtml(unc.missingRequirement)}</p>` : "")
+      + (text(unc.missingRequirement) ? `<p class="ff-otl-note" data-ff-acct-missing>What would change it: ${escapeHtml(window.FlipForgeTrustDisplay?.plainCodes ? window.FlipForgeTrustDisplay.plainCodes(unc.missingRequirement) : unc.missingRequirement)}</p>` : "")
       + `<h4 class="ff-otl-subhead">Is the explanation consistent?</h4>${findingsMarkup}${rulesNote}`
       + (notRecorded.length ? `<p class="ff-otl-note" data-ff-acct-not-recorded>Not recorded in this saved decision: ${escapeHtml(notRecorded.join(", "))}. FlipForge does not fill these in.</p>` : "")
       + `<p class="ff-otl-note">Receipt fingerprint ${escapeHtml(String(r.receiptSha256 || "not recorded").slice(0, 12))} · decision record ${escapeHtml(String(r.snapshotSha256 || "").slice(0, 12))}. Counts only: individual sales are never shown.</p>`

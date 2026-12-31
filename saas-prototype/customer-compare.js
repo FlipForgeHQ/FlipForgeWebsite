@@ -180,10 +180,18 @@
     return `<section class="panel staging-error" role="alert"><div class="panel-body"><strong>${escapeHtml(error.code || "COMPARE_UNAVAILABLE")}</strong><p>${escapeHtml(error.message)}</p><small>${escapeHtml(guidance)}</small>${signIn}</div></section>`;
   }
 
+  // Display only: the shared title clean-up (card-brand-display.js); the saved record is unchanged.
+  function cardTitle(value) {
+    const display = window.FlipForgeCardBrandDisplay?.displayCardTitle;
+    const text = String(value ?? "");
+    return typeof display === "function" ? display(text) : text;
+  }
+  function codeText(value) { return trust()?.codeText ? trust().codeText(value) : String(value || "Unavailable"); }
+
   function optionMarkup(selectedId) {
     return state.opportunities.map(item => {
       const id = String(item.id || "");
-      const label = item.title || item.cardIdentity || id;
+      const label = cardTitle(item.title || item.cardIdentity || id);
       return `<option value="${escapeHtml(id)}" ${id === selectedId ? "selected" : ""}>${escapeHtml(label)}</option>`;
     }).join("");
   }
@@ -217,8 +225,9 @@
 
   function savedCard(item, label) {
     const id = String(item?.id || "");
-    const title = item?.title || item?.cardIdentity || id;
-    return `<article class="customer-compare-card"><header><span>${escapeHtml(label)}</span>${trust()?.legacyBuyBadge?.(item) || badge(item?.recommendation || "UNKNOWN", String(item?.recommendation || "unknown").toLowerCase())}</header><h2>${escapeHtml(title)}</h2><p>${escapeHtml(item?.cardIdentity || "Saved exact-card identity")}</p>${legacyMarkup(item)}<div class="customer-compare-card-metrics"><div><span>Ask</span><strong>${money(item?.ask)}</strong></div><div><span>Supported</span><strong>${escapeHtml(supportedText(item))}</strong>${trust() ? trust().legacySavedValuesMarkup(item) : ""}</div></div>${SAFE_ID.test(id) ? `<a class="button button-secondary" href="#/opportunities/${encodeURIComponent(id)}">Open Card Intelligence</a>` : ""}</article>`;
+    const title = cardTitle(item?.title || item?.cardIdentity || id);
+    const identity = cardTitle(item?.cardIdentity || "Saved exact-card identity");
+    return `<article class="customer-compare-card"><header><span>${escapeHtml(label)}</span>${trust()?.legacyBuyBadge?.(item) || badge(item?.recommendation || "UNKNOWN", String(item?.recommendation || "unknown").toLowerCase())}</header><h2>${escapeHtml(title)}</h2>${identity.toLowerCase() === title.toLowerCase() ? "" : `<p>${escapeHtml(identity)}</p>`}${legacyMarkup(item)}<div class="customer-compare-card-metrics"><div><span>Ask</span><strong>${money(item?.ask)}</strong></div><div><span>Supported</span><strong>${escapeHtml(supportedText(item))}</strong>${trust() ? trust().legacySavedValuesMarkup(item) : ""}</div></div>${SAFE_ID.test(id) ? `<a class="button button-secondary" href="#/opportunities/${encodeURIComponent(id)}">Open Card Intelligence</a>` : ""}</article>`;
   }
 
   function comparisonTable(items) {
@@ -233,8 +242,8 @@
       ["Risk", escapeHtml(scoreText(riskScore(left))), escapeHtml(scoreText(riskScore(right)))],
       ["Rank", `${safeNumber(left.rank)}/100`, `${safeNumber(right.rank)}/100`],
       ["Accepted completed sales", String(safeNumber(left.evidence?.acceptedSales)), String(safeNumber(right.evidence?.acceptedSales))],
-      ["Mapping state", escapeHtml(left.mappingState || "UNKNOWN"), escapeHtml(right.mappingState || "UNKNOWN")],
-      ["Workflow", escapeHtml(left.workflowStatus || "UNKNOWN"), escapeHtml(right.workflowStatus || "UNKNOWN")],
+      ["Mapping state", escapeHtml(codeText(left.mappingState)), escapeHtml(codeText(right.mappingState))],
+      ["Workflow", escapeHtml(codeText(left.workflowStatus)), escapeHtml(codeText(right.workflowStatus))],
       ["PSA 10 population", left.population?.available === true ? String(safeNumber(left.population.psa10Population)) : "Unavailable", right.population?.available === true ? String(safeNumber(right.population.psa10Population)) : "Unavailable"]
     ];
     return `<div class="table-wrap"><table class="customer-compare-table"><thead><tr><th>Saved factor</th><th>Card A</th><th>Card B</th></tr></thead><tbody>${rows.map(([label, a, b]) => `<tr><th scope="row">${escapeHtml(label)}</th><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table></div>`;
