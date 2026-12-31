@@ -25,7 +25,7 @@
 .ff10-chal-console>*{position:relative;z-index:1}
 .ff10-chal-console .ff10-q-label{color:var(--g)}
 .ff10-chal-step+.ff10-chal-step{margin-top:28px;padding-top:28px;border-top:1px solid var(--line-d)}
-.ff10-chal-question{margin-top:10px!important;font-size:clamp(30px,3.3vw,54px);font-weight:800;letter-spacing:-.035em;line-height:1.02}
+.ff10-chal-question{margin-top:10px!important;font-size:clamp(30px,3.3vw,54px);font-weight:600;letter-spacing:-.022em;line-height:1.02}
 .ff10-chal-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .ff10-chal-choices button{min-height:52px;padding:0 22px;border-radius:6px;border:1px solid rgba(255,255,255,.42);background:none;color:var(--w);
   font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:background-color .18s,color .18s,border-color .18s}
@@ -65,7 +65,7 @@
 
 /* "What would change this decision?" introduces the existing price meter. */
 .ff10-demo-sub{margin-top:var(--gap-lg);padding-top:var(--ff-space-block);border-top:1px solid var(--line-l)}
-.ff10-demo-subtitle{margin:0;font-size:clamp(32px,3.6vw,56px);font-weight:800;letter-spacing:-.04em;line-height:1;text-transform:uppercase;color:var(--k)}
+.ff10-demo-subtitle{margin:0;font-size:clamp(32px,3.6vw,56px);font-weight:600;letter-spacing:-.022em;line-height:1;text-transform:uppercase;color:var(--k)}
 
 @media(max-width:1100px){
   .ff10-chal{grid-template-columns:1fr}

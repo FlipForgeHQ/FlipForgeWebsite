@@ -14,7 +14,7 @@
 .ff-updates-form button{min-height:52px;padding:0 22px;border:0;border-radius:8px;background:#D4AF37;color:#000;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .ff-updates-form button:hover{background:#E2C251}
 .ff-updates-form button:disabled{opacity:.6;cursor:progress}
-.ff-updates-consent{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--fu-muted)}
+.ff-updates-consent{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;font-weight:400;color:var(--fu-muted)}
 .ff-updates-consent input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:#D4AF37}
 .ff-updates-consent a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .ff-updates-status{grid-column:1/-1;margin:0;min-height:1.4em;font-size:14px;font-weight:600;color:var(--fu-ink)}

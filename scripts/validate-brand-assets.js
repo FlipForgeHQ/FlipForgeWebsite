@@ -81,7 +81,8 @@ const homepageFailures = [];
 
 if (!index.includes('assets/brand/flipforge-logo-horizontal.svg')) homepageFailures.push('approved horizontal logo lockup');
 if (!index.includes(OFFICIAL_SLOGAN)) homepageFailures.push('locked slogan');
-if (!index.includes(CURRENT_DESCRIPTOR_DISPLAY)) homepageFailures.push('Card Decision Intelligence descriptor');
+// The capitals version lives in the logo artwork; the page itself carries the descriptor in the hero and the logo's alt text.
+if (!index.includes(CURRENT_DESCRIPTOR)) homepageFailures.push('Card Decision Intelligence descriptor');
 // Founder update 2026-11-25: the existing hero hierarchy now leads with the CDI category,
 // the next-move promise and evidence/risk/decision benefits. The official slogan is unchanged.
 if (!/<p class="ff10-hero-category"><span>Card Decision Intelligence<sup>™<\/sup><\/span><\/p>\s*<h1 id="ff10-hero-title"[^>]*><span>Know the <em class="ff10-most">most<\/em><\/span> <span>you should pay\.<\/span><\/h1>\s*<p class="ff10-hero-benefit"><span>Know the evidence\.<\/span> <span>Understand the risk\.<\/span> <span>Decide with purpose\.<\/span><\/p>\s*<p class="ff10-hero-brand"><span>Before<\/span> <span>you buy\.<\/span> <span>Know Why\.<\/span><\/p>/.test(index)) homepageFailures.push('approved hero hierarchy: category, positioning headline, benefit, then the locked slogan');

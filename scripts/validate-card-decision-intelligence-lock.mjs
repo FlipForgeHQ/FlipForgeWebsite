@@ -58,7 +58,7 @@ for (const relativePath of [
 // brand descriptor. This intentionally does not ban generic product uses of the phrase
 // "Card Intelligence" elsewhere in the codebase.
 const currentSurfaces = [
-  ['index.html', DISPLAY_DESCRIPTOR],
+  ['index.html', PROSE_DESCRIPTOR],
   ['operator-beta.html', PROSE_DESCRIPTOR],
   ['saas-prototype/index.html', DISPLAY_DESCRIPTOR],
   ['assets/js/marketing-v3.js', DISPLAY_DESCRIPTOR],
