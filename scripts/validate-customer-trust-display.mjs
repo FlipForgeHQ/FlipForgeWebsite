@@ -18,7 +18,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), "utf8");
 const checks = [];
 const check = (name, ok, detail = "") => checks.push([detail && !ok ? `${name} [${detail}]` : name, Boolean(ok)]);
 
-const sandbox = { window: { sessionStorage: { getItem: key => (key === "flipforge.trackingContext.v1" ? sandbox.active : null) } }, Intl, Number, String, Math, Object, Array, JSON };
+const sandbox = { URL, window: { sessionStorage: { getItem: key => (key === "flipforge.trackingContext.v1" ? sandbox.active : null) } }, Intl, Number, String, Math, Object, Array, JSON };
 vm.createContext(sandbox);
 vm.runInContext(read("saas-prototype/customer-trust-display-v1.js"), sandbox, { filename: "customer-trust-display-v1.js" });
 const T = sandbox.window.FlipForgeTrustDisplay;
@@ -145,6 +145,21 @@ for (const [file, needles] of Object.entries(wiring)) {
 }
 check("VERIFY still shows no Max Buy (opportunities and portfolio guards unchanged)",
   read("saas-prototype/customer-opportunities.js").includes('maxBuyVerdict !== "VERIFY"') && read("saas-prototype/customer-portfolio.js").includes('verdict === "VERIFY") return { group: "verify-no-max-buy"'));
+
+// Listing reference: the item number is read only from a genuine eBay item address; anything else gives no number.
+const ref = url => T.listingReference({ sourceUrl: url });
+check("listing: item number from a plain eBay address", ref("https://www.ebay.com/itm/123456789012")?.number === "123456789012");
+check("listing: titled address and tracking parameters are reduced to the item address", ref("https://www.ebay.com/itm/2018-topps/123456789012?hash=x")?.url === "https://www.ebay.com/itm/123456789012");
+for (const bad of ["", null, "javascript:alert(1)", "http://www.ebay.com/itm/123456789012", "https://www.ebay.com/sch/i.html", "https://www.ebay.com/itm/listing", "https://user:pw@www.ebay.com/itm/123456789012"]) check(`listing: no reference from ${JSON.stringify(bad)}`, ref(bad) === null);
+check("listing: a look-alike host never gives an eBay item number", ["https://ebay.com.evil.test/itm/123456789012", "https://notebay.com/itm/123456789012"].every(url => ref(url)?.number === ""));
+check("listing: another marketplace keeps its address without a number", ref("https://example.com/card/9")?.action === "View listing");
+check("listing: markup says when nothing was recorded", /Not recorded/.test(T.listingMarkup({})) && !/href/.test(T.listingMarkup({})));
+// Internal codes in customer words
+check("codes: known, unknown and missing codes read as words", T.codeText("NOT_CONFIRMED") === "Not confirmed" && T.codeText("SOME_NEW_STATE") === "Some new state" && T.codeText("") === "Unavailable");
+check("codes: inside a sentence, while verdicts, graders and numbers stay", T.plainCodes("Identity quality requires review: CARD_NUMBER_NOT_DETECTED. BUY PSA 10 #US250") === "Identity quality requires review: card number not detected. BUY PSA 10 #US250");
+// Forge Heat tab labels keep their width (they overlapped on phones) and Card Show loads the brand font.
+check("Forge Heat tabs never shrink below their labels", /\.forge-heat-tabs button\{flex:0 0 auto\}/.test(read("saas-prototype/customer-forge-heat.css")));
+check("Card Show loads the Geist font file", /@font-face[^}]*Geist[^}]*geist-latin-wght-normal\.woff2/.test(read("saas-prototype/show-mode.css")));
 
 const failed = checks.filter(([, ok]) => !ok);
 for (const [name, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"} ${name}`);

@@ -62,13 +62,25 @@
   color: var(--orange);
 }
 
-.staging-status-verify {
-  border-color: rgba(168, 131, 255, 0.45);
-  background: rgba(168, 131, 255, 0.12);
-  color: var(--purple);
+/* Verdict colors match the Home dashboard (decision-dashboard-v3.css): BUY green, WATCH gold, VERIFY orange, PASS red. */
+.staging-status-watch {
+  border-color: rgba(225, 181, 74, 0.45);
+  background: rgba(225, 181, 74, 0.12);
+  color: #e1b54a;
 }
 
-.staging-status-pass,
+.staging-status-verify {
+  border-color: rgba(240, 136, 62, 0.45);
+  background: rgba(240, 136, 62, 0.12);
+  color: #f0883e;
+}
+
+.staging-status-pass {
+  border-color: rgba(242, 103, 95, 0.45);
+  background: rgba(242, 103, 95, 0.12);
+  color: #f2675f;
+}
+
 .staging-status-unknown {
   border-color: rgba(164, 174, 191, 0.35);
   background: rgba(164, 174, 191, 0.08);

@@ -79,6 +79,8 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
   function text(value) { return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : ""; }
+  // Internal codes inside a server sentence, in customer words (customer-trust-display-v1.js).
+  function plainCodes(value) { const plain = window.FlipForgeTrustDisplay?.plainCodes; return typeof plain === "function" ? plain(text(value)) : text(value); }
   function int(value) {
     if (value === null || value === undefined || value === "" || typeof value === "boolean") return null;
     const parsed = Number(value);
@@ -200,8 +202,8 @@
       gateStatus: text(governed.profitabilityGateStatus).toUpperCase(),
       reason: text(governed.reason),
       nextAction: text(governed.nextAction),
-      missingRequirement: text(governed.missingRequirement),
-      whatWouldChange: (Array.isArray(governed.whatWouldChange) ? governed.whatWouldChange : []).map(text).filter(Boolean),
+      missingRequirement: plainCodes(governed.missingRequirement),
+      whatWouldChange: (Array.isArray(governed.whatWouldChange) ? governed.whatWouldChange : []).map(plainCodes).filter(Boolean),
       evaluatedAt: text(governed.evaluatedAt),
       receiptVersion: text(governed.receiptVersion),
       snapshotVersion: text(governed.snapshotVersion),

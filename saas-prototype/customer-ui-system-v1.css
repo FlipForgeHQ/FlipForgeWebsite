@@ -251,7 +251,7 @@
 
 .ff-di-bar-row {
   display: grid;
-  grid-template-columns: 130px minmax(0,1fr) 78px;
+  grid-template-columns: 130px minmax(0,1fr) minmax(78px, max-content);
   gap: 12px;
   align-items: center;
 }
@@ -494,7 +494,7 @@
 @media (max-width: 720px) {
   .ff-di-controls,
   .ff-di-compare-grid { grid-template-columns: 1fr; }
-  .ff-di-bar-row { grid-template-columns: 92px minmax(0,1fr) 64px; gap: 8px; }
+  .ff-di-bar-row { grid-template-columns: 92px minmax(0,1fr) max-content; gap: 8px; }
   .ff-di-compare-metrics { grid-template-columns: 1fr 1fr; }
   .ff-di-authority { grid-template-columns: 1fr; }
   .ff-di-hero-copy h1 { font-size: clamp(2rem,11vw,3.25rem); }
