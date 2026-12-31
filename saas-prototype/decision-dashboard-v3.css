@@ -390,7 +390,6 @@
 .ffv3-root .ffv3-price-signal { padding-top: 6px; }
 .ffv3-root .ffv3-ledger .ffv3-row-button { padding-inline: 10px !important; }
 @media (min-width: 1200px) {
-  .app-shell:has(.ffv3-root[data-ffv3-state="ready"]) .topbar-actions { margin-left: auto; }
   .app-shell:has(.ffv3-root[data-ffv3-state="ready"]) #main-content { padding-top: 4px !important; }
   .app-shell:has(.ffv3-root[data-ffv3-state="ready"]) .sidebar .primary-nav .ff-core-nav:not(:hover):not(.active):not([aria-current="page"]) { border-color: transparent !important; background-color: transparent !important; }
 }
@@ -408,3 +407,15 @@
 /* "Legacy, not current" is a phrase, not a one-word verdict: smaller, so it stays together beside the dials. */
 .ffv3-root .ffv3-verdict-word[data-verdict="legacy"] { font-size: 34px; line-height: 38px; }
 @media (max-width: 700px) { .ffv3-root .ffv3-verdict-word[data-verdict="legacy"] { font-size: 24px; line-height: 28px; } }
+/* The dial labels hang below the dials on phones: reserve that space so the text beside them never runs through them. */
+@media (max-width: 700px) {
+  .ffv3-root .ffv3-scores { margin-bottom: 14px; }
+  .ffv3-root .ffv3-verdict-line .ffv3-tag { white-space: nowrap; }
+  .ffv3-root .ffv3-dossier .ffv3-note { clear: both; }
+}
+.ffv3-root .ffv3-tag[data-tag="modeled"] { flex: none; white-space: nowrap; }
+.ffv3-root .ffv3-ledger .ffv3-row-button, .ffv3-root .ffv3-columns { grid-template-columns: minmax(0, 1fr) auto 88px; }
+.ffv3-root .ffv3-ledger .ffv3-verdict[data-verdict="legacy"] { padding: 2px 6px; letter-spacing: 0; line-height: 1.2; text-align: center; }
+.ffv3-root .ffv3-listing .ff-listing-number { color: var(--ffv3-white); font-variant-numeric: tabular-nums; user-select: all; }
+.ffv3-root .ffv3-dossier .ffv3-listing { clear: both; }
+.ffv3-root .ffv3-listing a { color: var(--ffv3-accent); white-space: nowrap; }

@@ -199,6 +199,12 @@
     return typeof display === "function" ? display(text(value)) : text(value);
   }
 
+  /** Internal codes inside a server sentence, in customer words (customer-trust-display-v1.js). */
+  function plainCodes(value) {
+    const plain = window.FlipForgeTrustDisplay?.plainCodes;
+    return typeof plain === "function" ? plain(text(value)) : text(value);
+  }
+
   /** Server-owned view of one saved decision. Reads only; never derives a verdict. */
   function decisionModel(item, detail) {
     const source = item || {};
@@ -224,6 +230,9 @@
 
     return {
       id: text(source.id),
+      // Item number and address of the saved listing (detail response only; the list does not carry it).
+      listingMarkup: detailOpportunity && trustDisplay && typeof trustDisplay.listingMarkup === "function" ? trustDisplay.listingMarkup(detailOpportunity) : "",
+      listingLabel: (detailOpportunity && trustDisplay && typeof trustDisplay.listingReference === "function" && trustDisplay.listingReference(detailOpportunity) || {}).label || "Listing number",
       title: cardName(source.title) || cardName(source.cardIdentity) || "Saved FlipForge decision",
       identity: cardName(source.cardIdentity),
       verdict: verdictOf(source.recommendation),
@@ -234,9 +243,9 @@
       passReason: window.FlipForgeTrustDisplay && typeof window.FlipForgeTrustDisplay.passReasonText === "function"
         ? window.FlipForgeTrustDisplay.passReasonText(source) : null,
       nextAction: text(governed.nextAction),
-      missingRequirement: text(governed.missingRequirement),
+      missingRequirement: plainCodes(governed.missingRequirement),
       profitabilityCappedBuy: governed.profitabilityCappedBuy === true,
-      whatWouldChange: Array.isArray(governed.whatWouldChange) ? governed.whatWouldChange.map(text).filter(Boolean) : [],
+      whatWouldChange: Array.isArray(governed.whatWouldChange) ? governed.whatWouldChange.map(plainCodes).filter(Boolean) : [],
       whatWouldChangeSource: text(governed.whatWouldChangeSource),
       evaluatedAt: text(governed.evaluatedAt),
       askCents,
@@ -509,6 +518,7 @@
       <div class="ffv3-verdict-line">${model.profitabilityCappedBuy ? '<span class="ffv3-tag" data-tag="guardrail" data-ffv3-guardrail>Profit protection applied</span>' : ""}${sourceTag}${model.earlierRules ? '<span class="ffv3-tag" data-tag="earlier-rules" data-ffv3-earlier-rules>Decided under earlier rules</span>' : ""}</div>
       ${model.earlierRules && model.rulesDisclosure ? `<p class="ffv3-note" data-ffv3-rules-disclosure>${escapeHtml(model.rulesDisclosure)}</p>` : ""}
       <h2 class="ffv3-dossier-title">${escapeHtml(model.title)}</h2>
+      ${model.listingMarkup ? `<p class="ffv3-note ffv3-listing" data-ffv3-listing>${escapeHtml(model.listingLabel)}: ${model.listingMarkup}</p>` : ""}
       ${model.legacy ? `<p class="ffv3-note">${escapeHtml(model.legacyNotice || "Historical result saved under earlier evidence rules.")}</p>` : ""}
       ${priceSummaryMarkup(model)}
       ${model.identity && model.identity === model.title ? "" : `<p class="ffv3-identity">${escapeHtml(model.identity ? `Exact identity: ${model.identity}` : "Exact identity not reported")}</p>`}

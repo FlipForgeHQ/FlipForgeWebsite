@@ -153,7 +153,46 @@
   }
 
   function customerText(value) {
-    return String(value ?? "").replace(PROVIDER_NAME, "our data provider");
+    return plainCodes(String(value ?? "").replace(PROVIDER_NAME, "our data provider"));
+  }
+
+  // Internal codes (NOT_CONFIRMED, CARD_NUMBER_NOT_DETECTED) in customer words. Display only: the record is unchanged.
+  const CODE_WORDS = Object.freeze({
+    NOT_CONFIRMED: "Not confirmed", CONFIRMED: "Confirmed", UNKNOWN: "Unavailable",
+    READY_FOR_OPERATOR_REVIEW: "Ready for your review", ACTIVE_WATCHLIST: "On your watchlist", MANUAL_VERIFICATION: "Needs manual verification",
+    MIXED_DISPLAY_ONLY: "Mixed, shown for context", INSUFFICIENT_SAVED_CONTEXT: "Not enough saved context", PSA_CONTEXT_MISSING: "PSA context missing",
+    SAVED_GUIDANCE_AVAILABLE: "Saved guidance available", EVIDENCE_ATTACHED: "Evidence accepted", PSA_SNAPSHOT_ATTACHED: "PSA context saved",
+    PSA_CONTEXT_ATTACHED: "PSA context saved"
+  });
+  function codeText(value, missing = "Unavailable") {
+    const raw = String(value ?? "").trim();
+    if (!raw) return missing;
+    if (Object.prototype.hasOwnProperty.call(CODE_WORDS, raw)) return CODE_WORDS[raw];
+    return /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/.test(raw) && raw.length > 3 ? raw.charAt(0) + raw.slice(1).toLowerCase().replace(/_/g, " ") : raw;
+  }
+  // Codes inside a server sentence. Only tokens with an underscore are codes; BUY, PSA and card numbers stay as written.
+  function plainCodes(text) {
+    return String(text ?? "").replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, token => codeText(token).toLowerCase().replace(/\bpsa\b/g, "PSA"));
+  }
+
+  // Where the saved card was listed: the marketplace item number and address from the saved record (sourceUrl). The
+  // number is read only from a genuine eBay item address; nothing is guessed, looked up or requested from the marketplace.
+  function listingReference(record) {
+    const raw = record && typeof record.sourceUrl === "string" ? record.sourceUrl.trim() : "";
+    if (!raw || raw.length > 2048) return null;
+    let url;
+    try { url = new URL(raw); } catch (_) { return null; }
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const ebay = /(?:^|\.)ebay\.(?:com|ca|co\.uk|com\.au|de|fr|it|es|ie|at|ch|nl|be|pl)$/i.test(url.hostname);
+    const item = ebay ? /^\/itm\/(?:[^/]+\/)?(\d{9,15})\/?$/.exec(url.pathname) : null;
+    if (item) return { number: item[1], url: `https://${url.hostname}/itm/${item[1]}`, label: "eBay item number", action: "View on eBay" };
+    return ebay ? null : { number: "", url: url.href, label: "Original listing", action: "View listing" };
+  }
+  function listingMarkup(record) {
+    const listing = listingReference(record);
+    if (!listing) return '<span data-ff-listing-reference="none">Not recorded</span>';
+    return `<span data-ff-listing-reference="${escapeHtml(listing.number || "link")}">${listing.number ? `<b class="ff-listing-number">${escapeHtml(listing.number)}</b> ` : ""}`
+      + `<a class="ff-listing-link" href="${escapeHtml(listing.url)}" target="_blank" rel="noopener noreferrer">${listing.action} <span aria-hidden="true">↗</span><span class="ff-saved-hidden"> (opens in a new tab)</span></a></span>`;
   }
 
   function legacyNotice(record) {
@@ -636,6 +675,10 @@
     centsText,
     countText,
     customerChangeLines,
-    customerErrorText
+    customerErrorText,
+    codeText,
+    plainCodes,
+    listingReference,
+    listingMarkup
   });
 })();
