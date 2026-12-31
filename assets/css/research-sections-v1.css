@@ -26,7 +26,7 @@
 /* Deep gold is below 4.5:1 on white for small text: light sections use black labels with a gold rule. */
 .ff10-light .ff-rx-eyebrow,.ff-rx.ff10-light .ff-rx-eyebrow{color:var(--rx-k)}
 .ff-rx.ff10-light .ff-rx-eyebrow::before{content:"";display:inline-block;width:22px;height:2px;margin-right:10px;vertical-align:middle;background:var(--rx-g)}
-.ff-rx-title{margin-top:18px!important;font-weight:800;letter-spacing:-.04em;line-height:.95;font-size:clamp(38px,5.2vw,76px);text-wrap:balance;color:inherit}
+.ff-rx-title{margin-top:18px!important;font-weight:700;letter-spacing:-.022em;line-height:1.02;font-size:clamp(38px,5.2vw,76px);text-wrap:balance;color:inherit}
 .ff-rx-title span{color:var(--rx-g)}
 .ff-rx-sub{margin-top:18px!important;font-size:clamp(17px,1.35vw,20px);color:rgba(255,255,255,.78);max-width:36em}
 .ff-rx.ff10-light .ff-rx-sub{color:var(--rx-s-ink)}
@@ -50,7 +50,7 @@
 .ff-rx-stat{padding:28px 28px 8px 0;border-right:1px solid var(--rx-line-d);display:flex;flex-direction:column;gap:10px}
 .ff-rx-stat:not(:first-child){padding-left:28px}
 .ff-rx-stat:last-child{border-right:0}
-.ff-rx-stat strong{font-size:clamp(48px,6vw,92px);font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--rx-w);font-variant-numeric:tabular-nums}
+.ff-rx-stat strong{font-size:clamp(48px,6vw,92px);font-weight:600;letter-spacing:-.022em;line-height:1;color:var(--rx-w);font-variant-numeric:tabular-nums}
 .ff-rx-stat strong.ff-rx-word{font-size:clamp(34px,3.6vw,54px);color:var(--rx-g)}
 .ff-rx-stat>span{font-size:16px;font-weight:600;color:var(--rx-w)}
 .ff-rx-num{font:inherit;letter-spacing:inherit}
@@ -67,7 +67,7 @@
 .ff-rx-ledger li{padding:22px 18px 22px 0;border-bottom:1px solid var(--rx-line-l);display:flex;flex-direction:column;gap:8px}
 .ff-rx-ledger li+li{padding-left:18px;border-left:1px solid var(--rx-line-l)}
 .ff-rx-ledger span{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--rx-s-ink)}
-.ff-rx-ledger strong{font-size:clamp(28px,2.6vw,40px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.ff-rx-ledger strong{font-size:clamp(28px,2.6vw,40px);font-weight:600;letter-spacing:-.022em;line-height:1;font-variant-numeric:tabular-nums}
 .ff-rx-ledger small{font-size:13px;color:var(--rx-s-ink)}
 .ff-rx-ledger-gap strong{color:var(--rx-dg)}
 .ff-rx-ledger-out{background:var(--rx-k);color:var(--rx-w)}
@@ -84,7 +84,7 @@
 .ff-rx-waterfall li{display:flex;justify-content:space-between;gap:20px;padding:9px 0;border-bottom:1px solid var(--rx-line-l);font-variant-numeric:tabular-nums}
 .ff-rx-waterfall-sub{font-weight:700}
 .ff-rx-waterfall-total{font-weight:800;border-bottom:2px solid var(--rx-k)!important}
-.ff-rx-closing{margin-top:clamp(36px,4vw,52px)!important;font-size:clamp(26px,2.8vw,42px);font-weight:700;letter-spacing:-.03em;line-height:1.12;max-width:22em}
+.ff-rx-closing{margin-top:clamp(36px,4vw,52px)!important;font-size:clamp(26px,2.8vw,42px);font-weight:600;letter-spacing:-.022em;line-height:1.12;max-width:22em}
 .ff-rx-limits{margin-top:24px!important;display:grid;gap:8px;max-width:62em}
 .ff-rx-limits li{position:relative;padding-left:18px;font-size:13px;color:var(--rx-s-ink)}
 .ff-rx-limits li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:1px;background:var(--rx-dg)}
@@ -208,7 +208,7 @@
 }
 
 /* Group A lead (Nov 25, 2026): the modeled finding leads with its basis beside it; aggregate economics; methodology. */
-.ff-rx-lead{margin-top:22px!important;font-size:clamp(18px,1.5vw,22px);font-weight:600;line-height:1.45;color:var(--rx-w);max-width:40em}
+.ff-rx-lead{margin-top:22px!important;font-size:clamp(18px,1.5vw,22px);font-weight:400;line-height:1.45;color:var(--rx-w);max-width:40em}
 .ff-rx-basis{margin-top:28px;padding:20px 22px;border:1px solid var(--rx-line-d);border-left:3px solid var(--rx-g);border-radius:6px;max-width:62em}
 .ff-rx-basis p{font-size:14px;color:rgba(255,255,255,.82)}
 .ff-rx-basis .ff-rx-limits{margin-top:12px!important}
@@ -266,7 +266,7 @@
 .ff-rx-pl-label span{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
 .ff-rx-pl-label b{font-size:15px;font-weight:700}
 .ff-rx-pl-label small{font-size:14px;color:var(--rx-s-ink)}
-.ff-rx-pl-label strong{font-size:clamp(22px,2.2vw,30px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ff-rx-pl-label strong{font-size:clamp(22px,2.2vw,30px);font-weight:600;letter-spacing:-.022em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ff-rx-pl-track{display:block;width:100%;height:28px;overflow:visible}
 .ff-rx-pl-bg{fill:rgba(0,0,0,.06)}
 .ff-rx-pl-bar{fill:var(--rx-k)}
@@ -305,12 +305,12 @@
 .ff-rx.ff-rx-diff{padding:clamp(32px,4.5vw,64px) 0}
 .ff-rx .ff-rx-diff-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;width:min(1192px,100% - 2*clamp(16px,3.6vw,40px));max-width:none;margin-inline:auto;padding-inline:0}
 .ff-rx-flow-intro{display:flex;justify-content:space-between;align-items:end;gap:24px}
-.ff-rx-flow-intro .ff-rx-title{font-size:clamp(29px,3.5vw,46px);line-height:1.08;letter-spacing:-.04em;margin-top:8px!important}
+.ff-rx-flow-intro .ff-rx-title{font-size:clamp(29px,3.5vw,46px);line-height:1.08;letter-spacing:-.022em;margin-top:8px!important}
 .ff-rx-flow-intro .ff-rx-sub{max-width:34ch;font-size:15px;line-height:1.5;margin-top:0!important}
 .ff-rx-flow{min-width:0;padding:clamp(18px,3vw,36px);background:radial-gradient(ellipse at 77% 55%,rgba(184,134,11,.11),transparent 65%),#000;border:1px solid rgba(212,175,55,.38);border-radius:14px;overflow:hidden}
 .ff-rx-flow-heading{text-align:center;padding-bottom:22px;border-bottom:1px solid rgba(212,175,55,.38);margin-bottom:22px}
-.ff-rx-flow-heading p{font-size:clamp(24px,3.1vw,40px);font-weight:700;line-height:1.15;letter-spacing:-.035em}
-.ff-rx-flow-heading strong{display:block;color:var(--rx-g)}
+.ff-rx-flow-heading p{font-size:clamp(24px,3.1vw,40px);font-weight:600;line-height:1.15;letter-spacing:-.022em}
+.ff-rx-flow-heading strong{display:block;color:var(--rx-g);font-weight:700}
 .ff-rx-flow-body{display:grid;grid-template-columns:minmax(0,.48fr) minmax(0,1.12fr) minmax(0,.52fr) minmax(0,1.85fr);gap:14px;align-items:center;position:relative}
 .ff-rx-flow-photo{align-self:stretch;min-height:270px;background-image:linear-gradient(to right,transparent 75%,#000),url("../images/ff-beyond-price-comparison-v2-768.webp");background-size:100% 100%,auto 142%;background-position:center,left 64%;background-repeat:no-repeat;border-radius:8px}
 .ff-rx-flow-input,.ff-rx-flow-output{min-width:0;overflow-wrap:anywhere;border-radius:12px;padding:clamp(13px,1.5vw,20px)}
@@ -332,7 +332,7 @@
 .ff-rx-flow-output li{padding:11px 9px;border:1px solid rgba(212,175,55,.4);background:rgba(0,0,0,.5);border-radius:7px;font-weight:650;min-height:64px}
 .ff-rx-flow-output li svg{color:var(--rx-g)}
 .ff-rx-flow-end{text-align:center;border-top:1px solid rgba(212,175,55,.4);padding-top:13px;margin-top:13px;color:var(--rx-g);font-size:clamp(13px,1.3vw,18px);font-weight:750}
-.ff-rx-flow-tagline{text-align:center;font-size:clamp(23px,3vw,38px);font-weight:800;line-height:1.15;letter-spacing:-.035em;margin-top:24px!important}
+.ff-rx-flow-tagline{text-align:center;font-size:clamp(23px,3vw,38px);font-weight:600;line-height:1.15;letter-spacing:-.022em;margin-top:24px!important}
 .ff-rx-flow-tagline strong{color:var(--rx-g)}
 .ff-rx-flow-footer{display:flex;align-items:center;justify-content:space-between;gap:20px}
 .ff-rx-diff-grid .ff-rx-note{grid-column:1;margin-top:0!important;max-width:62ch;color:rgba(255,255,255,.72)}
@@ -397,7 +397,7 @@
 .ff-rx-acct .ff-rx-timeline::before{top:14px;left:14px;right:14px}
 .ff-rx-acct .ff-rx-step{margin-top:0;padding:44px 18px 20px;border:1px solid var(--rx-line-d);border-radius:10px;background:#080808;min-width:0}
 .ff-rx-acct .ff-rx-step::before{left:18px;top:6px;width:16px;height:16px}
-.ff-rx-acct .ff-rx-step-day{font-size:clamp(22px,3vw,34px);letter-spacing:-.04em;line-height:1.2}
+.ff-rx-acct .ff-rx-step-day{font-size:clamp(22px,3vw,34px);letter-spacing:-.022em;line-height:1.2}
 .ff-rx-acct .ff-rx-step[data-rx-state="PENDING"] .ff-rx-step-day{color:var(--rx-s)}
 .ff-rx-acct .ff-rx-step[data-rx-state="RECORDED"]{border-color:var(--rx-g)}
 .ff-rx-acct .ff-rx-step strong{font-size:20px;line-height:1.2}

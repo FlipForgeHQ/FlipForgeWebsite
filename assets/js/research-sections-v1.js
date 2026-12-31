@@ -88,7 +88,8 @@
       const start = performance.now();
       const duration = 1100;
       const step = now => {
-        const t = Math.min(1, (now - start) / duration);
+        // The first frame can carry a timestamp from before start: clamp at 0 or the figure flashes negative.
+        const t = Math.max(0, Math.min(1, (now - start) / duration));
         const eased = 1 - Math.pow(1 - t, 3);
         el.textContent = t < 1 ? format(el, target * eased) : finals.get(el);
         if (t < 1) requestAnimationFrame(step);

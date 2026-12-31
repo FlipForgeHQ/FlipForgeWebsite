@@ -48,7 +48,7 @@
 .ff10 #who-its-for,.ff10 #demo,.ff10 #inside-the-app{scroll-margin-top:88px}
 
 /* Plain first sentence, and the sample report beside "How proof works" (Dec 30, 2026) */
-.ff10-lede-plain{color:var(--w);font-weight:650}
+.ff10-lede-plain{color:var(--w);font-weight:400}
 /* The second sentence follows the beta note, so the buttons stay clear of the shortcuts toolbar on load. */
 .ff10 .ff10-lede-more{margin-top:22px!important}
 @media(max-width:760px){
