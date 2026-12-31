@@ -376,8 +376,8 @@ html body.ff-dic-page main#main>.ff-dic-hero>.ff-dic-wrap>.ff-dic-heading:first-
 @media(max-width:700px){
   :root{
     --ff-public-header-height:68px;
-    --ff-public-logo-width:170px;
-    --ff-public-logo-height:42px;
+    --ff-public-logo-width:212px;
+    --ff-public-logo-height:52px;
   }
   html body .site-header .nav{width:calc(100% - 24px)!important;gap:8px!important}
   html body .site-header .site-header-actions{gap:8px}
@@ -400,8 +400,9 @@ html body.ff-dic-page main#main>.ff-dic-hero>.ff-dic-wrap>.ff-dic-heading:first-
   }
 }
 @media(max-width:400px){
-  :root{--ff-public-logo-width:156px;--ff-public-logo-height:38px}
-  html body .site-header .nav-cta{max-width:116px;padding:5px 10px}
+  :root{--ff-public-logo-width:194px;--ff-public-logo-height:47px}
+  html body .site-header .nav-cta{max-width:108px;padding:5px 6px}
+  html body .site-header .menu-toggle{min-width:54px;padding:0 4px}
 }
 @media(prefers-reduced-motion:reduce){
   html body .site-menu,html body .backdrop,html body .site-header .menu-toggle-icon::before,html body .site-header .menu-toggle-icon::after{transition:none}
