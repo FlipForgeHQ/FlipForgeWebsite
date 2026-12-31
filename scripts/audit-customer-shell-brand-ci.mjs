@@ -52,7 +52,7 @@ async function open(viewport, v3) {
     return json(404, { error: { code: "QA_NOT_MOCKED", message: url.pathname, correlationId } });
   });
   const page = await context.newPage();
-  await page.goto(v3 ? `${baseUrl}/?dashboard=v3#/dashboard` : `${baseUrl}/#/dashboard`, { waitUntil: "domcontentloaded" });
+  await page.goto(v3 ? `${baseUrl}/?dashboard=v3#/dashboard` : `${baseUrl}/?dashboard=v2#/dashboard`, { waitUntil: "domcontentloaded" });
   // The Beta-first dashboard intentionally conceals secondary metrics until the
   // customer chooses Show full dashboard. Verify the real disclosure interaction
   // before checking original V2 cards, rather than bypassing the visibility audit.

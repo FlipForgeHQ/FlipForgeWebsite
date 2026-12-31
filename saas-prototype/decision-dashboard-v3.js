@@ -1,15 +1,15 @@
 /*
- * FlipForge Dashboard V3 renderer (behind the flag).
+ * FlipForge Dashboard V3 renderer: the default Dashboard (founder decision, Dec 30, 2026).
  *
  * Decision Command Center (①), Decision Dossier sections ②–⑦, Decision
  * Lifecycle (⑧, latest governed snapshot facts only) and Secondary Analytics
  * (⑨, server metrics and counts of server verdicts, below the dossier).
  *
- * Activation (all three required, otherwise V2 renders):
- *   1. ?dashboard=v3  OR  localStorage["flipforge.dashboard.renderer"] === "v3"
- *   2. the backend response carries the G1 governed-decision contract
+ * V2 stays loaded as the fallback. V3 renders unless one of these holds:
+ *   1. ?dashboard=v2, or localStorage["flipforge.dashboard.renderer"] === "v2" without ?dashboard=v3
+ *   2. the backend response does not carry the G1 governed-decision contract
  *      (data.governedDecisionReadModelVersion on /dashboard and /opportunities)
- *   3. window.FlipForgeDashboardV3Disabled is not set
+ *   3. window.FlipForgeDashboardV3Disabled is set
  *
  * Authority boundary: presentation only. This renderer never calculates
  * BUY/WATCH/VERIFY/PASS, Max Buy or profitability outputs, never scores, ranks
@@ -936,15 +936,16 @@
    * ------------------------------------------------------------------ */
 
   function requested() {
-    let flag = false;
+    let choice = "";
     try {
-      flag = new URLSearchParams(String(window.location.search || "")).get("dashboard") === "v3";
+      choice = new URLSearchParams(String(window.location.search || "")).get("dashboard") || "";
     } catch (_) {}
-    if (flag) return true;
+    if (choice === "v3") return true;
+    if (choice === "v2") return false;
     try {
-      return window.localStorage.getItem(RENDERER_KEY) === "v3";
+      return window.localStorage.getItem(RENDERER_KEY) !== "v2";
     } catch (_) {
-      return false;
+      return true;
     }
   }
 

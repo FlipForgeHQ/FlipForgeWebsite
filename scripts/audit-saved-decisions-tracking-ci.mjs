@@ -227,7 +227,7 @@ try {
   }
   // ---- C1/C2: Home dashboard (full customer app) ----
   {
-    const { context, page, errors } = await open(CUSTOMER, "dashboard", { wait: 6000 });
+    const { context, page, errors } = await open(`${CUSTOMER}?dashboard=v2`, "dashboard", { wait: 6000 }); // the V2 fallback table
     const rows = await page.evaluate(() => [...document.querySelectorAll("#main-content .ff-v2-table tbody tr")].map(tr => [...tr.querySelectorAll("td")].map(td => td.innerText.replace(/\s+/g, " ").trim())));
     const byTitle = title => rows.find(cells => (cells[0] || "").includes(title)) || [];
     const sales = cells => cells[5] || "";

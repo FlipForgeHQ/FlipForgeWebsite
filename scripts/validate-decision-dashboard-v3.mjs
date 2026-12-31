@@ -454,7 +454,7 @@ function runChecks() {
     return literals.length >= 4 && literals.every(literal => allowed.has(literal)) && /function allowlisted/.test(source) && /method: "GET"/.test(source) && !/method: "(?:POST|PUT|PATCH|DELETE)"/.test(source);
   })());
   check("S28 browser computes no verdict/Max Buy/profitability", !/maximumBuyPriceCents\s*=|recommendation\s*=\s*["'](?:BUY|WATCH|VERIFY|PASS)/.test(source) && !/profitabilityCappedBuy\s*=(?!=)/.test(source));
-  check("S29 activation flag: query, localStorage key, disable switch, G1 gate", source.includes('get("dashboard") === "v3"') && source.includes('"flipforge.dashboard.renderer"') && source.includes("window.FlipForgeDashboardV3Disabled") && /!isG1Contract\(dashboard\) \|\| !isG1Contract\(opportunities\)/.test(source));
+  check("S29 V3 is the default, with the ?dashboard=v2 and stored v2 opt-outs, disable switch and G1 gate", source.includes('if (choice === "v2") return false;') && source.includes('getItem(RENDERER_KEY) !== "v2"') && source.includes('"flipforge.dashboard.renderer"') && source.includes("window.FlipForgeDashboardV3Disabled") && /!isG1Contract\(dashboard\) \|\| !isG1Contract\(opportunities\)/.test(source));
   check("S30 pre-G1 falls back to V2", /function fallBackToV2[\s\S]*FlipForgeDashboardRenderer = "v2"[\s\S]*FlipForgeDashboardV2Reload/.test(source));
   check("S31 Re-evaluate uses the normal Evaluate path", /href="#\/evaluate" data-ffv3-action="re-evaluate"/.test(source) && !/\/api\/v1\/evaluations/.test(source));
 
@@ -496,7 +496,7 @@ function runChecks() {
   check("C05 semantic colors meet WCAG AA on the V3 black surface", ratios.every(([, panel, charcoal]) => panel >= 4.5 && charcoal >= 4.5), ratios.map(([name, panel]) => `${name}:${panel.toFixed(2)}`).join(" "));
 
   check("V01 V2 stand-down guard present in every V2 render path", (v2.match(/if \(window\.FlipForgeDashboardRenderer === "v3"\) return;/g) || []).length >= 4);
-  check("V02 V2 remains the default renderer (not deleted)", /data-commercial-dashboard-v2/.test(v2) && /queueMicrotask\(apply\)/.test(v2));
+  check("V02 V2 stays available as the fallback (not deleted)", /data-commercial-dashboard-v2/.test(v2) && /queueMicrotask\(apply\)/.test(v2));
   check("V03 production guard recognizes V3 root", guard.includes('main.querySelector("[data-decision-dashboard-v3]")'));
   check("V04 build injects V3 before V2", /injectDashboardV3\(appIndex\);\s*\ninjectCommercialDashboard\(appIndex\);/.test(build));
   // The route-ownership repair layer is retired: owners drop late responses themselves, so no script re-renders V3.
