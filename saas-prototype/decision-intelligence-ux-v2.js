@@ -22,7 +22,7 @@
 
   // Display only: a manufacturer repeated in a legacy saved title is shown once (card-brand-display.js); the record is unchanged.
   function displayCardTitle(value) {
-    const collapse = window.FlipForgeCardBrandDisplay?.collapseRepeatedManufacturer;
+    const collapse = window.FlipForgeCardBrandDisplay?.displayCardTitle;
     return typeof collapse === "function" ? collapse(value) : value;
   }
   function escapeHtml(value) {

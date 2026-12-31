@@ -281,7 +281,7 @@ try {
     check("T4 card detail: null confidence shows \"Unavailable\", not 0/100", await metricValue(s.page, "Confidence") === "Unavailable" && passport?.small === "Confidence Unavailable", `${await metricValue(s.page, "Confidence")} / ${JSON.stringify(passport)}`);
     await s.context.close();
     const list = await open("opportunities", { ...BASE, confidence: null });
-    const cells = await list.page.evaluate(() => [...document.querySelectorAll("#main-content table tbody tr")].map(tr => [...tr.children].map(td => td.innerText.trim())));
+    const cells = await list.page.evaluate(() => [...document.querySelectorAll("#main-content table tbody tr[data-customer-opportunity]")].map(tr => [...tr.children].map(td => td.innerText.trim())));
     check("T4 Saved Decisions: null confidence shows \"Unavailable\" in every row", cells.length === 2 && cells.every(row => row.includes("Unavailable") && !row.includes("0/100")), JSON.stringify(cells));
     await list.context.close();
     const zero = await open("opportunities/qa-trust-a", { ...BASE, confidence: 0, governedConfidence: 0 });

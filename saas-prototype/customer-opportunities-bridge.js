@@ -235,7 +235,7 @@
       return `<div class="staging-empty"><strong>No saved decisions yet.</strong><p>Evaluate one exact card to create your first saved decision.</p><a class="button button-primary" href="#/evaluate">Evaluate a card</a></div>`;
     }
 
-    return `<div class="table-wrap"><table><thead><tr><th>Saved card</th><th>Decision</th><th>Ask</th><th>Supported</th><th>Confidence</th><th>Evidence</th></tr></thead><tbody>${items.map(item => {
+    return `${trust()?.legacyListNotice?.(items) || ""}<div class="table-wrap"><table><thead><tr><th>Saved card</th><th>Decision</th><th>Ask</th><th>Supported</th><th>Confidence</th><th>Evidence</th></tr></thead><tbody>${items.map(item => {
       const id = String(item.id || "");
       const title = String(item.title || item.cardIdentity || id || "Saved card");
       const identity = String(item.cardIdentity || "");

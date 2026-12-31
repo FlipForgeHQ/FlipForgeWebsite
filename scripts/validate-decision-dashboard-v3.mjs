@@ -29,6 +29,7 @@ function governed(overrides = {}) {
     whatWouldChange: ["An all-in ask at or below the Max Buy would meet the margin of safety."],
     whatWouldChangeSource: "DECISION_RECEIPT", evaluatedAt: "2026-10-06T23:54:50Z", snapshotCount: 2,
     workflowStatus: "ACTIVE_WATCHLIST", transactionAuthority: false, immutable: true,
+    exactIdentityBasis: "CONFIRMED", exactIdentityConfirmed: true,
     ...overrides
   };
 }
@@ -64,6 +65,7 @@ export function g1Items() {
       recommendation: "VERIFY", baseRecommendation: "VERIFY", guardrailApplied: false, supportedValueStatus: "NOT_ESTABLISHED",
       supportedValueCents: null, maximumBuyPriceCents: null, expectedNetProfitCents: null, conservativeNetProfitCents: null,
       stressNetProfitCents: null, expectedRoiBasisPoints: null, conservativeRoiBasisPoints: null, stressRoiBasisPoints: null,
+      exactIdentityBasis: "NOT_CONFIRMED", exactIdentityConfirmed: false,
       exactTrustedCompCount: 0, confidence: 40, risk: 80, missingRequirement: "exact completed-sale evidence for this card",
       reason: "VERIFY: no exact completed-sale evidence is accepted for this card yet.",
       nextAction: "Confirm the exact card identity before relying on this listing.", whatWouldChange: []
@@ -87,7 +89,8 @@ export function g1Items() {
  *  - governed confidence/risk differ from item-level values (governed must win)
  *  - negative modeled economics; snapshotCount 2 with snapshot/receipt versions
  *  - no structured exclusion data (only prose in the reason), partial provider context,
- *    unconfirmed mapping, no population data, no transaction authority
+ *    unconfirmed provider catalog link while the saved exact-card check is confirmed (as in production, 2026-12-30),
+ *    no population data, no transaction authority
  */
 export const PRODUCTION_SHAPED_ID = "EBAY-ext-qa0000000000000000000000000000000000000000000000000000000000ff";
 
@@ -274,7 +277,26 @@ function runChecks() {
   const notCalculated = (verifyDossier.match(/Not calculated for this decision/g) || []).length;
   check("S10 null economics say 'Not calculated for this decision' without repetition", notCalculated >= 1 && notCalculated <= 2 && verifyDossier.includes("data-ffv3-modeled-unavailable"), `${notCalculated} occurrence(s)`);
   check("S11 VERIFY framed as intelligence outcome", verifyDossier.includes("FlipForge needs exact completed-sale evidence for this card before it will commit."));
-  check("S12 unknowns derive from server facts (supported, sales, mapping)", ['data-unknown="supported"', 'data-unknown="sales"', 'data-unknown="mapping"'].every(token => verifyDossier.includes(token)));
+  check("S12 unknowns derive from server facts (supported, sales, identity)", ['data-unknown="supported"', 'data-unknown="sales"', 'data-unknown="identity"'].every(token => verifyDossier.includes(token)));
+
+  // Card match = the exact-card check saved with the decision (same as the Decision Receipt), never the provider catalog link.
+  const matchHtml = (governedDecision, market) => {
+    const source = productionShapedItem();
+    source.governedDecision = { ...source.governedDecision, ...governedDecision };
+    const model = api.viewFromSnapshot({ dashboard: snapshot.dashboard, opportunities: { data: opportunitiesData([source]) } }, source.id, "ready", {}).models[0];
+    return api.dossierMarkup(model, "ready", market);
+  };
+  for (const market of [false, true]) {
+    const label = market ? "Market View" : "Decision View";
+    const confirmed = matchHtml({}, market);
+    check(`S35 ${label}: saved card match confirmed is shown even when the catalog link is not`,
+      confirmed.includes("Confirmed when saved") && !confirmed.includes("Not confirmed") && !confirmed.includes('data-unknown="identity"'));
+    check(`S36 ${label}: a card match not confirmed when saved is still disclosed`,
+      matchHtml({ exactIdentityBasis: "NOT_CONFIRMED", exactIdentityConfirmed: false }, market).includes("Not confirmed when saved"));
+    check(`S37 ${label}: earlier-rules and missing card checks are never shown as confirmed`,
+      matchHtml({ exactIdentityBasis: "NOT_RECORDED", exactIdentityConfirmed: null }, market).includes("Not recorded (earlier rules)")
+      && matchHtml({ exactIdentityBasis: undefined, exactIdentityConfirmed: undefined }, market).includes("Unavailable"));
+  }
 
   const passView = api.viewFromSnapshot(snapshot, items[2].id, "ready", {});
   const passHtml = api.markupForView(passView);

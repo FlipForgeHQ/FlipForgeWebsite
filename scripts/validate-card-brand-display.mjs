@@ -30,6 +30,11 @@ check('007 legacy brand casing remains normalized', display.canonicalManufacture
 check('008 unknown manufacturers are preserved internally instead of guessed', display.canonicalManufacturer('Independent Card Co.') === 'Independent Card Co.');
 check('009 Bowman product context can still normalize explicit manufacturer labels', display.normalizeManufacturer('Topps', 'Bowman Chrome', 'Base Set') === 'Bowman');
 
+check('031 odd product capitals are corrected for display', display.displayCardTitle('2018 Topps CHrome Shohei Ohtani #150 PSA 10') === '2018 Topps Chrome Shohei Ohtani #150 PSA 10'
+  && display.displayCardTitle('2018 topps update shohei ohtani US1 psa 10') === '2018 Topps Update shohei ohtani US1 PSA 10');
+check('032 player names, codes and full-capital titles are left as typed', display.displayCardTitle('2019 Prism LeBron McDavid deGrom #US44 SGC') === '2019 Prism LeBron McDavid deGrom #US44 SGC'
+  && display.displayCardTitle('2018 TOPPS CHROME OHTANI') === '2018 TOPPS CHROME OHTANI');
+
 const toppsDetail = display.normalizeDetailText('2018 · Topps · Topps Chrome · Base Set · #150 · PSA 9 (entered)');
 check('010 Topps Chrome customer line omits redundant manufacturer',
   toppsDetail === '2018 · Topps Chrome · Base Set · #150 · PSA 9 (entered)');
