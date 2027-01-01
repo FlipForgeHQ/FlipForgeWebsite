@@ -28,7 +28,8 @@ check('no unsupported confirmed-sale label claim',!/confirmed sale/i.test(html))
 // 118, 137, 157, 197, 225, 280, 787, 911, 925, 945, 2018: Decision File 01, the Ohtani case study (2018 Topps Chrome
 // #150 PSA 10), founder-approved Dec 19, 2026 after Hobby Card Index's Dec 17 reconfirmation, rendered from
 // contracts/research-findings-v1.json; validate-research-content-v1.mjs gates its publication.
-const PUBLIC_HOMEPAGE_NUMBERS=new Set(['024','100','117','118','137','140','157','197','225','240','280','355','360','425','460','490','500','505','512','520','610','630','780','787','911','925','945','951','1200','2018','2019','2026']);
+// 2027: the footer copyright line, "© 2026–2027 FlipForge LLC" (founder, Jan 1 2027).
+const PUBLIC_HOMEPAGE_NUMBERS=new Set(['024','100','117','118','137','140','157','197','225','240','280','355','360','425','460','490','500','505','512','520','610','630','780','787','911','925','945','951','1200','2018','2019','2026','2027']);
 const readable=(src=>{const body=src.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi,' ');
   const attrs=[...body.matchAll(/\s(?:content|alt|title|aria-label|placeholder|value)="([^"]*)"/gi)].map(m=>m[1]).join(' ');
   return (body.replace(/<[^>]+>/g,' ')+' '+attrs).replace(/&[a-z#0-9]+;/gi,' ').replace(/#[0-9a-f]{3,8}\b/gi,' ');})(html);
