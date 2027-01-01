@@ -412,6 +412,9 @@ html body.ff-dic-page main#main>.ff-dic-hero>.ff-dic-wrap>.ff-dic-heading:first-
 /* Footer: the "Follow FlipForge" column, written into every public page footer by scripts/site-header.mjs (SOCIAL). */
 html body .footer .footer-inner{grid-template-columns:1.2fr 1fr 1fr 1fr}
 html body .footer-social a{overflow-wrap:anywhere}
+html body .footer-social a:not([data-ff-connect-entry]){display:flex;align-items:center;gap:12px;min-height:48px}
+html body .footer-social .footer-social-mark{display:grid;flex:0 0 44px;width:44px;height:44px;place-items:center;border:1px solid rgba(212,175,55,.5);border-radius:12px;background:#0b0b0c;color:var(--ff-shell-gold);transition:background-color .18s ease,color .18s ease}
+html body .footer-social a:hover .footer-social-mark,html body .footer-social a:focus-visible .footer-social-mark{background:var(--ff-shell-gold);color:#000}
 html body .footer-social .footer-handle{display:block;color:#929dad;font-size:12px;letter-spacing:.01em}
 html body .footer-social [data-ff-connect-entry]{color:var(--ff-shell-gold)}
 html body .ff-proof-footer .footer-social{display:grid;gap:6px;font-size:13px}
