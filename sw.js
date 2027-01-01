@@ -1,4 +1,4 @@
-const CACHE='flipforge-shell-v30';
+const CACHE='flipforge-shell-v31';
 const SHELL=[
   '/',
   '/index.html',
